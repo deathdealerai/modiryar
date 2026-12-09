@@ -1,0 +1,191 @@
+/**
+ * مدیریار — دستیار مدیریت مدرسه
+ * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
+ * © ۱۴۰۵ — کلیه حقوق محفوظ است.
+ */
+import React, { useState, useCallback, useEffect } from 'react';
+import { View, Pressable, Platform, Animated } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useFonts } from 'expo-font';
+import { Ionicons } from '@expo/vector-icons';
+
+import { StoreProvider, useStore } from './lib/store';
+import { NavProvider } from './lib/nav';
+import { Drawer } from './components/Drawer';
+import { T, useLayout } from './components/ui';
+import { Dashboard } from './screens/Dashboard';
+import { Attendance } from './screens/Attendance';
+import { Education } from './screens/Education';
+import { Finance } from './screens/Finance';
+import { Schedule } from './screens/Schedule';
+import { Calendar } from './screens/Calendar';
+import { More } from './screens/More';
+import { Exams } from './screens/Exams';
+import { Meetings } from './screens/Meetings';
+import { Visits } from './screens/Visits';
+import { Councils } from './screens/Councils';
+import { CouncilDetail } from './screens/CouncilDetail';
+import { Sida } from './screens/Sida';
+import { Sms } from './screens/Sms';
+import { Links } from './screens/Links';
+import { Settings } from './screens/Settings';
+import { People } from './screens/People';
+import { Documents } from './screens/Documents';
+import { Checklist } from './screens/Checklist';
+import { FadeSlide, PressableScale, useHaptics } from './components/motion';
+import { InstallBanner } from './components/InstallBanner';
+import { Splash } from './components/Splash';
+
+const TABS = [
+  { label: 'داشبورد', icon: 'grid', iconOff: 'grid-outline' },
+  { label: 'آموزش', icon: 'school', iconOff: 'school-outline' },
+  { label: 'برنامه', icon: 'calendar-number', iconOff: 'calendar-number-outline' },
+  { label: 'امور مالی', icon: 'wallet', iconOff: 'wallet-outline' },
+  { label: 'تقویم', icon: 'calendar', iconOff: 'calendar-outline' },
+];
+
+type StackEntry = { name: string; params?: any };
+
+function Shell() {
+  const { theme, ready } = useStore();
+  const insets = useSafeAreaInsets();
+  const { barWidth, isDesktop } = useLayout();
+  const [tab, setTab] = useState(0);
+  const [stack, setStack] = useState<StackEntry[]>([]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const haptics = useHaptics();
+
+  const navigate = useCallback((name: string, params?: any) => setStack((s) => [...s, { name, params }]), []);
+  const goBack = useCallback(() => setStack((s) => s.slice(0, -1)), []);
+  const goTab = useCallback((i: number) => { setStack([]); setTab(i); }, []);
+  const openMenu = useCallback(() => setMenuOpen(true), []);
+  const navFromMenu = useCallback((name: string) => { setStack([{ name }]); }, []);
+
+  if (!ready) {
+    return <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="school" size={56} color={theme.primary} /><T weight="800" size={20} style={{ marginTop: 12 }}>مدیریار</T></View>;
+  }
+
+  const top = stack[stack.length - 1];
+  const renderDetail = () => {
+    switch (top.name) {
+      case 'Exams': return <Exams onBack={goBack} />;
+      case 'Meetings': return <Meetings onBack={goBack} />;
+      case 'Visits': return <Visits onBack={goBack} />;
+      case 'Councils': return <Councils onBack={goBack} open={(id) => navigate('CouncilDetail', { id })} />;
+      case 'CouncilDetail': return <CouncilDetail councilId={top.params.id} onBack={goBack} />;
+      case 'Sida': return <Sida onBack={goBack} />;
+      case 'Sms': return <Sms onBack={goBack} />;
+      case 'Links': return <Links onBack={goBack} />;
+      case 'People': return <People onBack={goBack} navigate={navigate} />;
+      case 'Documents': return <Documents onBack={goBack} />;
+      case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
+      case 'Settings': return <Settings onBack={goBack} />;
+      case 'More': return <More navigate={navigate} />;
+      default: return null;
+    }
+  };
+
+  const renderTab = () => {
+    switch (tab) {
+      case 0: return <Dashboard navigate={navigate} goTab={goTab} />;
+      case 1: return <Education navigate={navigate} />;
+      case 2: return <Schedule />;
+      case 3: return <Finance />;
+      case 4: return <Calendar />;
+      default: return null;
+    }
+  };
+
+  return (
+    <NavProvider value={{ openMenu, navigate, goTab }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        <StatusBar style="light" />
+        <FadeSlide trigger={stack.length > 0 ? `d${stack.length}:${stack[stack.length - 1].name}` : `t${tab}`} style={{ flex: 1 }}>
+          {stack.length > 0 ? renderDetail() : renderTab()}
+        </FadeSlide>
+        {stack.length === 0 && (
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: (insets.bottom || 8) + 2, alignItems: 'center', pointerEvents: 'box-none' }}>
+          <View
+            style={{
+              width: barWidth,
+              flexDirection: 'row-reverse',
+              backgroundColor: theme.dark ? theme.card : '#FFFFFF',
+              borderRadius: 24,
+              borderWidth: 1,
+              borderColor: theme.border,
+              paddingVertical: 7,
+              paddingHorizontal: 6,
+              shadowColor: theme.shadow,
+              shadowOpacity: theme.dark ? 0.5 : 0.12,
+              shadowRadius: 20,
+              shadowOffset: { width: 0, height: 10 },
+              elevation: 12,
+            }}
+          >
+            {TABS.map((t, i) => {
+              const active = tab === i;
+              return (
+                <Pressable key={i} onPress={() => { haptics('light'); goTab(i); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}>
+                  <Animated.View
+                    style={{
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 3,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 16,
+                      backgroundColor: active ? theme.primarySoft : 'transparent',
+                      transform: [{ scale: active ? 1.02 : 1 }],
+                    }}
+                  >
+                    <Ionicons name={(active ? t.icon : t.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
+                    <T size={9.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{t.label}</T>
+                  </Animated.View>
+                </Pressable>
+              );
+            })}
+          </View>
+          </View>
+        )}
+        <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
+        <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
+      </View>
+    </NavProvider>
+  );
+}
+
+export default function App() {
+  const [fontsLoaded] = useFonts({
+    ...Ionicons.font,
+    // فونت تیتر (نمایشی)
+    BTitr: require('./assets/fonts/BTitr.ttf'),
+    Lalezar: require('./assets/fonts/Lalezar.ttf'),
+    // فونت بدنه (خوانا برای متن فارسی) — Vazirmatn با مجوز SIL OFL
+    Vazirmatn: require('./assets/fonts/Vazirmatn-Regular.ttf'),
+    VazirmatnMedium: require('./assets/fonts/Vazirmatn-Medium.ttf'),
+    VazirmatnBold: require('./assets/fonts/Vazirmatn-Bold.ttf'),
+  });
+  const [splashGone, setSplashGone] = useState(false);
+  useEffect(() => {
+    if (!fontsLoaded) return;
+    const t = setTimeout(() => setSplashGone(true), 420);
+    return () => clearTimeout(t);
+  }, [fontsLoaded]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#6C5CD0' }}>
+      {fontsLoaded ? (
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <SafeAreaProvider>
+            <StoreProvider>
+              <Shell />
+            </StoreProvider>
+          </SafeAreaProvider>
+        </GestureHandlerRootView>
+      ) : null}
+      {!splashGone && <Splash fading={fontsLoaded} />}
+    </View>
+  );
+}

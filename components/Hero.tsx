@@ -1,0 +1,162 @@
+import React, { useEffect, useRef } from 'react';
+import { Animated, Platform, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
+import { T, Row, useTheme } from './ui';
+import { primaryGradient } from '../lib/theme';
+import { CountUp, PressableScale, useHaptics } from './motion';
+import { toFa } from '../lib/persian';
+
+const IS_WEB = Platform.OS === 'web';
+
+function greetingForHour(h: number) {
+  if (h >= 5 && h < 11) return 'صبح بخیر';
+  if (h >= 11 && h < 15) return 'ظهر بخیر';
+  if (h >= 15 && h < 19) return 'عصر بخیر';
+  return 'شب بخیر';
+}
+
+function Chip({ icon, label, value }: { icon: any; label: string; value: number }) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+      <Row gap={5} style={{ alignItems: 'center' }}>
+        <Ionicons name={icon} size={14} color="rgba(255,255,255,0.85)" />
+        <T size={15} weight="800" color="#fff"><CountUp value={value} size={15} weight="800" color="#fff" /></T>
+      </Row>
+      <T size={10} color="rgba(255,255,255,0.75)" numberOfLines={1}>{label}</T>
+    </View>
+  );
+}
+
+export function Hero({
+  school,
+  manager,
+  dateLabel,
+  weekday,
+  students,
+  teachers,
+  classes,
+  onAttend,
+}: {
+  school: string;
+  manager: string;
+  dateLabel: string;
+  weekday: string;
+  students: number;
+  teachers: number;
+  classes: number;
+  onAttend: () => void;
+}) {
+  const theme = useTheme();
+  const haptics = useHaptics();
+  const float = useRef(new Animated.Value(0)).current;
+  const inAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(inAnim, { toValue: 1, duration: 520, useNativeDriver: !IS_WEB }).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(float, { toValue: 1, duration: 2600, useNativeDriver: !IS_WEB }),
+        Animated.timing(float, { toValue: 0, duration: 2600, useNativeDriver: !IS_WEB }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [float, inAnim]);
+
+  const hour = new Date().getHours();
+  const greet = greetingForHour(hour);
+
+  return (
+    <Animated.View
+      style={{
+        marginTop: 16,
+        opacity: inAnim,
+        transform: [{ translateY: inAnim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
+      }}
+    >
+      <LinearGradient
+        colors={primaryGradient(theme)}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={{ borderRadius: 28, padding: 20, overflow: 'hidden' }}
+      >
+        {/* decorative glows */}
+        <View style={{ position: 'absolute', top: -55, left: -45, width: 170, height: 170, borderRadius: 85, backgroundColor: 'rgba(255,255,255,0.10)' }} />
+        <View style={{ position: 'absolute', bottom: -70, right: -50, width: 160, height: 160, borderRadius: 80, backgroundColor: 'rgba(255,255,255,0.07)' }} />
+
+        <Row style={{ alignItems: 'center' }}>
+          <View style={{ flex: 1 }}>
+            <Row gap={6} style={{ alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 30, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#B9F6CA' }} />
+              <T size={10} weight="700" color="#fff">همراه هوشمند مدرسه</T>
+            </Row>
+
+            <T size={15} weight="700" color="rgba(255,255,255,0.9)" style={{ marginTop: 12 }}>
+              {greet}، {manager}
+            </T>
+            <T size={23} weight="800" color="#fff" numberOfLines={1} style={{ marginTop: 2, lineHeight: 34 }}>
+              {school}
+            </T>
+            <Row gap={5} style={{ alignItems: 'center', marginTop: 8 }}>
+              <Ionicons name="calendar-outline" size={13} color="rgba(255,255,255,0.85)" />
+              <T size={12} color="rgba(255,255,255,0.85)">{weekday}، {dateLabel}</T>
+            </Row>
+          </View>
+
+          <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
+            <Image
+              source={require('../assets/hero-school.png')}
+              style={{ width: 122, height: 122, borderRadius: 22 }}
+              contentFit="cover"
+              transition={400}
+            />
+          </Animated.View>
+        </Row>
+
+        {/* glass stats */}
+        <Row
+          gap={0}
+          style={{
+            marginTop: 16,
+            backgroundColor: 'rgba(255,255,255,0.14)',
+            borderRadius: 16,
+            paddingVertical: 10,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.16)',
+          }}
+        >
+          <Chip icon="id-card-outline" label="پرسنل" value={teachers} />
+          <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+          <Chip icon="school-outline" label="دانش‌آموز" value={students} />
+          <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+          <Chip icon="grid-outline" label="کلاس" value={classes} />
+        </Row>
+
+        <PressableScale
+          onPress={() => { haptics('medium'); onAttend(); }}
+          style={{ marginTop: 14 }}
+          scaleTo={0.975}
+        >
+          <Row
+            style={{
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: '#fff',
+              borderRadius: 16,
+              paddingHorizontal: 18,
+              paddingVertical: 14,
+            }}
+          >
+            <Row gap={8} style={{ alignItems: 'center' }}>
+              <Ionicons name="checkmark-done-circle" size={20} color={theme.primary} />
+              <T size={14} weight="800" color={theme.primary}>ثبت حضور امروز</T>
+            </Row>
+            <T size={11} weight="700" color={theme.muted}>{toFa(classes)} کلاس</T>
+          </Row>
+        </PressableScale>
+      </LinearGradient>
+    </Animated.View>
+  );
+}

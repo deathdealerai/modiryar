@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+# expo
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+# native (اگر prebuild می‌کنی، از حالت managed استفاده می‌کنیم)
+/android
+/ios
+# secrets
+.env
+.env.local
+.env*.local
+secrets/
+google-services.json
+GoogleService-Info.plist
+# system
+.DS_Store
+*.log
+npm-debug.*

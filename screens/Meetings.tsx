@@ -1,0 +1,99 @@
+import React, { useMemo, useState } from 'react';
+import { View, ScrollView, Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Header } from '../components/Header';
+import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField } from '../components/ui';
+import { useStore, uid, ParentMeeting } from '../lib/store';
+import { toFa } from '../lib/persian';
+
+export function Meetings({ onBack }: { onBack: () => void }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { data, update } = useStore();
+  const { contentWidth, gutter } = useLayout();
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [form, setForm] = useState<ParentMeeting>({ id: '', parent: '', student: '', className: '', scope: 'student', date: '', time: '', topic: '', done: false });
+
+  const filtered = useMemo(() => {
+    const s = q.trim();
+    const list = s ? data.meetings.filter((m) => `${m.parent} ${m.student} ${m.className || ''} ${m.topic}`.includes(s)) : data.meetings;
+    return [...list].sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
+  }, [data.meetings, q]);
+  const pending = filtered.filter((m) => !m.done);
+  const doneList = filtered.filter((m) => m.done);
+
+  const save = () => { if (form.scope === 'student' ? !form.parent.trim() : !form.className?.trim()) return; update((d) => { const exists = d.meetings.some((e) => e.id === form.id); return { ...d, meetings: exists ? d.meetings.map((e) => (e.id === form.id ? form : e)) : [...d.meetings, { ...form, id: uid() }] }; }); setOpen(false); };
+  const remove = (id: string) => update((d) => ({ ...d, meetings: d.meetings.filter((e) => e.id !== id) }));
+  const toggle = (id: string) => update((d) => ({ ...d, meetings: d.meetings.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) }));
+
+  const MeetingCard = ({ m }: { m: ParentMeeting }) => (
+    <Card style={{ marginBottom: 10, paddingVertical: 13, opacity: m.done ? 0.72 : 1 }}>
+      <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+        <Row gap={12} style={{ flex: 1 }}>
+          <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={m.scope === 'class' ? 'people' : 'person'} size={19} color={theme.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T weight="700" numberOfLines={1}>{m.scope === 'class' ? `جلسهٔ کلاسی ${m.className}` : m.parent}</T>
+            <T size={12} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>{m.scope === 'class' ? 'جلسهٔ عمومی اولیای کلاس' : `دانش‌آموز: ${m.student}`}</T>
+          </View>
+        </Row>
+        <Pressable onPress={() => remove(m.id)} hitSlop={10} accessibilityLabel="حذف"><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+      </Row>
+      {!!m.topic && <T size={13} color={theme.subtext} style={{ lineHeight: 22 }}>{m.topic}</T>}
+      <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
+        <Pill label={`${toFa(m.date)}${m.time ? ` • ${toFa(m.time)}` : ''}`} color={theme.subtext} bg={theme.cardAlt} />
+        <Pressable onPress={() => toggle(m.id)} hitSlop={6}>
+          <Pill label={m.done ? 'انجام شد' : 'در انتظار'} color={m.done ? theme.success : theme.warning} bg={(m.done ? theme.success : theme.warning) + '18'} />
+        </Pressable>
+      </Row>
+    </Card>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <Header title="جلسات اولیا" subtitle="قرارهای ملاقات فردی و کلاسی" onBack={onBack} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        <SearchField value={q} onChangeText={setQ} placeholder="جستجوی ولی، دانش‌آموز یا موضوع" />
+        {filtered.length === 0 ? (
+          <EmptyState icon="people-circle-outline" title={q ? 'نتیجه‌ای پیدا نشد' : 'جلسه‌ای ثبت نشده'} subtitle={q ? 'عبارت دیگری را امتحان کنید' : 'با دکمه + جلسهٔ جدید بسازید'} />
+        ) : (
+          <>
+            <SectionHeader icon="calendar-outline" title="در انتظار برگزاری" subtitle={`${toFa(pending.length)} جلسه`} />
+            {pending.length === 0 ? <T size={13} color={theme.muted} style={{ marginBottom: 6 }}>جلسهٔ برگزارنشده‌ای نیست.</T> : pending.map((m) => <MeetingCard key={m.id} m={m} />)}
+            {doneList.length > 0 && (
+              <>
+                <SectionHeader icon="checkmark-done-outline" title="برگزارشده" subtitle={`${toFa(doneList.length)} جلسه`} />
+                {doneList.map((m) => <MeetingCard key={m.id} m={m} />)}
+              </>
+            )}
+          </>
+        )}
+      </ScrollView>
+      <FAB onPress={() => { setForm({ id: '', parent: '', student: '', className: data.classes[0]?.name || '', scope: 'student', date: '', time: '', topic: '', done: false }); setOpen(true); }} />
+      <Sheet visible={open} onClose={() => setOpen(false)} title="جلسهٔ جدید">
+        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>نوع جلسه</T>
+        <SelectRow options={[{ label: 'فردی (یک دانش‌آموز)', value: 'student' }, { label: 'کلاسی (اولیای یک کلاس)', value: 'class' }]} value={form.scope} onChange={(v) => setForm({ ...form, scope: v as any })} />
+        {form.scope === 'student' ? (
+          <>
+            <Field label="نام ولی" value={form.parent} onChangeText={(t) => setForm({ ...form, parent: t })} placeholder="خانواده ..." />
+            <Field label="نام دانش‌آموز" value={form.student} onChangeText={(t) => setForm({ ...form, student: t })} />
+          </>
+        ) : (
+          <>
+            <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>کلاس</T>
+            <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.name }))} value={form.className || ''} onChange={(v) => setForm({ ...form, className: v })} />
+          </>
+        )}
+        <Field label="موضوع" value={form.topic} onChangeText={(t) => setForm({ ...form, topic: t })} placeholder="پیشرفت تحصیلی" multiline />
+        <Row gap={12}>
+          <View style={{ flex: 1.4 }}><Field label="تاریخ" value={form.date} onChangeText={(t) => setForm({ ...form, date: t })} placeholder="1405-09-18" /></View>
+          <View style={{ flex: 1 }}><Field label="ساعت" value={form.time} onChangeText={(t) => setForm({ ...form, time: t })} placeholder="11:00" /></View>
+        </Row>
+        <Button label="ذخیره" icon="save-outline" onPress={save} />
+      </Sheet>
+    </View>
+  );
+}

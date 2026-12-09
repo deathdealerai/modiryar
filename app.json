@@ -1,0 +1,91 @@
+{
+  "expo": {
+    "name": "مدیریار",
+    "slug": "modiryar",
+    "scheme": "modiryar",
+    "version": "1.0.1",
+    "description": "مدیریار — دستیار مدیریت مدرسه؛ حضور و غیاب، برنامه کلاسی، تقویم رسمی، شوراها، جلسات اولیا و ارتباط با اولیا. طراحی و توسعه: مهدی همتی علمدارلو",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ir.moallemaneha.modiryar",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIViewControllerBasedStatusBarAppearance": true
+      }
+    },
+    "android": {
+      "package": "ir.moallemaneha.modiryar",
+      "versionCode": 1,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": {
+        "backgroundColor": "#1B2559",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "مدیریار",
+      "shortName": "مدیریار",
+      "lang": "fa",
+      "themeColor": "#6C5CD0",
+      "backgroundColor": "#F5F4FB"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 460,
+          "resizeMode": "contain",
+          "backgroundColor": "#162A62"
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "مدیریار برای خواندن تصاویر فاکتور از گالری به دسترسی نیاز دارد.",
+          "savePhotosPermission": "مدیریار تصویر فاکتور خرید را در گالری دستگاه ذخیره می‌کند.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "مدیریار برای ثبت غیبت و حضور با صدا به میکروفن نیاز دارد.",
+          "speechRecognitionPermission": "مدیریار گفتار شما را فقط برای تشخیص نام دانش‌آموز پردازش می‌کند.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
+      "expo-sharing"
+    ],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "552f0665-e30d-4f11-9ea9-97bc22a22809"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/552f0665-e30d-4f11-9ea9-97bc22a22809"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "arcadalabs"
+  }
+}

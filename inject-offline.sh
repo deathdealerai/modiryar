@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  مدیریار — تزریق قابلیت PWA و حالت آفلاین به خروجی وب
+#
+#  استفاده:
+#     npx expo export --platform web --output-dir dist
+#     bash inject-offline.sh            # یا: npm run build:web
+#
+#  چه کاری می‌کند:
+#   ۱) پوشهٔ web/ (manifest + service worker + آیکون‌های PWA) را به dist/ کپی می‌کند
+#   ۲) در dist/index.html تگ‌های manifest، theme-color، اپل و اسکریپت ثبت سرویس‌ورکر را اضافه می‌کند
+#   ۳) زبان و جهت سند را روی فارسی/راست‌به‌چپ تنظیم می‌کند
+#
+#  این اسکریپت idempotent است؛ اجرای دوباره چیزی را خراب نمی‌کند.
+# =============================================================================
+set -euo pipefail
+
+DIST="${1:-dist}"
+SRC="web"
+
+if [ ! -d "$DIST" ]; then
+  echo "✗ پوشهٔ «$DIST» پیدا نشد. اول خروجی وب را بساز:"
+  echo "    npx expo export --platform web --output-dir $DIST"
+  exit 1
+fi
+
+if [ ! -f "$DIST/index.html" ]; then
+  echo "✗ فایل $DIST/index.html موجود نیست. اکسپورت وب ناقص است."
+  exit 1
+fi
+
+# --- آینهٔ فونت‌های expo (مسیر اصلی شامل node_modules است و برخی هاست‌ها آن را نادیده می‌گیرند)
+if [ -d "$DIST/assets/node_modules" ]; then
+  rm -rf "$DIST/assets/fonts-expo"
+  mkdir -p "$DIST/assets/fonts-expo"
+  cp -r "$DIST/assets/node_modules/." "$DIST/assets/fonts-expo/"
+  echo "→ آینهٔ فونت‌های expo در assets/fonts-expo ساخته شد"
+fi
+
+echo "→ کپی دارایی‌های PWA از $SRC به $DIST"
+mkdir -p "$DIST/icons"
+cp "$SRC/manifest.webmanifest" "$DIST/manifest.webmanifest"
+cp -r "$SRC"/icons/. "$DIST/icons/"
+
+HTML="$DIST/index.html"
+
+# ---------------------------------------------------------------------------
+# باندل‌های هش‌دار همین بیلد را پیدا کن و داخل sw.js تزریق کن
+# تا حالت آفلاین واقعاً کار کند (نه فقط پوستهٔ HTML)
+# ---------------------------------------------------------------------------
+# الف) باندل‌های اشاره‌شده در index.html
+ASSETS=$(grep -oE '(src|href)="/[^"]+"' "$HTML" 2>/dev/null \
+  | sed -E 's/^(src|href)="//; s/"$//' \
+  | grep -E '^/(_expo|assets)/' || true)
+
+# ب) فونت‌ها و تصاویر خود اپ (dist/assets/assets/**) — برای این‌که useFonts آفلاین هم حل شود
+APP_ASSETS=$(cd "$DIST" && find assets/assets -type f 2>/dev/null | sed 's|^|/|' || true)
+
+# ج) فونت آیکون‌ها (Ionicons) که رابط به آن نیاز دارد
+ICON_FONT=$(cd "$DIST" && find assets -type f -name 'Ionicons*.ttf' 2>/dev/null | sed 's|^|/|' || true)
+
+ASSETS=$(printf '%s\n%s\n%s\n' "$ASSETS" "$APP_ASSETS" "$ICON_FONT" | sed '/^$/d' | sort -u)
+if [ -z "${ASSETS:-}" ]; then
+  ASSET_JS='[]'
+  echo "  ⚠ هیچ باندلی در index.html پیدا نشد (اکسپورت ناقص؟)"
+else
+  ASSET_JS=$(printf '%s\n' "$ASSETS" | sed 's/.*/"&"/' | paste -sd, -)
+  ASSET_JS="[$ASSET_JS]"
+  echo "  • $(printf '%s\n' "$ASSETS" | wc -l | tr -d ' ') باندل برای پیش‌کش ثبت شد"
+fi
+sed "s|__BUILD_ASSETS__|$ASSET_JS|" "$SRC/sw.js" > "$DIST/sw.js"
+
+# اگر قبلاً تزریق شده، تگ‌های قدیمی را پاک کن تا تکراری نشوند
+if grep -q 'MODIRYAR-PWA-START' "$HTML" 2>/dev/null; then
+  echo "→ تزریق قبلی پاک می‌شود"
+  sed -i.bak '/MODIRYAR-PWA-START/,/MODIRYAR-PWA-END/d' "$HTML"
+fi
+
+echo "→ تزریق تگ‌های PWA در index.html"
+BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v2/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v2/icon-192.png" />\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <!-- MODIRYAR-PWA-END -->'
+
+# درج بلوک پیش از </head>
+awk -v block="$BLOCK" '{ if ($0 ~ /<\/head>/) { print block } print }' "$HTML" > "$HTML.tmp"
+mv "$HTML.tmp" "$HTML"
+
+# زبان سند: فارسی
+# مهم: dir="rtl" را عمداً تنظیم نمی‌کنیم.
+#   کل رابط با flexDirection:'row-reverse' راست‌به‌چپ پیاده شده است.
+#   اگر dir=rtl روی <html> بگذاریم، مرورگر همان چیدمان را دوباره آینه می‌کند
+#   و نتیجه برعکس می‌شود (منو و نوار تب‌ها جابه‌جا می‌شوند).
+sed -i.bak 's/<html lang="[^"]*"/<html lang="fa"/; s/<html\([^l]*\)>/<html lang="fa"\1>/' "$HTML"
+grep -q '<html lang="fa"' "$HTML" || sed -i.bak 's/<html/<html lang="fa"/' "$HTML"
+
+rm -f "$HTML.bak"
+
+# سلامت‌سنجی
+ok=1
+for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/icons/v2/icon-192.png" "$DIST/icons/icon-512.png" "$DIST/icons/maskable-512.png"; do
+  [ -f "$f" ] || { echo "✗ نبود: $f"; ok=0; }
+done
+grep -q 'manifest.webmanifest' "$HTML" || { echo "✗ لینک manifest در index.html نیست"; ok=0; }
+grep -q 'serviceWorker.register' "$HTML" || { echo "✗ ثبت سرویس‌ورکر در index.html نیست"; ok=0; }
+
+if [ "$ok" = "1" ]; then
+  echo "✓ PWA آماده است — خروجی در $DIST/"
+  echo "  • manifest.webmanifest + sw.js + ۴ آیکون"
+  echo "  • index.html: زبان fa، theme-color، ثبت سرویس‌ورکر"
+  echo "  آزمایش محلی: npx serve $DIST"
+else
+  echo "✗ تزریق ناقص بود (موارد بالا را ببین)"
+  exit 1
+fi
