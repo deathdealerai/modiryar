@@ -50,7 +50,7 @@ export function Exams({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="امتحانات" subtitle="برنامه و زمان‌بندی آزمون‌ها" onBack={onBack} />
+      <Header title="برنامه امتحانی" subtitle="برنامه و زمان‌بندی آزمون‌ها" onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SearchField value={q} onChangeText={setQ} placeholder="جستجوی درس، کلاس یا نوع آزمون" />
         {filtered.length === 0 ? (

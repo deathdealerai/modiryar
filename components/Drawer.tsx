@@ -16,7 +16,7 @@ const GROUPS: { title: string; items: DrawerItem[] }[] = [
     title: 'منوی اصلی',
     items: [
       { label: 'داشبورد', icon: 'home-outline', action: { kind: 'tab', index: 0 } },
-      { label: 'آموزش', icon: 'school-outline', action: { kind: 'tab', index: 1 } },
+      { label: 'امور آموزشی', icon: 'school-outline', action: { kind: 'tab', index: 1 } },
       { label: 'برنامه کلاسی', icon: 'calendar-number-outline', action: { kind: 'tab', index: 2 } },
       { label: 'امور مالی', icon: 'wallet-outline', action: { kind: 'tab', index: 3 } },
       { label: 'تقویم رسمی', icon: 'calendar-outline', action: { kind: 'tab', index: 4 } },
@@ -26,7 +26,8 @@ const GROUPS: { title: string; items: DrawerItem[] }[] = [
     title: 'سایر امکانات',
     items: [
       { label: 'جلسات اولیا', icon: 'people-circle-outline', action: { kind: 'screen', name: 'Meetings' } },
-      { label: 'امتحانات', icon: 'document-text-outline', action: { kind: 'screen', name: 'Exams' } },
+      { label: 'برنامه امتحانی', icon: 'document-text-outline', action: { kind: 'screen', name: 'Exams' } },
+      { label: 'بازدید کلاس', icon: 'eye-outline', action: { kind: 'screen', name: 'ClassVisit' } },
       { label: 'مراجعات', icon: 'walk-outline', action: { kind: 'screen', name: 'Visits' } },
       { label: 'شوراها', icon: 'albums-outline', action: { kind: 'screen', name: 'Councils' } },
       { label: 'پیامک', icon: 'chatbubbles-outline', action: { kind: 'screen', name: 'Sms' } },

@@ -30,7 +30,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
   const [cName, setCName] = useState('');
   const [cGrade, setCGrade] = useState('');
   const [tOpen, setTOpen] = useState(false);
-  const [tForm, setTForm] = useState<Teacher>({ id: '', name: '', subject: '', phone: '', role: 'teacher' });
+  const [tForm, setTForm] = useState<Teacher>({ id: '', name: '', subject: '', phone: '', role: 'teacher', nationalId: '', personnelCode: '', fatherName: '', birthDate: '' });
   const [iOpen, setIOpen] = useState(false);
   const [iText, setIText] = useState('');
   // student detail + rep confirm + record add
@@ -168,8 +168,8 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                           </View>
                         </Row>
                         <Row gap={12}>
-                          <Pressable onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable onPress={() => removeStudent(st.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
@@ -225,15 +225,22 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                           </View>
                           <View style={{ flex: 1 }}>
                             <T weight="700">{t.name}</T>
-                            <T size={12} color={theme.muted}>
-                              {role.label}{t.subject && (t.role || 'teacher') === 'teacher' ? ` • ${t.subject}` : ''}{t.phone ? ` • ${toFa(t.phone)}` : ''}
+                            <T size={12} color={theme.muted} numberOfLines={1}>
+                              {role.label}{t.subject ? ` • ${t.subject}` : ''}{t.phone ? ` • ${toFa(t.phone)}` : ''}
                             </T>
+                            {(t.personnelCode || t.nationalId || t.birthDate) ? (
+                              <T size={10.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
+                                {t.personnelCode ? `کد پرسنلی ${toFa(t.personnelCode)}` : ''}
+                                {t.nationalId ? `${t.personnelCode ? ' · ' : ''}کد ملی ${toFa(t.nationalId)}` : ''}
+                                {t.birthDate ? `${(t.personnelCode || t.nationalId) ? ' · ' : ''}تولد ${toFa(t.birthDate)}` : ''}
+                              </T>
+                            ) : null}
                           </View>
                         </Row>
                         <Row gap={12}>
                           {t.phone ? <Pressable onPress={() => openSms(t.phone)} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
-                          <Pressable onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable onPress={() => removeTeacher(t.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
@@ -247,7 +254,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
 
       <FAB
         bottom={104}
-        onPress={() => { if (tab === 'students') { setSForm({ id: '', name: '', parentPhone: '', nationalId: '' }); setSOpen(true); } else { setTForm({ id: '', name: '', subject: '', phone: '', role: 'teacher' }); setTOpen(true); } }}
+        onPress={() => { if (tab === 'students') { setSForm({ id: '', name: '', parentPhone: '', nationalId: '', birthDate: '' }); setSOpen(true); } else { setTForm({ id: '', name: '', subject: '', phone: '', role: 'teacher', nationalId: '', personnelCode: '', fatherName: '', birthDate: '' }); setTOpen(true); } }}
       />
 
       {/* student / teacher edit sheets */}
@@ -255,6 +262,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         <Field label="نام و نام خانوادگی" value={sForm.name} onChangeText={(t) => setSForm({ ...sForm, name: t })} />
         <Field label="شماره تماس اولیا" value={sForm.parentPhone || ''} onChangeText={(t) => setSForm({ ...sForm, parentPhone: t })} placeholder="09120000000" keyboardType="phone-pad" />
         <Field label="کد ملی (اختیاری)" value={sForm.nationalId || ''} onChangeText={(t) => setSForm({ ...sForm, nationalId: t })} keyboardType="number-pad" />
+        <Field label="تاریخ تولد (شمسی، اختیاری)" value={sForm.birthDate || ''} onChangeText={(t) => setSForm({ ...sForm, birthDate: t })} placeholder="1390-02-15" />
         <Button label="ذخیره" icon="save-outline" onPress={saveStudent} />
       </Sheet>
 
@@ -265,7 +273,6 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
       </Sheet>
 
       <Sheet visible={tOpen} onClose={() => setTOpen(false)} title={tForm.id ? 'ویرایش پرسنل' : 'پرسنل جدید'}>
-        <Field label="نام و نام خانوادگی" value={tForm.name} onChangeText={(t) => setTForm({ ...tForm, name: t })} placeholder="مثلاً خانم موسوی" />
         <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>نقش در مدرسه</T>
         <SelectRow
           options={PERSONNEL_ROLES.map((r) => ({ label: r.label, value: r.key }))}
@@ -275,10 +282,21 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         <T size={11} color={theme.muted} style={{ marginTop: -6, marginBottom: 12 }}>
           نقش فعلی: {roleMeta(tForm.role).label}
         </T>
-        {(tForm.role || 'teacher') === 'teacher' && (
-          <Field label="درس تخصصی (اختیاری)" value={tForm.subject} onChangeText={(t) => setTForm({ ...tForm, subject: t })} placeholder="ریاضی" />
-        )}
+
+        <Field label="نام و نام خانوادگی" value={tForm.name} onChangeText={(t) => setTForm({ ...tForm, name: t })} placeholder="مثلاً خانم موسوی" />
+        <Row gap={10}>
+          <View style={{ flex: 1 }}><Field label="کد ملی" value={tForm.nationalId || ''} onChangeText={(t) => setTForm({ ...tForm, nationalId: t })} placeholder="0012345678" keyboardType="number-pad" /></View>
+          <View style={{ flex: 1 }}><Field label="کد پرسنلی" value={tForm.personnelCode || ''} onChangeText={(t) => setTForm({ ...tForm, personnelCode: t })} placeholder="12345678" keyboardType="number-pad" /></View>
+        </Row>
+        <Row gap={10}>
+          <View style={{ flex: 1 }}><Field label="نام پدر" value={tForm.fatherName || ''} onChangeText={(t) => setTForm({ ...tForm, fatherName: t })} placeholder="مثلاً حسن" /></View>
+          <View style={{ flex: 1 }}><Field label="تاریخ تولد (شمسی)" value={tForm.birthDate || ''} onChangeText={(t) => setTForm({ ...tForm, birthDate: t })} placeholder="1360-05-12" /></View>
+        </Row>
+        <Field label="درس تخصصی" value={tForm.subject} onChangeText={(t) => setTForm({ ...tForm, subject: t })} placeholder="مثلاً ریاضی (برای مدیر و معاونین اختیاری)" />
         <Field label="شمارهٔ تماس" value={tForm.phone} onChangeText={(t) => setTForm({ ...tForm, phone: t })} placeholder="09130000000" keyboardType="phone-pad" />
+        <T size={11} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
+          تاریخ تولد را شمسی و به شکل سال-ماه-روز وارد کنید تا در «برنامه‌های امروز» و پاپ‌آپ تولد نمایش داده شود.
+        </T>
         <Button label="ذخیره" icon="save-outline" onPress={saveTeacher} />
       </Sheet>
 
@@ -311,7 +329,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={10} style={{ flex: 1 }}>
                   <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="person" size={24} color={theme.primary} /></View>
-                  <View style={{ flex: 1 }}><Row gap={6}><T weight="800" size={16}>{liveDetail.name}</T>{liveDetail.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11} weight="700" color={theme.success}>نماینده</T></View>}</Row><T size={12} color={theme.muted}>{liveDetail.parentPhone ? toFa(liveDetail.parentPhone) : 'بدون شماره تماس'}</T></View>
+                  <View style={{ flex: 1 }}><Row gap={6}><T weight="800" size={16}>{liveDetail.name}</T>{liveDetail.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11} weight="700" color={theme.success}>نماینده</T></View>}</Row><T size={12} color={theme.muted}>{liveDetail.parentPhone ? toFa(liveDetail.parentPhone) : 'بدون شماره تماس'}{liveDetail.birthDate ? ` · تولد ${toFa(liveDetail.birthDate)}` : ''}</T></View>
                 </Row>
               </Row>
               {liveDetail.parentPhone && (

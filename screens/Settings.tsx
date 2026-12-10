@@ -11,13 +11,16 @@ import { toFa, todayJalali } from '../lib/persian';
 
 const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg==';
 const TELE = 'http://T.me/moallemaneha_edu';
-const GITHUB = 'https://github.com/deathdealera';
+const GITHUB = 'https://github.com/deathdealerai';
+const APP_URL = 'https://modiryar-app.vercel.app/';
+const APP_VERSION = '1.0.3';
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update, themeMode, setThemeMode, resetData } = useStore();
   const { contentWidth } = useLayout();
+  const [calOpen, setCalOpen] = useState(false);
   const [editManager, setEditManager] = useState(false);
   const [editSchool, setEditSchool] = useState(false);
   const [moreManager, setMoreManager] = useState(false);
@@ -246,8 +249,27 @@ export function Settings({ onBack }: { onBack: () => void }) {
           </Row>
         </Card>
 
+        <SectionHeader icon="calendar-outline" title="تقویم و آلارم‌ها" subtitle="نمایش تاریخ، شروع هفته و هشدار آلارم‌ها" />
+        <ListRow
+          icon="options-outline"
+          title="تنظیم تقویم"
+          subtitle={`تقویم ${data.calendarSettings?.mode === 'gregorian' ? 'میلادی' : 'شمسی'} • شروع هفته از ${data.calendarSettings?.weekStart === 'sunday' ? 'یکشنبه' : 'شنبه'}${data.calendarSettings?.showOccasions ? ' • مناسبت‌ها روشن' : ''}`}
+          onPress={() => setCalOpen(true)}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+
         <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()}`} />
 
+        <ListRow
+          icon="cloud-download-outline"
+          iconColor={theme.success}
+          title="دریافت جدیدترین نسخه"
+          subtitle={`نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
+          onPress={() => Linking.openURL(`${APP_URL}?v=${APP_VERSION}`).catch(() => {})}
+          right={<Ionicons name="arrow-up-circle-outline" size={20} color={theme.success} />}
+          style={{ marginBottom: 8 }}
+        />
         <ListRow
           icon="save-outline"
           title="ذخیره اطلاعات"
@@ -323,7 +345,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
 
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <T size={13} weight="700" color={theme.muted}>مدیریار</T>
-          <T size={12} color={theme.muted}>نسخه ۱٫۰٫۱ • دستیار مدیریت مدرسه</T>
+          <T size={12} color={theme.muted}>نسخه ۱٫۰٫۳ • دستیار هوشمند مدیر</T>
           <T size={12} weight="700" color={theme.subtext} style={{ marginTop: 6 }}>سازنده: مهدی همتی علمدارلو</T>
         </View>
       </ScrollView>
@@ -362,6 +384,30 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <T color={theme.subtext} style={{ marginBottom: 16, lineHeight: 24 }}>آیا مطمئن هستید؟ تمام داده‌های ثبت‌شده حذف و به داده‌های نمونه بازمی‌گردد.</T>
         <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { resetData(); setConfirmReset(false); }} />
       </Sheet>
+      <Sheet visible={calOpen} onClose={() => setCalOpen(false)} title="تنظیم تقویم">
+        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>تقویم پیش‌فرض</T>
+        <SelectRow
+          options={[{ label: 'شمسی (هجری خورشیدی)', value: 'jalali' }, { label: 'میلادی', value: 'gregorian' }]}
+          value={data.calendarSettings?.mode || 'jalali'}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, mode: v as 'jalali' | 'gregorian' } }))}
+        />
+        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>شروع هفته</T>
+        <SelectRow
+          options={[{ label: 'شنبه', value: 'saturday' }, { label: 'یکشنبه', value: 'sunday' }]}
+          value={data.calendarSettings?.weekStart || 'saturday'}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, weekStart: v as 'saturday' | 'sunday' } }))}
+        />
+        <ToggleRow theme={theme} label="نمایش مناسبت‌های رسمی" value={data.calendarSettings?.showOccasions !== false}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, showOccasions: v } }))} />
+        <ToggleRow theme={theme} label="ارقام فارسی" value={data.calendarSettings?.persianDigits !== false}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, persianDigits: v } }))} />
+        <ToggleRow theme={theme} label="ویبرهٔ آلارم" value={data.calendarSettings?.alarmVibrate !== false}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, alarmVibrate: v } }))} />
+        <ToggleRow theme={theme} label="صدای آلارم" value={data.calendarSettings?.alarmSound !== false}
+          onChange={(v) => update((d) => ({ ...d, calendarSettings: { ...d.calendarSettings, alarmSound: v } }))} />
+        <Button label="بستن" icon="checkmark" style={{ marginTop: 12 }} onPress={() => setCalOpen(false)} />
+      </Sheet>
+
       <Sheet visible={restoreOpen} onClose={() => setRestoreOpen(false)} title="بازیابی اطلاعات">
         <T size={13} color={theme.subtext} style={{ marginBottom: 12, lineHeight: 22 }}>فایل پشتیبان (JSON) را انتخاب کنید یا محتوای آن را در کادر زیر جای‌گذاری کنید. با بازیابی، اطلاعات فعلی جایگزین می‌شود.</T>
         <Button label="انتخاب فایل پشتیبان از دستگاه" icon="document-attach-outline" variant="soft" onPress={pickRestore} style={{ marginBottom: 12 }} />
@@ -383,5 +429,18 @@ function InfoRow({ theme, icon, label, value, last }: { theme: any; icon: string
       <Row gap={10}><Ionicons name={icon as any} size={18} color={theme.muted} /><T size={14} color={theme.subtext}>{label}</T></Row>
       <T size={14} weight="700">{value}</T>
     </View>
+  );
+}
+
+
+/** ردیف سوییچ ساده برای تنظیمات */
+function ToggleRow({ theme, label, value, onChange }: { theme: any; label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable onPress={() => onChange(!value)} style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+      <T size={13} weight="600">{label}</T>
+      <View style={{ width: 44, height: 26, borderRadius: 13, backgroundColor: value ? theme.primary : theme.border, padding: 3, alignItems: value ? 'flex-end' : 'flex-start' }}>
+        <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} />
+      </View>
+    </Pressable>
   );
 }

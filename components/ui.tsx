@@ -41,13 +41,14 @@ export function fontFamilyFor(size: number, weight: '400' | '500' | '600' | '700
   return weight === '400' ? 'Vazirmatn' : weight === '500' ? 'VazirmatnMedium' : 'VazirmatnBold';
 }
 
-export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; center?: boolean; numberOfLines?: number; face?: FontFace }) {
+export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; center?: boolean; numberOfLines?: number; face?: FontFace; selectable?: boolean }) {
   const theme = useTheme();
-  const { children, style, size = 15, weight = '400', color, center, numberOfLines, face = 'auto' } = props;
+  const { children, style, size = 15, weight = '400', color, center, numberOfLines, face = 'auto', selectable } = props;
   const fontFamily = fontFamilyFor(size, weight, face);
   return (
     <Text
       numberOfLines={numberOfLines}
+      selectable={selectable}
       style={[
         {
           fontFamily,

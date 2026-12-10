@@ -27,6 +27,7 @@ import { Meetings } from './screens/Meetings';
 import { Visits } from './screens/Visits';
 import { Councils } from './screens/Councils';
 import { CouncilDetail } from './screens/CouncilDetail';
+import { ClassVisitScreen } from './screens/ClassVisit';
 import { Sida } from './screens/Sida';
 import { Sms } from './screens/Sms';
 import { Links } from './screens/Links';
@@ -37,10 +38,11 @@ import { Checklist } from './screens/Checklist';
 import { FadeSlide, PressableScale, useHaptics } from './components/motion';
 import { InstallBanner } from './components/InstallBanner';
 import { Splash } from './components/Splash';
+import { AlarmWatcher } from './components/AlarmWatcher';
 
 const TABS = [
   { label: 'داشبورد', icon: 'grid', iconOff: 'grid-outline' },
-  { label: 'آموزش', icon: 'school', iconOff: 'school-outline' },
+  { label: 'امور آموزشی', icon: 'school', iconOff: 'school-outline' },
   { label: 'برنامه', icon: 'calendar-number', iconOff: 'calendar-number-outline' },
   { label: 'امور مالی', icon: 'wallet', iconOff: 'wallet-outline' },
   { label: 'تقویم', icon: 'calendar', iconOff: 'calendar-outline' },
@@ -75,6 +77,7 @@ function Shell() {
       case 'Visits': return <Visits onBack={goBack} />;
       case 'Councils': return <Councils onBack={goBack} open={(id) => navigate('CouncilDetail', { id })} />;
       case 'CouncilDetail': return <CouncilDetail councilId={top.params.id} onBack={goBack} />;
+      case 'ClassVisit': return <ClassVisitScreen onBack={goBack} />;
       case 'Sida': return <Sida onBack={goBack} />;
       case 'Sms': return <Sms onBack={goBack} />;
       case 'Links': return <Links onBack={goBack} />;
@@ -149,6 +152,7 @@ function Shell() {
           </View>
           </View>
         )}
+        <AlarmWatcher />
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
       </View>

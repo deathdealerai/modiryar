@@ -5,6 +5,7 @@ import { Header } from '../components/Header';
 import { T, Card, IconCircle, useTheme, useLayout } from '../components/ui';
 
 const ITEMS = [
+  { key: 'ClassVisit', label: 'بازدید کلاس', desc: 'ارزیابی ده‌محوری کلاس و دبیر', icon: 'eye-outline', color: '#0E9F6E' },
   { key: 'People', label: 'دانش‌آموزان و پرسنل', desc: 'دانش‌آموز، پرسنل، نقش و تماس', icon: 'school-outline', color: '#6C5CD0' },
   { key: 'Exams', label: 'امتحانات', desc: 'برنامه آزمون‌ها', icon: 'document-text-outline', color: '#D97706' },
   { key: 'Meetings', label: 'جلسات اولیا', desc: 'قرارهای ملاقات', icon: 'people-circle-outline', color: '#DC2626' },

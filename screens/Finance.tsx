@@ -4,12 +4,12 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
-import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, SelectRow, useTheme, useLayout } from '../components/ui';
-import { Segmented } from '../components/Segmented';
+import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
-import { useStore, uid, FinanceEntry, Contribution } from '../lib/store';
+import { SortableList } from '../components/SortableList';
+import { useStore, uid, MoneyCategory, Receipt, Payment } from '../lib/store';
 import { toFa, toEn, todayJalali, jalaliKey, jMonths } from '../lib/persian';
-import { faMoney, faToman, parseMoney, shortMoney } from '../lib/money';
+import { faToman, parseMoney, shortMoney } from '../lib/money';
 import { pickPhoto, dataUriKB, savePhotoToDevice } from '../lib/photo';
 
 const todayKey = () => {
@@ -17,9 +17,7 @@ const todayKey = () => {
   return jalaliKey(y, m, d);
 };
 
-/** تاریخ نمایشی با ارقام فارسی: ۱۴۰۵-۰۹-۱۸ */
 const faDate = (k: string) => toFa(String(k || ''));
-/** نرمال‌سازی ورودی کاربر به کلید لاتین */
 const normDate = (k: string) => toEn(String(k || '')).replace(/[^\d-]/g, '') || todayKey();
 
 /** «۱۴۰۵-۰۹-۱۸» → «۱۸ آذر ۱۴۰۵» */
@@ -29,11 +27,17 @@ function prettyKey(k: string): string {
   return `${toFa(String(d))} ${jMonths[m - 1] ?? ''} ${toFa(String(y))}`;
 }
 
-type Row2 = { kind: 'expense' | 'income'; label: string; icon: any; color: string };
+/** طیف رنگی پاستیلی دسته‌بندی‌ها */
+const PASTELS = [
+  '#8FD3B0', '#9CC7F7', '#F7C8A3', '#C9BEF2', '#F3B0B0', '#A8D5F5', '#F7E3A3',
+  '#F5BEDC', '#A9DFC9', '#F2CBA6', '#B4C7F7', '#E4C7F2', '#D2D2D2', '#BFE3C0',
+];
 
-const KIND: Record<'expense' | 'income', Row2> = {
-  expense: { kind: 'expense', label: 'هزینه', icon: 'arrow-up-circle', color: '#E5484D' },
-  income: { kind: 'income', label: 'دریافت', icon: 'arrow-down-circle', color: '#16A34A' },
+type Kind = 'income' | 'expense';
+
+const KIND_META: Record<Kind, { label: string; one: string; color: string; icon: any; tint: string }> = {
+  income: { label: 'دریافت‌ها', one: 'دریافتی', color: '#12874A', icon: 'arrow-down-circle', tint: '#E7F7EE' },
+  expense: { label: 'پرداخت‌ها', one: 'پرداختی', color: '#C22B31', icon: 'arrow-up-circle', tint: '#FDECEC' },
 };
 
 export function Finance() {
@@ -43,386 +47,471 @@ export function Finance() {
   const { contentWidth } = useLayout();
   const haptics = useHaptics();
 
-  const [seg, setSeg] = useState<'contrib' | 'entries'>('contrib');
-  const [classId, setClassId] = useState('');
+  // view: home → (income|expense) → category
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [catId, setCatId] = useState<string | null>(null);
 
-  // ---------- مشارکت مردمی ----------
-  const [student, setStudent] = useState<{ id: string; name: string; classId: string } | null>(null);
-  const [cAmount, setCAmount] = useState('');
-  const [cDate, setCDate] = useState(faDate(todayKey()));
-  const [cNote, setCNote] = useState('');
+  // ---- شیت دسته‌بندی ----
+  const [catOpen, setCatOpen] = useState(false);
+  const [catEdit, setCatEdit] = useState<MoneyCategory | null>(null);
+  const [catName, setCatName] = useState('');
+  const [catColor, setCatColor] = useState(PASTELS[0]);
 
-  // ---------- هزینه / دریافت ----------
-  const [eOpen, setEOpen] = useState(false);
-  const [kind, setKind] = useState<'expense' | 'income'>('expense');
-  const [eTitle, setETitle] = useState('');
-  const [eAmount, setEAmount] = useState('');
-  const [eInvoice, setEInvoice] = useState('');
-  const [eDate, setEDate] = useState(faDate(todayKey()));
-  const [eNote, setENote] = useState('');
-  const [ePhoto, setEPhoto] = useState<string | undefined>(undefined);
+  // ---- شیت سند ----
+  const [docOpen, setDocOpen] = useState(false);
+  const [docId, setDocId] = useState<string | null>(null);
+  const [dTitle, setDTitle] = useState('');
+  const [dAmount, setDAmount] = useState('');
+  const [dDate, setDDate] = useState(faDate(todayKey()));
+  const [dNote, setDNote] = useState('');
+  const [dInvoice, setDInvoice] = useState('');
+  const [dPhoto, setDPhoto] = useState<string | undefined>(undefined);
   const [zoom, setZoom] = useState<string | null>(null);
-  const [savedTo, setSavedTo] = useState<string>('');
+  const [savedTo, setSavedTo] = useState('');
+
+  const cats = kind === 'income' ? data.incomeCategories : data.expenseCategories;
+  const setCats = (list: MoneyCategory[]) =>
+    update((d) => (kind === 'income' ? { ...d, incomeCategories: list } : { ...d, expenseCategories: list }));
+
+  const receipts = data.receipts || [];
+  const payments = data.payments || [];
 
   const totals = useMemo(() => {
-    const contrib = data.contributions.reduce((a, c) => a + c.amount, 0);
-    const incomeExtra = data.finance.filter((f) => f.kind === 'income').reduce((a, f) => a + f.amount, 0);
-    const expense = data.finance.filter((f) => f.kind === 'expense').reduce((a, f) => a + f.amount, 0);
-    const photoKB = data.finance.reduce((a, f) => a + dataUriKB(f.photo), 0);
-    return { contrib, incomeExtra, income: contrib + incomeExtra, expense, balance: contrib + incomeExtra - expense, photoKB };
-  }, [data.contributions, data.finance]);
+    const legacyContrib = (data.contributions || []).reduce((a, c) => a + c.amount, 0);
+    const legacyIncome = (data.finance || []).filter((f) => f.kind === 'income').reduce((a, f) => a + f.amount, 0);
+    const legacyExpense = (data.finance || []).filter((f) => f.kind === 'expense').reduce((a, f) => a + f.amount, 0);
+    const income = receipts.reduce((a, r) => a + r.amount, 0) + legacyContrib + legacyIncome;
+    const expense = payments.reduce((a, p) => a + p.amount, 0) + legacyExpense;
+    const photoKB = [...payments, ...(data.finance || [])].reduce((a, f: any) => a + dataUriKB(f.photo), 0);
+    return { income, expense, balance: income - expense, legacyContrib, photoKB };
+  }, [receipts, payments, data.contributions, data.finance]);
 
-  const classes = classId ? data.classes.filter((c) => c.id === classId) : data.classes;
+  const catTotal = (id: string) =>
+    kind === 'income'
+      ? receipts.filter((r) => r.categoryId === id).reduce((a, r) => a + r.amount, 0)
+      : payments.filter((p) => p.categoryId === id).reduce((a, p) => a + p.amount, 0);
+  const catCount = (id: string) =>
+    kind === 'income' ? receipts.filter((r) => r.categoryId === id).length : payments.filter((p) => p.categoryId === id).length;
 
-  const studentTotal = (id: string) => data.contributions.filter((c) => c.studentId === id).reduce((a, c) => a + c.amount, 0);
-
-  // ---------- ذخیرهٔ مشارکت ----------
-  const saveContribution = () => {
-    const amount = parseMoney(cAmount);
-    if (!student || amount <= 0) return;
-    haptics('success');
-    update((d) => ({
-      ...d,
-      contributions: [
-        { id: uid(), studentId: student.id, classId: student.classId, amount, dateKey: normDate(cDate), note: cNote.trim() || undefined },
-        ...d.contributions,
-      ],
-    }));
-    setCAmount(''); setCNote('');
+  // ---------------- دسته‌بندی ----------------
+  const openNewCat = () => {
+    setCatEdit(null); setCatName(''); setCatColor(PASTELS[(cats.length + 3) % PASTELS.length]); setCatOpen(true);
+  };
+  const openEditCat = (c: MoneyCategory) => {
+    haptics('medium');
+    setCatEdit(c); setCatName(c.name); setCatColor(c.color); setCatOpen(true);
+  };
+  const saveCat = () => {
+    const name = catName.trim();
+    if (!name) return;
+    if (catEdit) {
+      setCats(cats.map((c) => (c.id === catEdit.id ? { ...c, name, color: catColor } : c)));
+    } else {
+      setCats([...cats, { id: uid(), name, color: catColor }]);
+    }
+    setCatOpen(false);
+  };
+  const deleteCat = () => {
+    if (!catEdit) return;
+    if (kind === 'income') {
+      update((d) => ({
+        ...d,
+        incomeCategories: d.incomeCategories.filter((c) => c.id !== catEdit.id),
+        receipts: d.receipts.filter((r) => r.categoryId !== catEdit.id),
+      }));
+    } else {
+      update((d) => ({
+        ...d,
+        expenseCategories: d.expenseCategories.filter((c) => c.id !== catEdit.id),
+        payments: d.payments.filter((p) => p.categoryId !== catEdit.id),
+      }));
+    }
+    setCatOpen(false);
+  };
+  const reorderCats = (ids: string[]) => {
+    const map = new Map(cats.map((c) => [c.id, c]));
+    setCats(ids.map((id) => map.get(id)).filter(Boolean) as MoneyCategory[]);
   };
 
-  const removeContribution = (id: string) => update((d) => ({ ...d, contributions: d.contributions.filter((c) => c.id !== id) }));
+  // ---------------- سند ----------------
+  const docs = useMemo(() => {
+    if (!catId) return [];
+    const list: { id: string; title: string; amount: number; dateKey: string; note?: string; invoiceNo?: string; photo?: string }[] =
+      kind === 'income' ? receipts.filter((r) => r.categoryId === catId) : payments.filter((p) => p.categoryId === catId);
+    return [...list].sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0));
+  }, [catId, kind, receipts, payments]);
 
-  // ---------- ذخیرهٔ هزینه/دریافت ----------
-  const openEntry = (k: 'expense' | 'income' = 'expense') => {
-    setKind(k); setETitle(''); setEAmount(''); setEInvoice(''); setEDate(faDate(todayKey())); setENote(''); setEPhoto(undefined);
-    setEOpen(true);
+  const openNewDoc = () => {
+    setDocId(null); setDTitle(''); setDAmount(''); setDDate(faDate(todayKey())); setDNote(''); setDInvoice(''); setDPhoto(undefined); setSavedTo('');
+    setDocOpen(true);
   };
-
-  const saveEntry = () => {
-    const amount = parseMoney(eAmount);
-    if (!eTitle.trim() || amount <= 0) return;
+  const openEditDoc = (doc: any) => {
+    setDocId(doc.id); setDTitle(doc.title); setDAmount(toFa(String(doc.amount))); setDDate(faDate(doc.dateKey));
+    setDNote(doc.note || ''); setDInvoice(doc.invoiceNo || ''); setDPhoto(doc.photo); setSavedTo('');
+    setDocOpen(true);
+  };
+  const saveDoc = () => {
+    const amount = parseMoney(dAmount);
+    if (!dTitle.trim() || amount <= 0 || !catId) return;
     haptics('success');
-    const entry: FinanceEntry = {
-      id: uid(),
-      kind,
-      title: eTitle.trim(),
-      amount,
-      dateKey: normDate(eDate),
-      invoiceNo: eInvoice.trim() || undefined,
-      photo: ePhoto,
-      note: eNote.trim() || undefined,
-    };
-    update((d) => ({ ...d, finance: [entry, ...d.finance] }));
-    setEOpen(false);
+    if (kind === 'income') {
+      const item: Receipt = {
+        id: docId || uid(), categoryId: catId, title: dTitle.trim(), amount,
+        dateKey: normDate(dDate), note: dNote.trim() || undefined,
+      };
+      update((d) => ({
+        ...d,
+        receipts: docId ? d.receipts.map((r) => (r.id === docId ? item : r)) : [...d.receipts, item],
+      }));
+    } else {
+      const item: Payment = {
+        id: docId || uid(), categoryId: catId, title: dTitle.trim(), amount,
+        dateKey: normDate(dDate), invoiceNo: dInvoice.trim() || undefined,
+        photo: dPhoto, note: dNote.trim() || undefined,
+      };
+      update((d) => ({
+        ...d,
+        payments: docId ? d.payments.map((p) => (p.id === docId ? item : p)) : [...d.payments, item],
+      }));
+    }
+    setDocOpen(false);
+  };
+  const removeDoc = (id: string) => {
+    if (kind === 'income') update((d) => ({ ...d, receipts: d.receipts.filter((r) => r.id !== id) }));
+    else update((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
+    setDocOpen(false);
   };
 
   const takePhoto = async (source: 'camera' | 'library') => {
     const uri = await pickPhoto(source);
     if (!uri) return;
-    setEPhoto(uri);
+    setDPhoto(uri);
     haptics('light');
-    // روی نسخهٔ نصبی، یک نسخه هم در گالری/فایل‌های دستگاه ذخیره می‌شود
     if (Platform.OS !== 'web') {
       const res = await savePhotoToDevice(uri, `modiryar-receipt-${Date.now()}.jpg`);
       setSavedTo(res.ok ? res.where : '');
     }
   };
-
   const saveCurrentPhoto = async (uri: string) => {
     const res = await savePhotoToDevice(uri, `modiryar-receipt-${Date.now()}.jpg`);
     haptics(res.ok ? 'success' : 'warning');
     setSavedTo(res.ok ? res.where : 'ذخیره نشد');
   };
 
-  const removeEntry = (id: string) => update((d) => ({ ...d, finance: d.finance.filter((f) => f.id !== id) }));
+  const currentCat = cats.find((c) => c.id === catId) || null;
+  const meta = kind ? KIND_META[kind] : null;
 
-  const entries = useMemo(
-    () => [...data.finance].sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0)),
-    [data.finance],
+  // ==================== نمای خانه ====================
+  const Home = (
+    <>
+      <Card style={{ borderRadius: 24, padding: 16 }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <T size={15} weight="800">خلاصهٔ مالی</T>
+          <T size={11} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
+        </Row>
+        <Row gap={8} style={{ marginTop: 12 }}>
+          <View style={{ flex: 1, backgroundColor: theme.success + '12', borderRadius: 16, padding: 12 }}>
+            <Row gap={5} style={{ alignItems: 'center' }}>
+              <Ionicons name="arrow-down-circle" size={15} color={theme.success} />
+              <T size={11} color={theme.success} weight="700">دریافتی</T>
+            </Row>
+            <T size={15} weight="800" color={theme.success} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
+          </View>
+          <View style={{ flex: 1, backgroundColor: theme.danger + '12', borderRadius: 16, padding: 12 }}>
+            <Row gap={5} style={{ alignItems: 'center' }}>
+              <Ionicons name="arrow-up-circle" size={15} color={theme.danger} />
+              <T size={11} color={theme.danger} weight="700">پرداختی</T>
+            </Row>
+            <T size={15} weight="800" color={theme.danger} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
+          </View>
+          <View style={{ flex: 1, backgroundColor: theme.primarySoft, borderRadius: 16, padding: 12 }}>
+            <Row gap={5} style={{ alignItems: 'center' }}>
+              <Ionicons name="wallet" size={15} color={theme.primary} />
+              <T size={11} color={theme.primary} weight="700">{totals.balance < 0 ? 'بدهی' : 'مانده'}</T>
+            </Row>
+            <T size={15} weight="800" color={theme.primary} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(Math.abs(totals.balance))} تومان</T>
+          </View>
+        </Row>
+      </Card>
+
+      {/* دریافت‌ها / پرداخت‌ها */}
+      <Row gap={10} style={{ marginTop: 14 }}>
+        <PressableScale style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
+          <View style={{ backgroundColor: '#E7F7EE', borderWidth: 1.5, borderColor: '#B7E6CD', borderRadius: 20, padding: 14 }}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#12874A18', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="arrow-down-circle" size={21} color="#12874A" />
+              </View>
+              <Ionicons name="chevron-back" size={18} color="#12874A" />
+            </Row>
+            <T size={15} weight="800" color="#0E6B3B" style={{ marginTop: 10 }}>دریافت‌ها</T>
+            <T size={12.5} weight="800" color="#12874A" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
+            <T size={10.5} color="#3F7C5E" style={{ marginTop: 3 }}>{toFa(data.incomeCategories.length)} دسته‌بندی • {toFa(receipts.length)} سند</T>
+          </View>
+        </PressableScale>
+
+        <PressableScale style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('expense'); setCatId(null); }}>
+          <View style={{ backgroundColor: '#FDECEC', borderWidth: 1.5, borderColor: '#F6C4C4', borderRadius: 20, padding: 14 }}>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#C22B3118', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="arrow-up-circle" size={21} color="#C22B31" />
+              </View>
+              <Ionicons name="chevron-back" size={18} color="#C22B31" />
+            </Row>
+            <T size={15} weight="800" color="#9A2229" style={{ marginTop: 10 }}>پرداخت‌ها</T>
+            <T size={12.5} weight="800" color="#C22B31" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
+            <T size={10.5} color="#8C4A4E" style={{ marginTop: 3 }}>{toFa(data.expenseCategories.length)} دسته‌بندی • {toFa(payments.length)} سند</T>
+          </View>
+        </PressableScale>
+      </Row>
+
+      {totals.legacyContrib > 0 && (
+        <T size={11} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
+          {faToman(totals.legacyContrib)} از مشارکت‌های مردمی ثبت‌شده در نسخهٔ قبل هم در جمع دریافتی‌ها لحاظ شده است.
+        </T>
+      )}
+
+      {/* آخرین اسناد */}
+      <View style={{ marginTop: 18 }}>
+        <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+          <T size={14} weight="800">آخرین اسناد</T>
+          <T size={11} color={theme.muted}>{toFa(receipts.length + payments.length)} سند</T>
+        </Row>
+        {receipts.length + payments.length === 0 ? (
+          <Card style={{ borderRadius: 20 }}>
+            <Row gap={10}>
+              <Ionicons name="receipt-outline" size={20} color={theme.muted} />
+              <T color={theme.muted} style={{ flex: 1 }}>هنوز سندی ثبت نشده است. از «دریافت‌ها» یا «پرداخت‌ها» شروع کنید.</T>
+            </Row>
+          </Card>
+        ) : (
+          <Card style={{ padding: 0, borderRadius: 20 }}>
+            {[
+              ...receipts.map((r) => ({ ...r, k: 'income' as Kind })),
+              ...payments.map((p) => ({ ...p, k: 'expense' as Kind })),
+            ]
+              .sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0))
+              .slice(0, 6)
+              .map((d, i) => {
+                const m = KIND_META[d.k];
+                const cat = (d.k === 'income' ? data.incomeCategories : data.expenseCategories).find((c) => c.id === (d as any).categoryId);
+                return (
+                  <View key={`${d.k}-${d.id}`} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                    <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: m.color + '16', alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={m.icon} size={18} color={m.color} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T size={13} weight="700" numberOfLines={1}>{d.title}</T>
+                      <T size={10.5} color={theme.muted} numberOfLines={1}>{cat?.name || '—'} • {prettyKey(d.dateKey)}</T>
+                    </View>
+                    <T size={12.5} weight="800" color={m.color}>{faToman(d.amount)}</T>
+                  </View>
+                );
+              })}
+          </Card>
+        )}
+      </View>
+    </>
   );
 
-  const myContributions = student ? data.contributions.filter((c) => c.studentId === student.id) : [];
+  // ==================== نمای دسته‌بندی‌ها ====================
+  const CatList = kind && (
+    <>
+      <Card style={{ borderRadius: 18, padding: 13, backgroundColor: meta!.tint, borderColor: meta!.color + '30' }}>
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <Ionicons name={meta!.icon} size={18} color={meta!.color} />
+            <T size={12.5} weight="800" color={meta!.color}>جمع {meta!.label}: {faToman(kind === 'income' ? totals.income : totals.expense)}</T>
+          </Row>
+          <Pressable onPress={openNewCat} hitSlop={8} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
+            <Ionicons name="add-circle" size={18} color={meta!.color} />
+            <T size={11.5} weight="700" color={meta!.color}>دستهٔ نو</T>
+          </Pressable>
+        </Row>
+      </Card>
+
+      <T size={11} color={theme.muted} style={{ marginTop: 12, marginBottom: 8, lineHeight: 18 }}>
+        برای جابه‌جایی ترتیب، دسته را بگیر و بکش · برای ویرایش، ۴ ثانیه نگه دار
+      </T>
+
+      <SortableList
+        items={cats}
+        idOf={(c) => c.id}
+        rowHeight={70}
+        onPress={(c) => setCatId(c.id)}
+        onReorder={reorderCats}
+        onLongPressEdit={openEditCat}
+        renderRow={(c, i, st) => (
+          <View
+            style={{
+              flexDirection: 'row-reverse', alignItems: 'center', gap: 11, height: 62,
+              backgroundColor: theme.card, borderRadius: 16, paddingHorizontal: 12,
+              borderWidth: 1.5, borderColor: st.dragging ? c.color : theme.border,
+              shadowColor: '#000', shadowOpacity: st.dragging ? 0.18 : 0, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+            }}
+          >
+            <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: c.color + '38', alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.color }} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T size={13.5} weight="700" numberOfLines={1}>{toFa(c.name)}</T>
+              <T size={10.5} color={theme.muted}>{toFa(catCount(c.id))} سند • {faToman(catTotal(c.id))}</T>
+            </View>
+            <Ionicons name="reorder-three-outline" size={18} color={theme.muted} />
+            <Ionicons name="chevron-back" size={17} color={theme.muted} />
+          </View>
+        )}
+      />
+      {cats.length === 0 && <EmptyState icon="pricetags-outline" title="دسته‌بندی‌ای نیست" subtitle="با «دستهٔ نو» اولین دسته را بسازید." />}
+    </>
+  );
+
+  // ==================== نمای اسناد یک دسته ====================
+  const DocList = kind && catId && currentCat && (
+    <>
+      <Card style={{ borderRadius: 18, padding: 13, backgroundColor: currentCat.color + '22', borderColor: currentCat.color + '55' }}>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <View style={{ width: 26, height: 26, borderRadius: 9, backgroundColor: currentCat.color }} />
+            <T size={13.5} weight="800">{currentCat.name}</T>
+          </Row>
+          <T size={12.5} weight="800" color={meta!.color}>{faToman(catTotal(catId))}</T>
+        </Row>
+      </Card>
+
+      {docs.length === 0 ? (
+        <View style={{ marginTop: 14 }}>
+          <EmptyState
+            icon={kind === 'income' ? 'arrow-down-circle-outline' : 'arrow-up-circle-outline'}
+            title={`هنوز ${meta!.one}ی ثبت نشده`}
+            subtitle={kind === 'income' ? 'با دکمهٔ + اولین دریافتی این دسته را ثبت کنید.' : 'با دکمهٔ + اولین پرداختی این دسته را ثبت کنید.'}
+            action={<Button label={`افزودن ${meta!.one}`} icon="add" onPress={openNewDoc} />}
+          />
+        </View>
+      ) : (
+        <View style={{ marginTop: 12 }}>
+          {docs.map((doc, i) => (
+            <Stagger key={doc.id} index={Math.min(i, 8)} step={35}>
+              <Card style={{ borderRadius: 16, padding: 12, marginBottom: 9 }} onPress={() => openEditDoc(doc)}>
+                <Row gap={10} style={{ alignItems: 'center' }}>
+                  <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: currentCat.color + '30', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={kind === 'income' ? 'cash-outline' : 'card-outline'} size={18} color={meta!.color} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T size={13.5} weight="700" numberOfLines={1}>{doc.title}</T>
+                    <Row gap={6} style={{ alignItems: 'center', marginTop: 2 }}>
+                      <T size={10.5} color={theme.muted}>{prettyKey(doc.dateKey)}</T>
+                      {'invoiceNo' in doc && doc.invoiceNo ? <T size={10.5} color={theme.muted}>· فاکتور {toFa(doc.invoiceNo)}</T> : null}
+                      {'note' in doc && doc.note ? <T size={10.5} color={theme.muted} numberOfLines={1}>· {doc.note}</T> : null}
+                    </Row>
+                  </View>
+                  {'photo' in doc && doc.photo ? (
+                    <Pressable onPress={() => setZoom(doc.photo!)}>
+                      <Image source={{ uri: doc.photo }} style={{ width: 40, height: 40, borderRadius: 9 }} contentFit="cover" transition={150} />
+                    </Pressable>
+                  ) : null}
+                  <T size={12.5} weight="800" color={meta!.color}>{faToman(doc.amount)}</T>
+                  <Ionicons name="create-outline" size={16} color={theme.muted} />
+                </Row>
+              </Card>
+            </Stagger>
+          ))}
+        </View>
+      )}
+    </>
+  );
+
+  const title = !kind ? 'امور مالی' : !catId ? KIND_META[kind].label : currentCat?.name || '';
+  const subtitle = !kind ? 'دریافت‌ها و پرداخت‌ها با دسته‌بندی و سند' : !catId ? 'دسته‌بندی‌ها' : `${toFa(docs.length)} سند ثبت‌شده`;
+  const goBack = () => { if (catId) setCatId(null); else if (kind) setKind(null); };
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="امور مالی" subtitle="مشارکت‌های مردمی، هزینه‌ها و فاکتورها" />
+      <Header
+        title={title}
+        subtitle={subtitle}
+        onBack={kind ? goBack : undefined}
+      />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 150, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
-        {/* خلاصهٔ مالی */}
-        <Card style={{ borderRadius: 24, padding: 16 }}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-            <T size={15} weight="800">خلاصهٔ مالی</T>
-            <T size={11} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
-          </Row>
-          <Row gap={8} style={{ marginTop: 12 }}>
-            <View style={{ flex: 1, backgroundColor: theme.success + '12', borderRadius: 16, padding: 12 }}>
-              <Row gap={5} style={{ alignItems: 'center' }}>
-                <Ionicons name="arrow-down-circle" size={15} color={theme.success} />
-                <T size={11} color={theme.success} weight="700">دریافتی</T>
-              </Row>
-              <T size={15} weight="800" color={theme.success} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
-            </View>
-            <View style={{ flex: 1, backgroundColor: theme.danger + '12', borderRadius: 16, padding: 12 }}>
-              <Row gap={5} style={{ alignItems: 'center' }}>
-                <Ionicons name="arrow-up-circle" size={15} color={theme.danger} />
-                <T size={11} color={theme.danger} weight="700">هزینه</T>
-              </Row>
-              <T size={15} weight="800" color={theme.danger} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
-            </View>
-            <View style={{ flex: 1, backgroundColor: theme.primarySoft, borderRadius: 16, padding: 12 }}>
-              <Row gap={5} style={{ alignItems: 'center' }}>
-                <Ionicons name="wallet" size={15} color={theme.primary} />
-                <T size={11} color={theme.primary} weight="700">{totals.balance < 0 ? 'بدهی' : 'مانده'}</T>
-              </Row>
-              <T size={15} weight="800" color={theme.primary} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(Math.abs(totals.balance))} تومان</T>
-            </View>
-          </Row>
-          <T size={11} color={theme.muted} style={{ marginTop: 10, lineHeight: 18 }}>
-            از این مبلغ، {faToman(totals.contrib)} مشارکت مردمی و {faToman(totals.incomeExtra)} دریافتی دیگر است.
-          </T>
-        </Card>
-
-        <View style={{ marginTop: 14 }}>
-          <Segmented
-            value={seg}
-            onChange={(k) => setSeg(k as 'contrib' | 'entries')}
-            items={[
-              { key: 'contrib', label: 'مشارکت مردمی', icon: 'heart-outline' },
-              { key: 'entries', label: 'هزینه و فاکتور', icon: 'receipt-outline' },
-            ]}
-          />
-        </View>
-
-        {/* ------------------------------------------------ مشارکت‌های مردمی */}
-        {seg === 'contrib' ? (
-          <View style={{ marginTop: 14 }}>
-            <SelectRow
-              options={[{ label: 'همهٔ کلاس‌ها', value: '' }, ...data.classes.map((c) => ({ label: c.name, value: c.id }))]}
-              value={classId}
-              onChange={setClassId}
-            />
-
-            {data.classes.length === 0 ? (
-              <EmptyState icon="people-outline" title="کلاسی ثبت نشده" subtitle="اول در بخش آموزش، کلاس و دانش‌آموز اضافه کنید." />
-            ) : null}
-
-            {classes.map((cls, ci) => {
-              const clsTotal = cls.students.reduce((a, s) => a + studentTotal(s.id), 0);
-              return (
-                <Stagger key={cls.id} index={ci} step={50} style={{ marginBottom: 12 }}>
-                  <Card style={{ borderRadius: 22, padding: 14 }}>
-                    <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Row gap={8} style={{ alignItems: 'center' }}>
-                        <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                          <Ionicons name="school-outline" size={16} color={theme.primary} />
-                        </View>
-                        <View>
-                          <T size={14} weight="800">{cls.name}</T>
-                          <T size={11} color={theme.muted}>{toFa(String(cls.students.length))} دانش‌آموز</T>
-                        </View>
-                      </Row>
-                      <View style={{ backgroundColor: theme.success + '14', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 }}>
-                        <T size={11} weight="700" color={theme.success}>{shortMoney(clsTotal)}</T>
-                      </View>
-                    </Row>
-
-                    <View style={{ marginTop: 10, gap: 6 }}>
-                      {cls.students.map((s) => {
-                        const total = studentTotal(s.id);
-                        return (
-                          <PressableScale
-                            key={s.id}
-                            haptic="light"
-                            scaleTo={0.98}
-                            onPress={() => { setStudent({ id: s.id, name: s.name, classId: cls.id }); setCAmount(''); setCDate(faDate(todayKey())); setCNote(''); }}
-                          >
-                            <Row style={{ alignItems: 'center', justifyContent: 'space-between', backgroundColor: theme.bg, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}>
-                              <Row gap={9} style={{ alignItems: 'center', flex: 1 }}>
-                                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                                  <Ionicons name="person" size={15} color={theme.primary} />
-                                </View>
-                                <T size={13} weight="600" numberOfLines={1} style={{ flex: 1 }}>{s.name}</T>
-                              </Row>
-                              <Row gap={6} style={{ alignItems: 'center' }}>
-                                <T size={12} weight="700" color={total > 0 ? theme.success : theme.muted}>
-                                  {total > 0 ? faToman(total) : 'ثبت نشده'}
-                                </T>
-                                <Ionicons name="chevron-back" size={15} color={theme.muted} />
-                              </Row>
-                            </Row>
-                          </PressableScale>
-                        );
-                      })}
-                      {cls.students.length === 0 ? <T size={12} color={theme.muted} style={{ padding: 8 }}>دانش‌آموزی ندارد.</T> : null}
-                    </View>
-                  </Card>
-                </Stagger>
-              );
-            })}
-          </View>
-        ) : (
-          /* ------------------------------------------------ هزینه‌ها و فاکتورها */
-          <View style={{ marginTop: 14 }}>
-            <Row gap={8} style={{ marginBottom: 12 }}>
-              <PressableScale onPress={() => openEntry('expense')} haptic="medium" style={{ flex: 1 }} scaleTo={0.97}>
-                <View style={{ backgroundColor: theme.danger + '14', borderRadius: 16, paddingVertical: 13, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}>
-                  <Ionicons name="camera" size={17} color={theme.danger} />
-                  <T size={12.5} weight="800" color={theme.danger}>عکس فاکتور خرید</T>
-                </View>
-              </PressableScale>
-              <PressableScale onPress={() => openEntry('income')} haptic="medium" style={{ flex: 1 }} scaleTo={0.97}>
-                <View style={{ backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 16, paddingVertical: 13, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}>
-                  <Ionicons name="add-circle-outline" size={17} color={theme.subtext} />
-                  <T size={12.5} weight="800" color={theme.subtext}>ثبت دریافتی</T>
-                </View>
-              </PressableScale>
-            </Row>
-
-            {entries.length === 0 ? (
-              <EmptyState
-                icon="receipt-outline"
-                title="هنوز هزینه‌ای ثبت نشده"
-                subtitle="با «عکس فاکتور خرید» عکس فاکتور را بگیرید و مبلغ، تاریخ و شمارهٔ فاکتور را ثبت کنید."
-                action={<Button label="افزودن هزینه" icon="add" onPress={() => openEntry('expense')} />}
-              />
-            ) : (
-              entries.map((f, i) => {
-                const meta = KIND[f.kind];
-                return (
-                  <Stagger key={f.id} index={Math.min(i, 8)} step={35}>
-                    <Card style={{ borderRadius: 18, padding: 12, marginBottom: 9 }}>
-                      <Row gap={10} style={{ alignItems: 'center' }}>
-                        <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: meta.color + '16', alignItems: 'center', justifyContent: 'center' }}>
-                          <Ionicons name={meta.icon} size={19} color={meta.color} />
-                        </View>
-
-                        <View style={{ flex: 1 }}>
-                          <T size={13.5} weight="700" numberOfLines={1}>{f.title}</T>
-                          <Row gap={6} style={{ alignItems: 'center', marginTop: 3 }}>
-                            <T size={10.5} color={theme.muted}>{prettyKey(f.dateKey)}</T>
-                            {f.invoiceNo ? <T size={10.5} color={theme.muted}>· فاکتور {toFa(f.invoiceNo)}</T> : null}
-                          </Row>
-                        </View>
-
-                        {f.photo ? (
-                          <Pressable onPress={() => setZoom(f.photo!)}>
-                            <Image source={{ uri: f.photo }} style={{ width: 44, height: 44, borderRadius: 10 }} contentFit="cover" transition={200} />
-                          </Pressable>
-                        ) : null}
-
-                        <View style={{ alignItems: 'flex-start' }}>
-                          <T size={13} weight="800" color={meta.color}>{faMoney(f.amount)}</T>
-                          <T size={9.5} color={theme.muted}>{f.kind === 'expense' ? 'هزینه' : 'دریافتی'}</T>
-                        </View>
-
-                        <Pressable onPress={() => removeEntry(f.id)} hitSlop={10} style={{ padding: 4 }}>
-                          <Ionicons name="trash-outline" size={17} color={theme.danger} />
-                        </Pressable>
-                      </Row>
-                    </Card>
-                  </Stagger>
-                );
-              })
-            )}
-          </View>
-        )}
+        {!kind ? Home : !catId ? CatList : DocList}
       </ScrollView>
 
-      {seg === 'entries' ? <FAB onPress={() => openEntry('expense')} icon="add" bottom={104} /> : null}
+      {kind && catId ? <FAB onPress={openNewDoc} icon="add" bottom={104} label={`افزودن ${meta!.one}`} /> : null}
 
-      {/* ------------------------------------------------ شیت مشارکت دانش‌آموز */}
-      <Sheet visible={!!student} onClose={() => setStudent(null)} title={`مشارکت ${student?.name ?? ''}`}>
-        <View style={{ backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T size={12} color={theme.primary} weight="700">جمع مشارکت تاکنون</T>
-            <T size={13} weight="800" color={theme.primary}>{faToman(studentTotal(student?.id ?? ''))}</T>
-          </Row>
-        </View>
-
-        <Field label="مبلغ (تومان)" value={cAmount} onChangeText={setCAmount} placeholder="مثلاً ۵۰۰۰۰۰" keyboardType="numeric" />
-        {parseMoney(cAmount) > 0 ? <T size={11.5} color={theme.success} style={{ marginTop: -6, marginBottom: 10 }}>{faToman(parseMoney(cAmount))}</T> : null}
-        <Field label="تاریخ (شمسی)" value={cDate} onChangeText={setCDate} placeholder="۱۴۰۵-۰۹-۱۸" />
-        <Field label="توضیح (اختیاری)" value={cNote} onChangeText={setCNote} placeholder="مثلاً کمک برای تجهیز کلاس" multiline />
-        <Button label="ثبت مشارکت" icon="checkmark-circle" onPress={saveContribution} />
-
-        {myContributions.length > 0 && (
-          <View style={{ marginTop: 16 }}>
-            <T size={13} weight="800" style={{ marginBottom: 8 }}>مشارکت‌های ثبت‌شده</T>
-            {myContributions.map((c: Contribution) => (
-              <Row key={c.id} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9, borderTopWidth: 1, borderTopColor: theme.border }}>
-                <View style={{ flex: 1 }}>
-                  <T size={12.5} weight="700">{faToman(c.amount)}</T>
-                  <T size={10.5} color={theme.muted}>{prettyKey(c.dateKey)}{c.note ? ` · ${c.note}` : ''}</T>
-                </View>
-                <Pressable onPress={() => removeContribution(c.id)} hitSlop={10}>
-                  <Ionicons name="trash-outline" size={16} color={theme.danger} />
-                </Pressable>
-              </Row>
-            ))}
-          </View>
-        )}
+      {/* ---------- شیت دسته‌بندی ---------- */}
+      <Sheet visible={catOpen} onClose={() => setCatOpen(false)} title={catEdit ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'}>
+        <Field label="نام دسته‌بندی" value={catName} onChangeText={setCatName} placeholder={kind === 'income' ? 'مثلاً خیّرین' : 'مثلاً خرید تجهیزات'} />
+        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 8 }}>رنگ دسته</T>
+        <Row gap={8} style={{ flexWrap: 'wrap', marginBottom: 14 }}>
+          {PASTELS.map((c) => (
+            <Pressable key={c} onPress={() => setCatColor(c)} style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c, alignItems: 'center', justifyContent: 'center', borderWidth: catColor === c ? 3 : 1, borderColor: catColor === c ? theme.text : 'transparent' }}>
+              {catColor === c ? <Ionicons name="checkmark" size={17} color="#2A2440" /> : null}
+            </Pressable>
+          ))}
+        </Row>
+        <Button label={catEdit ? 'ذخیرهٔ تغییرات' : 'افزودن دسته'} icon="save-outline" onPress={saveCat} />
+        {catEdit ? <Button label="حذف دسته و اسناد آن" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={deleteCat} /> : null}
       </Sheet>
 
-      {/* ------------------------------------------------ شیت هزینه/دریافت */}
-      <Sheet visible={eOpen} onClose={() => setEOpen(false)} title={kind === 'expense' ? 'ثبت هزینه / فاکتور خرید' : 'ثبت دریافتی'}>
-        <Segmented
-          value={kind}
-          onChange={(k) => setKind(k as 'expense' | 'income')}
-          items={[
-            { key: 'expense', label: 'هزینه', icon: 'arrow-up-circle' },
-            { key: 'income', label: 'دریافتی', icon: 'arrow-down-circle' },
-          ]}
-          style={{ marginBottom: 12 }}
+      {/* ---------- شیت سند ---------- */}
+      <Sheet visible={docOpen} onClose={() => setDocOpen(false)} title={`${docId ? 'ویرایش' : 'ثبت'} ${meta ? meta.one : ''} — ${currentCat?.name || ''}`}>
+        <Field
+          label={kind === 'income' ? 'دریافتی بابت چه چیزی؟' : 'پرداخت بابت چه چیزی؟'}
+          value={dTitle} onChangeText={setDTitle}
+          placeholder={kind === 'income' ? 'مثلاً مشارکت اولیا برای تجهیز کلاس' : 'مثلاً خرید دستکش و مواد شوینده'}
         />
+        <Field label="مبلغ (تومان)" value={dAmount} onChangeText={setDAmount} placeholder="مثلاً ۱٬۲۵۰٬۰۰۰" keyboardType="numeric" />
+        {parseMoney(dAmount) > 0 ? <T size={11.5} color={meta!.color} style={{ marginTop: -6, marginBottom: 10 }}>{faToman(parseMoney(dAmount))}</T> : null}
 
-        <Field label={kind === 'expense' ? 'بابت چه چیزی؟' : 'بابت چه دریافتی؟'} value={eTitle} onChangeText={setETitle} placeholder="مثلاً خرید لوازم بهداشتی" />
-        <Field label="جمع کل مبلغ (تومان)" value={eAmount} onChangeText={setEAmount} placeholder="مثلاً ۱٬۲۵۰٬۰۰۰" keyboardType="numeric" />
-        {parseMoney(eAmount) > 0 ? <T size={11.5} color={theme.primary} style={{ marginTop: -6, marginBottom: 10 }}>{faToman(parseMoney(eAmount))}</T> : null}
         <Row gap={10}>
-          <View style={{ flex: 1 }}><Field label="تاریخ (شمسی)" value={eDate} onChangeText={setEDate} placeholder="۱۴۰۵-۰۹-۱۸" /></View>
-          <View style={{ flex: 1 }}><Field label="شمارهٔ فاکتور" value={eInvoice} onChangeText={setEInvoice} placeholder="مثلاً ۱۲۰۴۵" keyboardType="numeric" /></View>
+          <View style={{ flex: 1 }}><Field label="تاریخ (شمسی)" value={dDate} onChangeText={setDDate} placeholder="۱۴۰۵-۰۹-۱۹" /></View>
+          {kind === 'expense' ? (
+            <View style={{ flex: 1 }}><Field label="شمارهٔ فاکتور" value={dInvoice} onChangeText={setDInvoice} placeholder="مثلاً ۱۲۰۴۵" keyboardType="numeric" /></View>
+          ) : null}
         </Row>
 
-        {/* عکس فاکتور */}
-        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>عکس فاکتور</T>
-        {ePhoto ? (
-          <View style={{ marginBottom: 10 }}>
-            <Pressable onPress={() => setZoom(ePhoto)}>
-              <Image source={{ uri: ePhoto }} style={{ width: '100%', height: 170, borderRadius: 14 }} contentFit="cover" transition={250} />
-            </Pressable>
-            <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
-              <View style={{ flex: 1 }}>
-                <T size={10.5} color={theme.muted}>حجم فشرده: {toFa(String(dataUriKB(ePhoto)))} کیلوبایت</T>
-                {savedTo ? <T size={10.5} color={theme.success}>در {savedTo} ذخیره شد</T> : null}
+        {kind === 'expense' && (
+          <>
+            <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>افزودن عکس سند</T>
+            {dPhoto ? (
+              <View style={{ marginBottom: 10 }}>
+                <Pressable onPress={() => setZoom(dPhoto)}>
+                  <Image source={{ uri: dPhoto }} style={{ width: '100%', height: 170, borderRadius: 14 }} contentFit="cover" transition={200} />
+                </Pressable>
+                <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                  <View style={{ flex: 1 }}>
+                    <T size={10.5} color={theme.muted}>حجم فشرده: {toFa(String(dataUriKB(dPhoto)))} کیلوبایت</T>
+                    {savedTo ? <T size={10.5} color={theme.success}>در {savedTo} ذخیره شد</T> : null}
+                  </View>
+                  <Pressable onPress={() => setDPhoto(undefined)} hitSlop={8}><T size={11} weight="700" color={theme.danger}>حذف عکس</T></Pressable>
+                </Row>
               </View>
-              <Pressable onPress={() => setEPhoto(undefined)} hitSlop={8}>
-                <T size={11} weight="700" color={theme.danger}>حذف عکس</T>
-              </Pressable>
-            </Row>
-          </View>
-        ) : (
-          <Row gap={8} style={{ marginBottom: 10 }}>
-            <PressableScale onPress={() => takePhoto('camera')} haptic="medium" style={{ flex: 1 }} scaleTo={0.97}>
-              <View style={{ backgroundColor: theme.primarySoft, borderRadius: 14, paddingVertical: 14, alignItems: 'center', gap: 4 }}>
-                <Ionicons name="camera" size={20} color={theme.primary} />
-                <T size={11.5} weight="700" color={theme.primary}>گرفتن عکس</T>
-              </View>
-            </PressableScale>
-            <PressableScale onPress={() => takePhoto('library')} haptic="light" style={{ flex: 1 }} scaleTo={0.97}>
-              <View style={{ backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingVertical: 14, alignItems: 'center', gap: 4 }}>
-                <Ionicons name="images-outline" size={20} color={theme.subtext} />
-                <T size={11.5} weight="700" color={theme.subtext}>از گالری</T>
-              </View>
-            </PressableScale>
-          </Row>
+            ) : (
+              <Row gap={8} style={{ marginBottom: 10 }}>
+                <PressableScale onPress={() => takePhoto('camera')} haptic="medium" style={{ flex: 1 }} scaleTo={0.97}>
+                  <View style={{ backgroundColor: '#FDECEC', borderRadius: 14, paddingVertical: 13, alignItems: 'center', gap: 4 }}>
+                    <Ionicons name="camera" size={20} color="#C22B31" />
+                    <T size={11.5} weight="700" color="#C22B31">دوربین</T>
+                  </View>
+                </PressableScale>
+                <PressableScale onPress={() => takePhoto('library')} haptic="light" style={{ flex: 1 }} scaleTo={0.97}>
+                  <View style={{ backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingVertical: 13, alignItems: 'center', gap: 4 }}>
+                    <Ionicons name="images-outline" size={20} color={theme.subtext} />
+                    <T size={11.5} weight="700" color={theme.subtext}>گالری</T>
+                  </View>
+                </PressableScale>
+              </Row>
+            )}
+          </>
         )}
 
-        <Field label="توضیح (اختیاری)" value={eNote} onChangeText={setENote} placeholder="مثلاً پرداخت از محل کمک خیر" multiline />
-        <Button label="ثبت در امور مالی" icon="checkmark-circle" onPress={saveEntry} />
+        <Field label="توضیح (اختیاری)" value={dNote} onChangeText={setDNote} placeholder="هر توضیحی که لازم می‌دانید" multiline />
+        <Button label={docId ? 'ذخیرهٔ تغییرات' : `ثبت ${meta ? meta.one : ''}`} icon="checkmark-circle" onPress={saveDoc} />
+        {docId ? <Button label="حذف این سند" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={() => removeDoc(docId)} /> : null}
       </Sheet>
 
-      {/* ------------------------------------------------ نمایش تمام‌صفحهٔ عکس */}
+      {/* ---------- نمایش تمام‌صفحهٔ عکس ---------- */}
       <Modal visible={!!zoom} transparent animationType="fade" onRequestClose={() => setZoom(null)}>
         <Pressable onPress={() => setZoom(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
           {zoom ? <Image source={{ uri: zoom }} style={{ width: '100%', height: '80%' }} contentFit="contain" /> : null}

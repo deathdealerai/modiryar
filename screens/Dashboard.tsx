@@ -1,14 +1,17 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, RefreshControl, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { T, Card, Row, useTheme, useLayout, SectionHeader, StatTile } from '../components/ui';
+import { T, Card, Row, useTheme, useLayout, SectionHeader } from '../components/ui';
 import { Hero } from '../components/Hero';
 import { TodayProgress } from '../components/TodayProgress';
-import { Stagger, CountUp, Skeleton, PressableScale } from '../components/motion';
+import { Stagger, PressableScale } from '../components/motion';
 import { useStore } from '../lib/store';
 import { useNav } from '../lib/nav';
-import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey } from '../lib/persian';
+import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
+import { loadJSON, saveJSON } from '../lib/storage';
+import { birthdaysOn, BirthdayPerson, ageLabel, upcomingBirthdays } from '../lib/birthday';
+import { BirthdayModal } from '../components/BirthdayModal';import { alarmAlert } from '../lib/notify';
 import { OCCASIONS } from './Calendar';
 
 const MGMT_QUOTES = [
@@ -56,6 +59,35 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
 
   const todayEvents = useMemo(() => data.events.filter((e) => e.dateKey === todayKey), [data.events, todayKey]);
 
+  const tomorrowKey = useMemo(() => shiftKey(todayKey, 1), [todayKey]);
+  const tomorrowEvents = useMemo(() => data.events.filter((e) => e.dateKey === tomorrowKey), [data.events, tomorrowKey]);
+
+  /** امتحان‌های یک روز (تاریخ امتحان به‌صورت شمسی ذخیره می‌شود) */
+  const examsOn = (key: string) =>
+    (data.exams || [])
+      .filter((e) => toEn(String(e.date || '')).replace(/[^\d-]/g, '') === key)
+      .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+  const todayExams = useMemo(() => examsOn(todayKey), [data.exams, todayKey]);
+  const tomorrowExams = useMemo(() => examsOn(tomorrowKey), [data.exams, tomorrowKey]);
+
+  const todayBirthdays = useMemo(() => birthdaysOn(data, todayKey), [data, todayKey]);
+  const tomorrowBirthdays = useMemo(() => birthdaysOn(data, tomorrowKey), [data, tomorrowKey]);
+  const soonBirthdays = useMemo(() => upcomingBirthdays(data, todayKey, 30).slice(0, 3), [data, todayKey]);
+
+  // پاپ‌آپ تولد — یک‌بار در هر روز
+  const [bdayOpen, setBdayOpen] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    (async () => {
+      const seen = await loadJSON<string>('modiryar.birthdayPopup.v1', '');
+      if (seen === todayKey) return;
+      if (todayBirthdays.length === 0) return;
+      setBdayOpen(true);
+      saveJSON('modiryar.birthdayPopup.v1', todayKey);
+    })();
+  }, [ready, todayKey, todayBirthdays.length]);
+
   const gradeStats = useMemo(() => {
     const map: Record<string, number> = {};
     data.classes.forEach((c) => { const g = c.grade || 'سایر'; map[g] = (map[g] || 0) + c.students.length; });
@@ -63,13 +95,6 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
   }, [data.classes]);
 
   const onRefresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 700); };
-
-  const statCards = [
-    { label: 'پرسنل مدرسه', value: stats.teachers, icon: 'id-card-outline', color: theme.primary, foot: 'همراه مدرسه', footColor: theme.primary },
-    { label: 'دانش‌آموزان', value: stats.totalStudents, icon: 'school-outline', color: theme.accent, foot: `در ${toFa(stats.classes)} کلاس فعال`, footColor: theme.accent },
-    { label: 'تأخیرها', value: stats.late, icon: 'time-outline', color: theme.warning, foot: 'ثبت‌شده در این روز', footColor: theme.warning },
-    { label: 'غایبان امروز', value: stats.absent, icon: 'person-remove-outline', color: theme.danger, foot: 'نیازمند اطلاع‌رسانی', footColor: theme.danger },
-  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -120,37 +145,6 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           </Card>
         </Stagger>
 
-        {/* overview */}
-        <SectionHeader
-          icon="speedometer-outline"
-          title="نگاه کلی به مدرسه"
-          subtitle={`خلاصه‌ای از وضعیت ${dateLabel}`}
-          actionLabel="مشاهده جزئیات"
-          onAction={() => goTab(3)}
-        />
-
-        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 14 }}>
-          {!ready ? (
-            [0, 1, 2, 3].map((k) => (
-              <View key={k} style={{ width: isTablet ? '23.5%' : '47%', flexGrow: 1 }}>
-                <Skeleton height={148} radius={22} />
-              </View>
-            ))
-          ) : null}
-          {statCards.map((s, i) => (
-            <Stagger key={s.label} index={i} step={55} style={{ width: isTablet ? '23.5%' : '47%', flexGrow: 1 }}>
-              <StatTile
-                label={s.label}
-                icon={s.icon}
-                color={s.color}
-                foot={s.foot}
-                footColor={s.footColor}
-                valueNode={<CountUp value={s.value} size={28} weight="800" />}
-              />
-            </Stagger>
-          ))}
-        </View>
-
         {/* today's checklist */}
         <SectionHeader icon="checkbox-outline" title="چک لیست امروز" subtitle="بررسی روزانهٔ وضعیت مدرسه" />
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 14 }}>
@@ -173,30 +167,60 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           })}
         </View>
 
-        {/* today's calendar programs */}
+        {/* برنامه‌های امروز: تقویم + امتحان + تولد */}
         <SectionHeader
-          icon="calendar-outline"
+          icon="sunny-outline"
           title="برنامه‌های امروز"
-          subtitle="رویدادها و آلارم‌های ثبت‌شده در تقویم برای امروز"
+          subtitle={`${wd} ${dateLabel} — رویداد، آلارم، امتحان و تولد`}
           actionLabel="تقویم"
           onAction={() => goTab(4)}
         />
-        {todayEvents.length === 0 ? (
-          <Card style={{ borderRadius: 22 }}>
-            <Row gap={10}><Ionicons name="calendar-clear-outline" size={20} color={theme.muted} /><T color={theme.muted} style={{ flex: 1 }}>برای امروز برنامه‌ای در تقویم ثبت نشده است.</T></Row>
-          </Card>
-        ) : (
-          <Card style={{ padding: 0, borderRadius: 22 }}>
-            {todayEvents.map((e, i) => {
-              const meta = e.type === 'holiday' ? { icon: 'flag', color: theme.danger } : e.type === 'alarm' ? { icon: 'alarm', color: theme.warning } : { icon: 'bookmark', color: theme.primary };
-              return (
-                <Pressable key={e.id} onPress={() => goTab(4)} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
-                  <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: meta.color + '18', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={meta.icon as any} size={21} color={meta.color} /></View>
-                  <View style={{ flex: 1 }}><T weight="700">{e.title}</T><T size={12} color={theme.muted}>{e.type === 'alarm' ? 'آلارم' : e.type === 'holiday' ? 'تعطیلی' : 'رویداد'}{e.time ? ` • ساعت ${toFa(e.time)}` : ''}</T></View>
-                </Pressable>
-              );
-            })}
-          </Card>
+        <DayProgram
+          theme={theme}
+          events={todayEvents}
+          exams={todayExams}
+          birthdays={todayBirthdays}
+          empty="برای امروز برنامه‌ای در تقویم، امتحانی یا تولدی ثبت نشده است."
+          onCalendar={() => goTab(4)}
+          onExams={() => navigate('Exams')}
+        />
+
+        {/* برنامه‌های فردا */}
+        <SectionHeader
+          icon="calendar-outline"
+          title="برنامه‌های فردا"
+          subtitle={`${weekDayNameOfKey(tomorrowKey)} ${shortDateLabel(tomorrowKey)} — نگاهی به روز بعد`}
+          actionLabel="تقویم"
+          onAction={() => goTab(4)}
+        />
+        <DayProgram
+          theme={theme}
+          events={tomorrowEvents}
+          exams={tomorrowExams}
+          birthdays={tomorrowBirthdays}
+          empty="برای فردا برنامه‌ای ثبت نشده است."
+          onCalendar={() => goTab(4)}
+          onExams={() => navigate('Exams')}
+        />
+
+        {soonBirthdays.length > 0 && (
+          <>
+            <SectionHeader icon="gift-outline" title="تولدهای پیشِ رو" subtitle="۳۰ روز آینده" actionLabel="پرسنل" onAction={() => navigate('People')} />
+            <Card style={{ padding: 0, borderRadius: 22 }}>
+              {soonBirthdays.map((b, i) => (
+                <View key={b.dateKey} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 13, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#F7C94828', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="gift" size={19} color="#E0A106" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T size={13} weight="700" numberOfLines={1}>{b.people.map((p) => p.name).join('، ')}</T>
+                    <T size={10.5} color={theme.muted}>{weekDayNameOfKey(b.dateKey)} {shortDateLabel(b.dateKey)}</T>
+                  </View>
+                  <T size={11} weight="700" color="#E0A106">{toFa(b.people.length)} نفر</T>
+                </View>
+              ))}
+            </Card>
+          </>
         )}
 
         {/* students by grade */}
@@ -222,6 +246,85 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           </Card>
         )}
       </ScrollView>
+
+      <BirthdayModal people={bdayOpen ? todayBirthdays : []} onClose={() => setBdayOpen(false)} />
     </View>
+  );
+}
+
+/** فهرست برنامه‌های یک روز: آلارم‌ها، رویدادها، امتحان‌ها و تولدها */
+function DayProgram({
+  theme, events, exams, birthdays, empty, onCalendar, onExams,
+}: {
+  theme: any;
+  events: any[];
+  exams: any[];
+  birthdays: BirthdayPerson[];
+  empty: string;
+  onCalendar: () => void;
+  onExams: () => void;
+}) {
+  const rows: { key: string; icon: any; color: string; title: string; sub: string; onPress?: () => void }[] = [];
+
+  birthdays.forEach((b) =>
+    rows.push({
+      key: `b-${b.kind}-${b.id}`,
+      icon: 'gift',
+      color: '#E0A106',
+      title: `تولد ${b.name}`,
+      sub: `${b.kind === 'student' ? 'دانش‌آموز' : 'پرسنل'}${b.extra ? ` • ${b.extra}` : ''}${b.age ? ` • ${ageLabel(b.age)}` : ''}`,
+    }),
+  );
+
+  [...events]
+    .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'))
+    .forEach((e) => {
+      const meta = e.type === 'holiday' ? { icon: 'flag', color: theme.danger, label: 'تعطیلی' }
+        : e.type === 'alarm' ? { icon: 'alarm', color: theme.warning, label: 'آلارم' }
+          : { icon: 'bookmark', color: theme.primary, label: 'رویداد' };
+      rows.push({
+        key: `e-${e.id}`,
+        icon: meta.icon,
+        color: meta.color,
+        title: e.title,
+        sub: `${meta.label}${e.time ? ` • ساعت ${toFa(e.time)}` : ''}`,
+        onPress: onCalendar,
+      });
+    });
+
+  exams.forEach((x) =>
+    rows.push({
+      key: `x-${x.id}`,
+      icon: 'document-text',
+      color: theme.accent,
+      title: `امتحان ${x.subject}`,
+      sub: `${x.className || 'کلاس'} • ${x.type}${x.time ? ` • ساعت ${toFa(x.time)}` : ''}`,
+      onPress: onExams,
+    }),
+  );
+
+  if (rows.length === 0) {
+    return (
+      <Card style={{ borderRadius: 22 }}>
+        <Row gap={10}><Ionicons name="calendar-clear-outline" size={20} color={theme.muted} /><T color={theme.muted} style={{ flex: 1 }}>{empty}</T></Row>
+      </Card>
+    );
+  }
+
+  return (
+    <Card style={{ padding: 0, borderRadius: 22 }}>
+      {rows.map((r, i) => (
+        <Pressable key={r.key} onPress={r.onPress} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 13, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+          <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: r.color + '18', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name={r.icon} size={21} color={r.color} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T weight="700" numberOfLines={1}>{r.title}</T>
+            <T size={12} color={theme.muted} numberOfLines={1}>{r.sub}</T>
+          </View>
+          {r.onPress ? <Ionicons name="chevron-back" size={17} color={theme.muted} /> : null}
+        </Pressable>
+      ))}
+    </Card>
   );
 }

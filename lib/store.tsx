@@ -1,14 +1,16 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useColorScheme } from 'react-native';
 import { loadJSON, saveJSON } from './storage';
+import { todayKeyJ, tomorrowKeyJ, shiftKey } from './persian';
 import { Theme, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme } from './theme';
 
 // ---------- Types ----------
 export type StudentRecordType = 'absence' | 'late' | 'visit' | 'counselor_school' | 'counselor_district';
 export type StudentRecord = { id: string; type: StudentRecordType; date: string; note?: string };
-export type Student = { id: string; name: string; parentPhone?: string; nationalId?: string; isRep?: boolean; records?: StudentRecord[] };
+export type Student = { id: string; name: string; parentPhone?: string; nationalId?: string; isRep?: boolean; records?: StudentRecord[]; birthDate?: string };
 export type SchoolClass = { id: string; name: string; grade?: string; students: Student[] };
 export type PersonnelRole =
+  | 'manager'           // مدیر مدرسه
   | 'deputy_edu'       // معاون آموزشی
   | 'deputy_culture'   // معاون پرورشی
   | 'deputy_admin'     // معاون اجرایی
@@ -17,9 +19,22 @@ export type PersonnelRole =
   | 'teacher'          // دبیر
   | 'servant';         // خدمتگزار
 
-export type Teacher = { id: string; name: string; subject: string; phone: string; role?: PersonnelRole };
+export type Teacher = {
+  id: string;
+  name: string;          // نام و نام خانوادگی (نمایشی)
+  firstName?: string;
+  lastName?: string;
+  subject: string;       // درس تخصصی
+  phone: string;
+  role?: PersonnelRole;
+  nationalId?: string;   // کد ملی
+  personnelCode?: string;// کد پرسنلی
+  fatherName?: string;   // نام پدر
+  birthDate?: string;    // تاریخ تولد شمسی: 1360-05-12
+};
 
 export const PERSONNEL_ROLES: { key: PersonnelRole; label: string; icon: string }[] = [
+  { key: 'manager', label: 'مدیر', icon: 'shield-checkmark-outline' },
   { key: 'deputy_edu', label: 'معاون آموزشی', icon: 'medal-outline' },
   { key: 'deputy_culture', label: 'معاون پرورشی', icon: 'heart-outline' },
   { key: 'deputy_admin', label: 'معاون اجرایی', icon: 'briefcase-outline' },
@@ -39,7 +54,19 @@ export type Exam = { id: string; subject: string; className: string; date: strin
 export type ParentMeeting = { id: string; parent: string; student: string; className?: string; scope: 'student' | 'class'; date: string; time: string; topic: string; done: boolean };
 export type Visit = { id: string; name: string; reason: string; date: string; status: 'pending' | 'done' };
 export type MinuteItem = { id: string; text: string };
-export type Council = { id: string; name: string; icon: string; members: string; sessions: CouncilSession[] };
+export type Council = {
+  id: string;
+  name: string;
+  icon: string;
+  members: string;
+  sessions: CouncilSession[];
+  /** اعضای انتخاب‌شده از فهرست پرسنل */
+  memberIds?: string[];
+  /** اعضای انتخاب‌شده از فهرست دانش‌آموزان */
+  studentMemberIds?: string[];
+  /** نوع منبع اعضا: پرسنل / دانش‌آموز / هر دو */
+  memberSource?: 'personnel' | 'students' | 'both';
+};
 export type CouncilSession = { id: string; date: string; title: string; agenda: string; attendees: string; absentees: string; decisions: MinuteItem[] };
 export type CalEvent = { id: string; dateKey: string; title: string; type: 'event' | 'holiday' | 'alarm'; time?: string };
 export type LinkItem = { id: string; title: string; url: string; icon: string };
@@ -51,6 +78,18 @@ export type CheckItem = { id: string; text: string; status: CheckStatus };
 export type Checklist = { id: string; name: string; icon: string; items: CheckItem[] };
 
 // ---------- امور مالی ----------
+export type MoneyCategory = { id: string; name: string; color: string };
+export type Receipt = { id: string; categoryId: string; title: string; amount: number; dateKey: string; note?: string };
+export type Payment = {
+  id: string;
+  categoryId: string;
+  title: string;
+  amount: number;
+  dateKey: string;
+  invoiceNo?: string;
+  photo?: string;
+  note?: string;
+};
 export type Contribution = { id: string; studentId: string; classId: string; amount: number; dateKey: string; note?: string };
 export type FinanceKind = 'expense' | 'income';
 export type FinanceEntry = {
@@ -62,6 +101,32 @@ export type FinanceEntry = {
   invoiceNo?: string;   // شمارهٔ فاکتور
   photo?: string;       // data-URI فشردهٔ تصویر فاکتور
   note?: string;
+};
+
+export type VisitScale = 0 | 1 | 2 | 3 | 4; // عالی، خوب، متوسط، ضعیف، نیازمند تذکر
+export type VisitExtraItem = { id: string; label: string };
+/** گزارش بازدید از کلاس (مشاهدهٔ کلاس توسط مدیر) */
+export type ClassVisit = {
+  id: string;
+  dateKey: string;          // تاریخ بازدید (شمسی)
+  classId: string;
+  className: string;
+  teacherId: string;
+  teacherName: string;
+  ratings: Record<string, VisitScale>;   // شناسهٔ مورد → مقیاس
+  customItems: VisitExtraItem[];
+  strengths: string;        // نقاط قوت و کارهای خلاقانه
+  improvements: string;     // این موارد اصلاح شود
+  createdAt?: number;
+};
+
+export type CalendarSettings = {
+  mode: 'jalali' | 'gregorian';      // تقویم پیش‌فرض
+  weekStart: 'saturday' | 'sunday';  // شروع هفته
+  showOccasions: boolean;            // نمایش مناسبت‌ها
+  persianDigits: boolean;            // ارقام فارسی
+  alarmVibrate: boolean;             // ویبرهٔ آلارم
+  alarmSound: boolean;               // صدای آلارم
 };
 
 export type DataShape = {
@@ -82,6 +147,12 @@ export type DataShape = {
   checklists: Checklist[];
   contributions: Contribution[];
   finance: FinanceEntry[];
+  incomeCategories: MoneyCategory[];
+  expenseCategories: MoneyCategory[];
+  receipts: Receipt[];
+  payments: Payment[];
+  calendarSettings: CalendarSettings;
+  classVisits: ClassVisit[];
   profile: { school: string; manager: string; level?: string; gender?: 'male' | 'female'; avatarId?: string; degreeLevel?: string; degreeField?: string; degreeOrientation?: string; officialYears?: string; managementYears?: string; phone?: string; personnelCode?: string; dorah?: string; schoolCode?: string; schoolPhone?: string; spaceCode?: string; nationalId?: string; bankAccount?: string; address?: string; postalCode?: string; electricBill?: string; waterBill?: string; gasBill?: string; phoneBill?: string };
 };
 
@@ -105,17 +176,23 @@ export function academicYearOptions(currentJYear: number): string[] {
 // ---------- Seed ----------
 function seed(): DataShape {
   const YEAR = '1405-1406';
-  const mkStudents = (rows: [string, string][]): Student[] => rows.map(([name, parentPhone]) => ({ id: uid(), name, parentPhone }));
+  const mkStudents = (rows: [string, string][], bdFirst = false): Student[] => rows.map(([name, parentPhone], i) => ({ id: uid(), name, parentPhone, ...(bdFirst && i === 0 ? { birthDate: bd(1390) } : {}) }));
+  const TODAY = todayKeyJ();
+  const TOMORROW = tomorrowKeyJ();
+  const [, TM, TD] = TODAY.split('-');       // ماه و روزِ امروز برای تولد نمونه
+  const bd = (year: number) => `${year}-${TM}-${TD}`;
+  const shift = (n: number) => shiftKey(TODAY, n);
   return {
     classes: [
-      { id: 'c1', name: '۷ٰ١ الف', grade: 'هفتم', students: mkStudents([['علی رضایی','09120000001'],['محمد احمدی','09120000002'],['رضا کریمی','09120000003'],['امیر حسینی','09120000004'],['سعید مرادی','09120000005'],['مهدی نوری','09120000006'],['حسین رجبی','09120000007'],['ابوالفضل زارع','09120000008']]) },
+      { id: 'c1', name: '۷ٰ١ الف', grade: 'هفتم', students: mkStudents([['علی رضایی','09120000001'],['محمد احمدی','09120000002'],['رضا کریمی','09120000003'],['امیر حسینی','09120000004'],['سعید مرادی','09120000005'],['مهدی نوری','09120000006'],['حسین رجبی','09120000007'],['ابوالفضل زارع','09120000008']], true) },
       { id: 'c2', name: '۷ٰ٢ ب', grade: 'هفتم', students: mkStudents([['یوسف سلیمی','09120000011'],['طاها موسوی','09120000012'],['آرمین دادی','09120000013'],['سام نجفی','09120000014'],['بنیامین راد','09120000015'],['کیان اسدی','09120000016']]) },
       { id: 'c3', name: '۸ٰ١ الف', grade: 'هشتم', students: mkStudents([['محمدجواد فرهادی','09120000021'],['علیرضا قاسمی','09120000022'],['دانیال حیدری','09120000023'],['پارسا شریفی','09120000024'],['متین عباسی','09120000025']]) },
     ],
     teachers: [
       { id: uid(), name: 'آقای رحیمی', subject: 'ریاضی', phone: '09130000001', role: 'teacher' },
-      { id: uid(), name: 'خانم کاظمی', subject: 'علوم', phone: '09130000002', role: 'teacher' },
-      { id: uid(), name: 'آقای صادقی', subject: 'ادبیات فارسی', phone: '09130000003', role: 'deputy_edu' },
+      { id: uid(), name: 'خانم کاظمی', subject: 'علوم', phone: '09130000002', role: 'teacher', birthDate: bd(1368) },
+      { id: uid(), name: 'مهدی همتی علمدارلو', subject: '', phone: '', role: 'manager', firstName: 'مهدی', lastName: 'همتی علمدارلو' },
+      { id: uid(), name: 'آقای صادقی', subject: 'ادبیات فارسی', phone: '09130000003', role: 'deputy_edu', birthDate: `${1362}-${TM}-${String((Number(TD) % 28) + 1).padStart(2, '0')}` },
       { id: uid(), name: 'خانم یوسفی', subject: 'زبان انگلیسی', phone: '09130000004', role: 'counselor' },
     ],
     attendance: {},
@@ -132,8 +209,9 @@ function seed(): DataShape {
       { id: uid(), day: 3, period: 1, subject: 'دینی', className: '۸ٰ١ الف', room: '۲۰۱', teacher: '', year: YEAR },
     ],
     exams: [
-      { id: uid(), subject: 'ریاضی', className: '۷ٰ١ الف', date: '1405-09-20', time: '10:00', type: 'مستمر', done: false },
-      { id: uid(), subject: 'علوم', className: '۷ٰ٢ ب', date: '1405-09-22', time: '08:00', type: 'مستمر', done: false },
+      { id: uid(), subject: 'ریاضی', className: '۷ٰ١ الف', date: TODAY, time: '10:00', type: 'مستمر', done: false },
+      { id: uid(), subject: 'علوم', className: '۷ٰ٢ ب', date: TOMORROW, time: '08:00', type: 'مستمر', done: false },
+      { id: uid(), subject: 'ادبیات فارسی', className: '۸ٰ١ الف', date: shift(4), time: '11:00', type: 'پایانی', done: false },
     ],
     meetings: [
       { id: uid(), parent: 'خانواده رضایی', student: 'علی رضایی', className: '۷ٰ١ الف', scope: 'student', date: '1405-09-18', time: '11:00', topic: 'پیشرفت تحصیلی', done: false },
@@ -142,13 +220,31 @@ function seed(): DataShape {
       { id: uid(), name: 'آقای محمدی', reason: 'دریافت کارنامه', date: '1405-09-15', status: 'pending' },
     ],
     councils: [
-      { id: 'co1', name: 'شورای مدرسه', icon: 'school-outline', members: 'مدیر، معاون آموزشی، نماینده دبیران، نماینده اولیا', sessions: [] },
-      { id: 'co2', name: 'شورای دبیران', icon: 'people-outline', members: 'مدیر، معاونین، کلیه دبیران', sessions: [] },
-      { id: 'co3', name: 'شورای دانش‌آموزی', icon: 'happy-outline', members: 'نمایندگان منتخب دانش‌آموزان', sessions: [] },
+      { id: 'co1', name: 'شورای مدرسه', icon: 'school-outline', members: '', memberSource: 'personnel', memberIds: [], studentMemberIds: [],
+        sessions: [
+          { id: 'se1', title: 'جلسهٔ شمارهٔ ۱ — آغاز سال تحصیلی', date: TODAY,
+            agenda: 'برنامهٔ هفتگی، نظم و انضباط، فعالیت‌های پرورشی',
+            attendees: 'مدیر، معاون آموزشی، معاون پرورشی، نمایندهٔ دبیران',
+            absentees: '',
+            decisions: [
+              { id: 'd1', text: 'برنامهٔ هفتگی کلاس‌ها تا پایان هفته ابلاغ شود.' },
+              { id: 'd2', text: 'شورای دانش‌آموزی تا نیمهٔ آذر تشکیل شود.' },
+              { id: 'd3', text: 'گزارش ماهانهٔ فعالیت‌ها به اداره ارسال گردد.' },
+            ] },
+        ] },
+      { id: 'co2', name: 'شورای دبیران', icon: 'people-outline', members: '', sessions: [], memberSource: 'personnel', memberIds: [], studentMemberIds: [] },
+      { id: 'co3', name: 'شورای دانش‌آموزی', icon: 'happy-outline', members: '', sessions: [], memberSource: 'students', memberIds: [], studentMemberIds: [] },
       { id: 'co4', name: 'انجمن اولیا و مربیان', icon: 'home-outline', members: 'مدیر، نمایندگان اولیا، نماینده معلمان', sessions: [] },
       { id: 'co5', name: 'شورای مالی', icon: 'cash-outline', members: 'مدیر، معاون اجرایی، نماینده انجمن اولیا', sessions: [] },
     ],
-    events: [],
+    events: [
+      { id: 'ev1', dateKey: TODAY, title: 'جلسهٔ شورای دبیران', type: 'event', time: '10:00' },
+      { id: 'ev2', dateKey: TODAY, title: 'بازدید از کلاس‌های پایهٔ هفتم', type: 'event', time: '08:30' },
+      { id: 'ev3', dateKey: TODAY, title: 'یادآوری ارسال آمار به منطقه', type: 'alarm', time: '12:30' },
+      { id: 'ev4', dateKey: TOMORROW, title: 'بازدید کارشناس اداره', type: 'event', time: '09:30' },
+      { id: 'ev5', dateKey: TOMORROW, title: 'جلسهٔ اولیا و مربیان', type: 'event', time: '17:00' },
+      { id: 'ev6', dateKey: shift(3), title: 'مسابقهٔ قرآن و عترت', type: 'event', time: '09:00' },
+    ],
     links: [
       { id: uid(), title: 'اتوماسیون اداری استان', url: 'https://eoffice.medu.ir', icon: 'briefcase-outline' },
       { id: uid(), title: 'سامانه مای مدیو (my.medu)', url: 'https://my.medu.ir', icon: 'globe-outline' },
@@ -207,6 +303,27 @@ function seed(): DataShape {
     ],
     contributions: [],
     finance: [],
+    incomeCategories: [
+      { id: 'ic1', name: 'مشارکت مردمی', color: '#8FD3B0' },
+      { id: 'ic2', name: 'سرانهٔ دولتی', color: '#9CC7F7' },
+      { id: 'ic3', name: 'خیّرین', color: '#F7C8A3' },
+      { id: 'ic4', name: 'سایر دریافتی‌ها', color: '#C9BEF2' },
+    ],
+    expenseCategories: [
+      { id: 'ec1', name: 'ملزومات بهداشتی', color: '#F3B0B0' },
+      { id: 'ec2', name: 'وسایل ورزشی', color: '#A8D5F5' },
+      { id: 'ec3', name: 'لوازم‌التحریر', color: '#F7E3A3' },
+      { id: 'ec4', name: 'دفاتر اداری و نشریات', color: '#C9BEF2' },
+      { id: 'ec5', name: 'تعمیر و نگهداری', color: '#F5BEDC' },
+      { id: 'ec6', name: 'خرید تجهیزات', color: '#A9DFC9' },
+      { id: 'ec7', name: 'کرایه', color: '#F2CBA6' },
+      { id: 'ec8', name: 'بیمه‌ها', color: '#B4C7F7' },
+      { id: 'ec9', name: 'سایر پرداخت‌ها', color: '#D2D2D2' },
+    ],
+    receipts: [],
+    payments: [],
+    calendarSettings: { mode: 'jalali', weekStart: 'saturday', showOccasions: true, persianDigits: true, alarmVibrate: true, alarmSound: true },
+    classVisits: [],
     checklists: [
       { id: 'cl1', name: 'بهداشت و فضا', icon: 'sparkles-outline', items: [
         { id: uid(), text: 'نظافت کلاس‌ها، راهرو و حیاط مدرسه', status: 'none' },

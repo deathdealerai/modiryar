@@ -42,7 +42,7 @@ export function toGregorian(jy: number, jm: number, jd: number): [number, number
 }
 
 export const jMonths = ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
-export const jWeekDays = ['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+export const jWeekDays = ['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
 export const jWeekShort = ['ش','ی','د','س','چ','پ','ج'];
 
 // weekday index for Jalali calendar where Saturday=0
@@ -74,4 +74,48 @@ export function formatJalali(jy: number, jm: number, jd: number): string {
 
 export function jalaliKey(jy: number, jm: number, jd: number): string {
   return `${jy}-${String(jm).padStart(2, '0')}-${String(jd).padStart(2, '0')}`;
+}
+
+/** «1405-09-19» → «پنجشنبه» */
+export function weekDayNameOfKey(key: string): string {
+  const [jy, jm, jd] = key.split('-').map((x) => parseInt(x, 10));
+  if (!jy || !jm || !jd) return '';
+  const [gy, gm, gd] = toGregorian(jy, jm, jd);
+  return jWeekDays[jalaliWeekDay(gy, gm, gd)] ?? '';
+}
+
+/** افزودن/کاستن روز به یک کلید شمسی */
+export function shiftKey(key: string, days: number): string {
+  const [jy, jm, jd] = key.split('-').map((x) => parseInt(x, 10));
+  if (!jy || !jm || !jd) return key;
+  const [gy, gm, gd] = toGregorian(jy, jm, jd);
+  const dt = new Date(gy, gm - 1, gd);
+  dt.setDate(dt.getDate() + days);
+  return jalaliKey(...toJalali(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()));
+}
+
+/** امروز / فردا به‌صورت کلید شمسی */
+export function todayKeyJ(): string {
+  const [y, m, d] = todayJalali();
+  return jalaliKey(y, m, d);
+}
+export function tomorrowKeyJ(): string { return shiftKey(todayKeyJ(), 1); }
+
+/** ساعت جاری به شکل 24:MM */
+export function nowHM(): { h: number; m: number } {
+  const n = new Date();
+  return { h: n.getHours(), m: n.getMinutes() };
+}
+
+/** «1405-09-19» → [۱۴۰۵, ۹, ۱۹] */
+export function parseKey(key: string): [number, number, number] {
+  const [a, b, c] = String(key || '').replace(/[۰-۹]/g, (d) => String(faDigits.indexOf(d))).split('-').map((x) => parseInt(x, 10));
+  return [a || 0, b || 0, c || 0];
+}
+
+/** برچسب کوتاه «۱۹ آذر» */
+export function shortDateLabel(key: string): string {
+  const [y, m, d] = parseKey(key);
+  if (!y || !m || !d) return key;
+  return `${toFa(d)} ${jMonths[m - 1] ?? ''}`;
 }

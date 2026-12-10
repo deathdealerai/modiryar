@@ -1,0 +1,82 @@
+{
+  "name": "مدیریار — دستیار مدیریت مدرسه",
+  "short_name": "مدیریار",
+  "description": "دستیار مدیریت مدرسه: حضور و غیاب، برنامه کلاسی، تقویم رسمی، شوراها، جلسات اولیا و ارتباط با اولیا.",
+  "lang": "fa",
+  "start_url": "/",
+  "scope": "/",
+  "id": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "portrait",
+  "background_color": "#F5F4FB",
+  "theme_color": "#6C5CD0",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icons/v2/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/v2/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/v2/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/v2/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "حضور و غیاب",
+      "short_name": "حضور",
+      "url": "/?tab=1",
+      "icons": [
+        {
+          "src": "/icons/v2/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "برنامه کلاسی",
+      "short_name": "برنامه",
+      "url": "/?tab=2",
+      "icons": [
+        {
+          "src": "/icons/v2/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "تقویم رسمی",
+      "short_name": "تقویم",
+      "url": "/?tab=4",
+      "icons": [
+        {
+          "src": "/icons/v2/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

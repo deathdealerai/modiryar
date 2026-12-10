@@ -90,7 +90,7 @@ export function Hero({
           <View style={{ flex: 1 }}>
             <Row gap={6} style={{ alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 30, paddingHorizontal: 10, paddingVertical: 5 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#B9F6CA' }} />
-              <T size={10} weight="700" color="#fff">همراه هوشمند مدرسه</T>
+              <T size={10} weight="700" color="#fff">مدیریار، دستیار هوشمند مدیر</T>
             </Row>
 
             <T size={15} weight="700" color="rgba(255,255,255,0.9)" style={{ marginTop: 12 }}>
@@ -115,9 +115,8 @@ export function Hero({
           </Animated.View>
         </Row>
 
-        {/* glass stats */}
-        <Row
-          gap={0}
+        {/* کادر شیشه‌ای «نگاه کلی» */}
+        <View
           style={{
             marginTop: 16,
             backgroundColor: 'rgba(255,255,255,0.14)',
@@ -127,12 +126,20 @@ export function Hero({
             borderColor: 'rgba(255,255,255,0.16)',
           }}
         >
-          <Chip icon="id-card-outline" label="پرسنل" value={teachers} />
-          <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
-          <Chip icon="school-outline" label="دانش‌آموز" value={students} />
-          <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
-          <Chip icon="grid-outline" label="کلاس" value={classes} />
-        </Row>
+          <Row gap={6} style={{ alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 }}>
+            <Ionicons name="speedometer-outline" size={13} color="rgba(255,255,255,0.9)" />
+            <T size={11.5} weight="800" color="#fff">نگاه کلی</T>
+            <View style={{ flex: 1 }} />
+            <T size={10} color="rgba(255,255,255,0.75)">آمار مدرسه</T>
+          </Row>
+          <Row gap={0}>
+            <Chip icon="id-card-outline" label="پرسنل" value={teachers} />
+            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+            <Chip icon="school-outline" label="دانش‌آموز" value={students} />
+            <View style={{ width: 1, backgroundColor: 'rgba(255,255,255,0.18)' }} />
+            <Chip icon="grid-outline" label="کلاس" value={classes} />
+          </Row>
+        </View>
 
         <PressableScale
           onPress={() => { haptics('medium'); onAttend(); }}
