@@ -14,6 +14,11 @@
 | ۵ | هرجا روز لازم است **تقویم پاپ‌آپ**، هرجا ساعت لازم است **ساعت پاپ‌آپ چرخ‌دار** | `components/Fields.tsx` (`DateField`, `TimeField`) + `components/TimePicker.tsx` (صفحهٔ گرد با عقربه، حلقهٔ ۲۴ ساعته، گام‌های ۵ دقیقه و «ورود دستی»؛ پیش‌فرض = ساعت اکنون). جای‌گذاری در مالی، جلسات، شورا، بازدید، امتحان‌ها، تقویم و پرسنل | ✅ |
 | ۶ | اعلام نسخهٔ آپدیت با **ناتیفیکیشن و پاپ‌آپ** | `lib/updates.ts` + `lib/domain/versions.ts` + `components/UpdateNotice.tsx`: خواندن `version.json` (وب: `location.origin`، بومی: سایت رسمی)، بررسی ۳ ثانیه بعد از شروع و هر ۶ ساعت، پاپ‌آپ «به‌روزرسانی در دسترس است» با «دریافت نسخهٔ جدید»/«بعداً» (فراموش‌شده در `modiryar.update.dismissed.v1`) و اعلان سیستمی با کانال `modiryar-info-v1` | ✅ |
 
+### انتشار (۱٫۰٫۱۱)
+- سایت: **https://modiryar-app.vercel.app** (نسخهٔ منتشرشده `60828dc`) · `https://modiryar-app.vercel.app/version.json` → ۱٫۰٫۱۱ · سرویس‌ورکر `modiryar-v12`
+- مخزن: `deathdealerai/modiryar` شاخهٔ `main` تا `60828dc`
+- بیلد APK اندروید در EAS: `https://expo.dev/accounts/mahdihematis-team/projects/modiryar/builds/c5affb88-f165-4630-a828-2414fb11b3a7`
+
 ### تأییدها (۱٫۰٫۱۱)
 - `npx tsc -p tsconfig.check.json` → **پاک** · `npx tsx test/run.ts` → **۴۲/۴۲** (تست تازه: کلاس‌ها، ساعت، نسخه‌ها + همگامی نسخه در `app.json`/`package.json`/`web/version.json`)
 - `python3 test_1010.py` → **۱۸/۱۸** · `python3 test_109.py` → **۲۳/۲۳** · بدون خطای کنسول
