@@ -115,9 +115,12 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         <Header title="برنامه کلاسی" subtitle={`سال تحصیلی ${toFa(year)}`} onBack={onBack} right={exportButton} />
       )}
       <View style={{ paddingHorizontal: 16, paddingTop: embedded ? 10 : 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* منوی روز (راست) و منوی کلاس (چپ) کنار هم — درخواست کاربر در ۱٫۰٫۱۲ */}
+        <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Dropdown options={DAYS.map((d, i) => ({ label: d, value: String(i) }))} value={String(day)} onChange={(v) => setDay(Number(v))} title="انتخاب روز هفته" placeholder="انتخاب روز هفته" />
+          </View>
+          <View style={{ flex: 1 }}>
             <Dropdown
               options={[{ label: 'همهٔ کلاس‌ها', value: 'all' }, ...classChoices]}
               value={classFilterId}
