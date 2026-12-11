@@ -4,9 +4,14 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import { useWindowDimensions } from 'react-native';
-import { useStore } from '../../lib/store';
+import { useThemeValue } from '../../lib/store/provider';
 
-export function useTheme() { return useStore().theme; }
+/**
+ * تم فعال برنامه.
+ * از کانال اختصاصی تم خوانده می‌شود تا تغییر داده‌ها باعث رندر دوبارهٔ
+ * اجزای ظاهری نشود. مقدار بازگشتی همان مقدار قبلی است.
+ */
+export function useTheme() { return useThemeValue(); }
 
 // Responsive helper
 

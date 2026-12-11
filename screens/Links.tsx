@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, Linking } from 'react-native';
+import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
+import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, LinkItem } from '../lib/store';
 
 export function Links({ onBack }: { onBack: () => void }) {
@@ -22,7 +23,8 @@ export function Links({ onBack }: { onBack: () => void }) {
 
   const save = () => { if (!form.title.trim() || !form.url.trim()) return; update((d) => ({ ...d, links: [...d.links, { ...form, id: uid() }] })); setOpen(false); };
   const remove = (id: string) => update((d) => ({ ...d, links: d.links.filter((e) => e.id !== id) }));
-  const go = (url: string) => { const u = url.startsWith('http') ? url : `https://${url}`; Linking.openURL(u).catch(() => {}); };
+  // نشانی بی‌طرح با https تکمیل می‌شود و طرح‌های ناامن باز نمی‌شوند
+  const go = (url: string) => openExternalUrl(url);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>

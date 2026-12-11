@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, Pressable, Linking, Platform, StyleSheet } from 'react-native';
+import { View, ScrollView, Pressable, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
+import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote } from '../lib/store';
 import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
@@ -11,8 +12,7 @@ import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
 
 function openSms(phone: string, body?: string) {
   const sep = Platform.OS === 'ios' ? '&' : '?';
-  const url = `sms:${phone}${body ? `${sep}body=${encodeURIComponent(body)}` : ''}`;
-  Linking.openURL(url).catch(() => {});
+  openExternalUrl(`sms:${phone}${body ? `${sep}body=${encodeURIComponent(body)}` : ''}`);
 }
 
 export function People({ onBack, navigate, embedded = false, initialTab }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers' }) {

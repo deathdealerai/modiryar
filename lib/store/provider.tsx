@@ -8,7 +8,7 @@
  * مسئولیت‌ها: بارگذاری داده از حافظهٔ دستگاه، مهاجرت، تم، ذخیرهٔ تغییرات.
  * منطق داده در model/ و لایهٔ کلید/ذخیره‌سازی در persistence.ts است.
  */
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
 import { AppState, useColorScheme } from 'react-native';
 import { loadJSON, onStorageError, saveJSON, storageUsage, flushWrites, StorageError } from '../storage';
 import { Theme, themeForAvatar } from '../theme';
@@ -43,6 +43,14 @@ export type StoreCtx = {
 };
 
 const Ctx = createContext<StoreCtx | null>(null);
+/**
+ * کانال جدا برای «تم».
+ * چرا جدا شد؟ هر تغییر داده (ثبت حضور، افزودن سند مالی…) کل مصرف‌کننده‌های
+ * useStore را دوباره رندر می‌کرد؛ در حالی که تم تغییر نکرده بود. با جدا شدن
+ * این کانال، اجزای ظاهری (مثل T و Card) فقط با تغییر واقعی تم رندر می‌شوند.
+ * خروجی رندر عیناً همان است.
+ */
+const ThemeCtx = createContext<Theme | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const sys = useColorScheme();
@@ -133,13 +141,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const effectiveDark = themeMode === 'system' ? sys === 'dark' : themeMode === 'dark';
   // هر آواتار تم رنگی خودش را دارد (آواتار سوم هر جنس = ظاهر فعلی برنامه)
-  const theme = themeForAvatar(data.profile.avatarId, data.profile.gender, effectiveDark);
+  const theme = useMemo(
+    () => themeForAvatar(data.profile.avatarId, data.profile.gender, effectiveDark),
+    [data.profile.avatarId, data.profile.gender, effectiveDark],
+  );
+
+  const value = useMemo<StoreCtx>(
+    () => ({ theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB }),
+    [theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB],
+  );
 
   return (
-    <Ctx.Provider value={{ theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB }}>
-      {children}
+    <Ctx.Provider value={value}>
+      <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>
     </Ctx.Provider>
   );
+}
+
+/** فقط تم — بدون اشتراک در تغییر داده (کارآمدتر برای اجزای ظاهری) */
+export function useThemeValue(): Theme {
+  const t = useContext(ThemeCtx);
+  if (!t) throw new Error('useThemeValue must be inside StoreProvider');
+  return t;
 }
 
 export function useStore(): StoreCtx {

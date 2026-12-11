@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, Pressable, Linking, Image } from 'react-native';
+import { View, ScrollView, Pressable, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
 import { useStore, academicYearOptions, migrate } from '../lib/store';
+import { openExternalUrl } from '../lib/security/urls';
+import { parseBackupText } from '../lib/security/backup';
 import { AVATARS } from '../lib/avatars';
 import { THEME_BY_AVATAR } from '../lib/theme';
 import { downloadBackup, pickBackupFile, shareApp, shareBackup, permissionsReport, platformLabel } from '../lib/backup';
@@ -82,7 +84,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
     setAlarmPerm(await alarmPermissionStatus());
   };
 
-  const open = (url: string) => Linking.openURL(url).catch(() => {});
+  // فقط نشانی‌های امن باز می‌شوند؛ دامنهٔ بی‌طرح مثل قبل بدون https باز نمی‌شود
+  const open = (url: string) => openExternalUrl(url, false);
   const [busy, setBusy] = useState('');
   const doBackup = async () => {
     setBusy('backup');
@@ -107,15 +110,21 @@ export function Settings({ onBack }: { onBack: () => void }) {
   };
   const pickRestore = async () => { const t = await pickBackupFile(); if (t != null) setRestoreText(t); };
   const doRestore = () => {
-    try {
-      const parsed = JSON.parse(restoreText);
-      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.classes)) { setBackupMsg('فایل پشتیبان نامعتبر است.'); setTimeout(() => setBackupMsg(''), 3500); return; }
+    // اعتبارسنجی در لایهٔ امنیتی انجام می‌شود: ساختار، اندازه و کلیدهای خطرناک
+    const result = parseBackupText(restoreText);
+    if (result.ok) {
       // مرحلهٔ تأیید: بازیابی بدون پرسش، کل اطلاعات فعلی را جایگزین می‌کرد
-      setRestoreConfirm(parsed);
-    } catch {
-      setBackupMsg('خطا در خواندن فایل پشتیبان.');
-      setTimeout(() => setBackupMsg(''), 3500);
+      setRestoreConfirm(result.data);
+      return;
     }
+    setBackupMsg(
+      result.reason === 'unreadable'
+        ? 'خطا در خواندن فایل پشتیبان.'
+        : result.reason === 'too-large'
+          ? 'فایل پشتیبان بزرگ‌تر از حد مجاز است.'
+          : 'فایل پشتیبان نامعتبر است.',
+    );
+    setTimeout(() => setBackupMsg(''), 3500);
   };
 
   /** بازیابی پس از تأیید — با گرفتن نسخهٔ پشتیبان خودکار از وضعیت فعلی */
@@ -368,7 +377,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           iconColor={theme.success}
           title="دریافت جدیدترین نسخه"
           subtitle={`نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
-          onPress={() => Linking.openURL(`${APP_URL}?v=${APP_VERSION}`).catch(() => {})}
+          onPress={() => openExternalUrl(`${APP_URL}?v=${APP_VERSION}`)}
           right={<Ionicons name="arrow-up-circle-outline" size={20} color={theme.success} />}
           style={{ marginBottom: 8 }}
         />

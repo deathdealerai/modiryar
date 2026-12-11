@@ -18,6 +18,8 @@ import {
 } from '../lib/domain/finance';
 import { classDay, setStatus, markAll, countStatuses, presencePercent } from '../lib/domain/attendance';
 import { examsOnDate } from '../lib/domain/exams';
+import { isSafeExternalUrl, prepareExternalUrl } from '../lib/security/urlPolicy';
+import { parseBackupText, stripDangerousKeys, MAX_BACKUP_CHARS } from '../lib/security/backup';
 
 type Test = { name: string; fn: () => void };
 const tests: Test[] = [];
@@ -206,6 +208,42 @@ test('امتحان‌های یک روز با تاریخ فارسی هم پیدا
   ];
   assert.deepEqual(examsOnDate(exams, '1405-09-18').map((e) => e.id), ['e2', 'e1']);
   assert.equal(examsOnDate(undefined, '1405-09-18').length, 0);
+});
+
+/* --------------------------- امنیت: نشانی‌ها --------------------------- */
+test('نشانی‌های ناامن باز نمی‌شوند و نشانی‌های عادی مثل قبل می‌مانند', () => {
+  assert.equal(isSafeExternalUrl('javascript:alert(1)'), false);
+  assert.equal(isSafeExternalUrl('data:text/html,<script>'), false);
+  assert.equal(isSafeExternalUrl('file:///etc/passwd'), false);
+  assert.equal(isSafeExternalUrl('sms:09120000000?body=x'), true);
+  assert.equal(isSafeExternalUrl('https://my.medu.ir'), true);
+  assert.equal(prepareExternalUrl('eoffice.medu.ir'), 'https://eoffice.medu.ir');
+  assert.equal(prepareExternalUrl('javascript:alert(1)'), null);
+  assert.equal(prepareExternalUrl('eoffice.medu.ir', false), 'eoffice.medu.ir');
+});
+
+/* --------------------------- امنیت: پشتیبان --------------------------- */
+test('پشتیبان نامعتبر و شکسته پیام درست می‌گیرد', () => {
+  assert.equal(parseBackupText('{').ok, false);
+  assert.equal((parseBackupText('{"a":1}') as any).reason, 'invalid');
+  assert.equal((parseBackupText('[]') as any).reason, 'invalid');
+  assert.equal((parseBackupText('{"classes":[]}') as any).ok, true);
+});
+
+test('پشتیبان بزرگ‌تر از سقف رد می‌شود', () => {
+  const huge = 'x'.repeat(MAX_BACKUP_CHARS + 1);
+  assert.equal((parseBackupText(huge) as any).reason, 'too-large');
+});
+
+test('کلیدهای خطرناک از پشتیبان حذف می‌شوند و کلیدهای کمکی کنار می‌روند', () => {
+  const parsed = parseBackupText('{"classes":[],"_app":"modiryar","_savedAt":"x","__proto__":{"polluted":true}}');
+  assert.ok(parsed.ok);
+  const data = (parsed as any).data;
+  assert.equal(data._app, undefined);
+  assert.equal(data._savedAt, undefined);
+  assert.equal(({} as any).polluted, undefined);
+  const nested = stripDangerousKeys({ a: [{ __proto__: { x: 1 }, keep: 2 }] }) as any;
+  assert.deepEqual(nested.a[0], { keep: 2 });
 });
 
 /* -------------------------------- اجرا -------------------------------- */

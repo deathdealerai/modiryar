@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, Pressable, Linking, Platform } from 'react-native';
+import { View, ScrollView, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow, SectionHeader, SearchField } from '../components/ui';
+import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, SmsTemplate } from '../lib/store';
 import { toFa } from '../lib/persian';
 
@@ -43,8 +44,7 @@ export function Sms({ onBack }: { onBack: () => void }) {
     if (phones.length === 0) return;
     const sep = Platform.OS === 'ios' ? '&' : '?';
     const recipients = phones.join(Platform.OS === 'ios' ? ',' : ';');
-    const url = `sms:${recipients}${sep}body=${encodeURIComponent(send.body)}`;
-    Linking.openURL(url).catch(() => {});
+    openExternalUrl(`sms:${recipients}${sep}body=${encodeURIComponent(send.body)}`);
     setSend(null); setSelected({});
   };
 
