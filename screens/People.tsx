@@ -475,7 +475,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
               فایل اکسل (xlsx / xls)، CSV یا PDF را انتخاب کنید. ستون‌های «نام و نام خانوادگی»، «نام پدر»، «کد ملی»، «تلفن همراه» و «تاریخ تولد» به‌صورت خودکار تشخیص داده می‌شوند؛ پیش از ثبت، فهرست را ببینید و تأیید کنید.
             </T>
             <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>
-              <Row gap={8}><Ionicons name="document-text-outline" size={18} color={theme.primary} /><T size={13} weight="800" color={theme.primary}>{toFa(importCount)} دانش‌آموز شناسایی شد</T></Row>
+              <Row gap={8}><Ionicons name="document-text-outline" size={18} color={theme.primary} /><T size={13} weight="800" face="body" color={theme.primary}>{toFa(importCount)} دانش‌آموز شناسایی شد</T></Row>
               <T size={11.5} color={theme.subtext} style={{ marginTop: 4 }}>به کلاس «{cls?.name || '—'}» افزوده می‌شوند.</T>
             </Card>
             {iParsed && iParsed.mapping.columns.length > 0 && (
@@ -505,7 +505,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
 
                 {iEditCol !== null && (
                   <View style={{ marginTop: 8, backgroundColor: theme.card, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: theme.border }}>
-                    <T size={11.5} weight="800" color={theme.subtext} style={{ marginBottom: 8 }}>
+                    <T size={11.5} weight="800" face="body" color={theme.subtext} style={{ marginBottom: 8 }}>
                       نقش ستون «{iParsed.mapping.headers[iEditCol] || `ستون ${toFa(iEditCol + 1)}`}»
                     </T>
                     <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 }}>

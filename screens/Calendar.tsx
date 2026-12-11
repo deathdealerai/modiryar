@@ -157,7 +157,7 @@ export function Calendar() {
 
         <Row gap={8} style={{ marginTop: 20, marginBottom: 10 }}>
           <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
-          <T weight="800" size={16}>مناسبت‌های ۳۰ روز آینده</T>
+          <T weight="800" size={16} face="body">مناسبت‌های ۳۰ روز آینده</T>
         </Row>
         {upcoming.length === 0 ? (
           <Card><Row gap={10}><Ionicons name="calendar-clear-outline" size={20} color={theme.muted} /><T color={theme.muted}>در ۳۰ روز آینده مناسبت رسمی یا آموزشی ثبت‌شده‌ای وجود ندارد.</T></Row></Card>

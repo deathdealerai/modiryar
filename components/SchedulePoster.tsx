@@ -36,7 +36,7 @@ export const SchedulePoster = forwardRef<View, { data: PosterData; width?: numbe
         <T size={36} weight="800" color="#1B2559">{data.title}</T>
         <T size={20} weight="700" color="#6C5CD0">({data.subtitle})</T>
       </View>
-      <T size={17} color="#6B7280" style={{ marginBottom: 16 }}>سال تحصیلی {toFa(data.year)}</T>
+      <T size={17} face="body" color="#6B7280" style={{ marginBottom: 16 }}>سال تحصیلی {toFa(data.year)}</T>
 
       {/* جدول */}
       <View style={{ borderWidth: 1, borderColor: '#E7E5F4', borderRadius: 14, overflow: 'hidden' }}>
