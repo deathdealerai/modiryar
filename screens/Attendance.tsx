@@ -154,7 +154,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
             <Row style={{ marginBottom: 12 }} gap={8}>
               <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="پاک‌سازی غایب‌ها" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>پاک‌سازی غایب</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
           </>
         }

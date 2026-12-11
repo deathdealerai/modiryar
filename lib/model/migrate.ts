@@ -81,6 +81,11 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
     });
   }
 
+  // ۱٫۵) چک‌لیست «بهداشت و فضا» آیکون اختصاصی تصویری می‌گیرد (نسخهٔ ۱٫۰٫۱۱)
+  if (Array.isArray(base.checklists)) {
+    base.checklists = base.checklists.map((c) => (c.id === 'cl1' && c.icon !== 'school-on-hand' ? { ...c, icon: 'school-on-hand' } : c));
+  }
+
   // ۲) پلنر: کاربر قدیمی با پلنر خالی شروع می‌کند
   if (!Array.isArray((loaded as any).plans)) base.plans = [];
 

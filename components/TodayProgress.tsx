@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { T, Card, Row, useTheme } from './ui';
+import { IconGlyph } from './IconGlyph';
 import { CountUp, PressableScale, ProgressBar, ProgressRing } from './motion';
 import { toFa } from '../lib/persian';
 import type { Checklist } from '../lib/store';
@@ -41,7 +42,7 @@ export function TodayProgress({ checklists, onOpen }: { checklists: Checklist[];
                 <PressableScale key={c.id} onPress={() => onOpen(c.id)} haptic="light" scaleTo={0.98}>
                   <Row gap={8} style={{ alignItems: 'center' }}>
                     <View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <Ionicons name={c.icon as any} size={12} color={theme.primary} />
+                      <IconGlyph name={c.icon} size={14} color={theme.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>

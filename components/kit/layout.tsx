@@ -6,6 +6,8 @@
 import React from 'react';
 import { View, Pressable, StyleSheet, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { IMAGE_ICONS } from '../IconGlyph';
 import { R, SP, cardShadow } from '../../lib/theme';
 import { useTheme } from './hooks';
 import { T } from './typography';
@@ -116,9 +118,10 @@ export function ListRow({ icon, iconColor, title, subtitle, right, onPress, styl
 /* ----- جستجو ----- */
 
 export function IconCircle({ name, color, bg, size = 20 }: { name: any; color: string; bg: string; size?: number }) {
+  const img = IMAGE_ICONS[name];
   return (
     <View style={{ width: size + 22, height: size + 22, borderRadius: (size + 22) / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={name} size={size} color={color} />
+      {img ? <Image source={img} style={{ width: size + 4, height: size + 4 }} contentFit="contain" /> : <Ionicons name={name} size={size} color={color} />}
     </View>
   );
 }

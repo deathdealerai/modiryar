@@ -6,6 +6,7 @@ import { T, Card, Row, useTheme, useLayout, SectionHeader } from '../components/
 import { Hero } from '../components/Hero';
 import { TodayProgress } from '../components/TodayProgress';
 import { Stagger, PressableScale } from '../components/motion';
+import { IconGlyph } from '../components/IconGlyph';
 import { useStore } from '../lib/store';
 import { useNav } from '../lib/nav';
 import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
@@ -109,13 +110,13 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           <Card style={{ borderRadius: 20, padding: 14 }}>
             <Row gap={10} style={{ alignItems: 'flex-start' }}>
               <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="sparkles-outline" size={16} color={theme.primary} />
+                <IconGlyph name="megaphone" size={24} />
               </View>
               <View style={{ flex: 1 }}>
                 <T size={12.5} color={theme.subtext} style={{ lineHeight: 22 }}>{mgmtQuote}</T>
                 {todayOccasion ? (
                   <Row gap={5} style={{ alignItems: 'center', marginTop: 8 }}>
-                    <Ionicons name="flag-outline" size={12} color={theme.primary} />
+                    <IconGlyph name="megaphone" size={16} />
                     <T size={11.5} weight="700" color={theme.primary}>امروز، روز {todayOccasion}</T>
                   </Row>
                 ) : null}
@@ -133,7 +134,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
               <PressableScale key={c.id} onPress={() => navigate('Checklist', { id: c.id })} style={{ width: isTablet ? '23.5%' : '47%', flexGrow: 1 }}>
                 <Card style={{ padding: 16, borderRadius: 22 }}>
                   <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-                    <Ionicons name={c.icon as any} size={24} color={theme.primary} />
+                    <IconGlyph name={c.icon} size={28} color={theme.primary} />
                   </View>
                   <T size={15} weight="700">{c.name}</T>
                   <Row gap={6} style={{ marginTop: 10 }}>

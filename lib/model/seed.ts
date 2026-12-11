@@ -166,7 +166,7 @@ export function seed(): DataShape {
       { id: uid(), title: 'تهیهٔ گزارش ماهانهٔ حضور و غیاب', priority: 'medium', status: 'todo', startDate: TOMORROW, dueDate: shift(5), rating: 0 },
     ],
     checklists: [
-      { id: 'cl1', name: 'بهداشت و فضا', icon: 'sparkles-outline', items: [
+      { id: 'cl1', name: 'بهداشت و فضا', icon: 'school-on-hand', items: [
         { id: uid(), text: 'نظافت کلاس‌ها، راهرو و حیاط مدرسه', status: 'none' },
         { id: uid(), text: 'نظافت سرویس‌های بهداشتی و آبخوری‌ها', status: 'none' },
         { id: uid(), text: 'وجود آب، صابون و امکانات ضروری بهداشتی', status: 'none' },
