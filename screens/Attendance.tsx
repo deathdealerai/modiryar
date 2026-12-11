@@ -3,7 +3,6 @@ import { View, ScrollView, Pressable, Platform, Linking, FlatList } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
-export { };
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
