@@ -105,7 +105,7 @@ export function InstallBanner({ bottomOffset = 0 }: { bottomOffset?: number }) {
           </View>
           <View style={{ flex: 1 }}>
             <T size={13} weight="800">مدیریار را نصب کن</T>
-            <T size={11} color={theme.muted} style={{ marginTop: 2, lineHeight: 18 }}>
+            <T size={11.5} color={theme.muted} style={{ marginTop: 2, lineHeight: 18 }}>
               {hasPrompt
                 ? 'مثل یک اپ واقعی، روی صفحهٔ اصلی و بدون نیاز به مرورگر.'
                 : 'در منوی مرورگر ← «افزودن به صفحهٔ اصلی». بعد از آن آفلاین هم باز می‌شود.'}

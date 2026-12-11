@@ -118,7 +118,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
                 {todayOccasion ? (
                   <Row gap={5} style={{ alignItems: 'center', marginTop: 8 }}>
                     <Ionicons name="flag-outline" size={12} color={theme.primary} />
-                    <T size={11} weight="700" color={theme.primary}>امروز، روز {todayOccasion}</T>
+                    <T size={11.5} weight="700" color={theme.primary}>امروز، روز {todayOccasion}</T>
                   </Row>
                 ) : null}
               </View>

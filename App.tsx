@@ -165,7 +165,7 @@ function Shell() {
                     }}
                   >
                     <Ionicons name={(active ? t.icon : t.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
-                    <T size={9.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{t.label}</T>
+                    <T size={11.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{t.label}</T>
                   </Animated.View>
                 </Pressable>
               );

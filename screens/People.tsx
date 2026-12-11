@@ -224,7 +224,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                 <View style={{ flex: 2, backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'center' }}>
                   <Row gap={6} style={{ alignItems: 'center' }}>
                     <Ionicons name="ribbon-outline" size={15} color={theme.success} />
-                    <T size={11} color={theme.muted}>نمایندهٔ کلاس</T>
+                    <T size={11.5} color={theme.muted}>نمایندهٔ کلاس</T>
                   </Row>
                   <T size={13} weight="800" color={reps.length ? theme.text : theme.muted} numberOfLines={1} style={{ marginTop: 3 }}>
                     {reps.length ? reps[0].name : 'تعیین نشده'}
@@ -246,7 +246,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                         <Row gap={10} style={{ flex: 1 }}>
                           <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}><T size={13} weight="700" color={theme.subtext}>{toFa(i + 1)}</T></View>
                           <View style={{ flex: 1 }}>
-                            <Row gap={6}><T weight="600">{st.name}</T>{st.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11} weight="700" color={theme.success}>نماینده</T></View>}</Row>
+                            <Row gap={6}><T weight="600">{st.name}</T>{st.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11.5} weight="700" color={theme.success}>نماینده</T></View>}</Row>
                             <T size={12} color={theme.muted}>{st.parentPhone ? toFa(st.parentPhone) : 'بدون شماره'}{(s.absence || s.late) ? ` • غیبت ${toFa(s.absence)} • تأخیر ${toFa(s.late)}` : ''}</T>
                           </View>
                         </Row>
@@ -267,7 +267,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
           <Card style={{ marginBottom: 12, padding: 14, borderRadius: 18 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <T size={13} weight="800">پرسنل مدرسه</T>
-              <T size={11} color={theme.muted}>{toFa(String(data.teachers.length))} نفر</T>
+              <T size={11.5} color={theme.muted}>{toFa(String(data.teachers.length))} نفر</T>
             </Row>
             <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 8 }}>
               {PERSONNEL_ROLES.map((r) => {
@@ -275,7 +275,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                 if (!n) return null;
                 return (
                   <View key={r.key} style={{ backgroundColor: theme.primarySoft, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4 }}>
-                    <T size={10.5} weight="700" color={theme.primary}>{r.label} {toFa(String(n))}</T>
+                    <T size={11.5} weight="700" color={theme.primary}>{r.label} {toFa(String(n))}</T>
                   </View>
                 );
               })}
@@ -296,7 +296,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                     <Ionicons name={role.icon as any} size={14} color={theme.primary} />
                   </View>
                   <T size={13} weight="800" color={theme.subtext}>{role.label}</T>
-                  <T size={11} color={theme.muted}>({toFa(String(list.length))})</T>
+                  <T size={11.5} color={theme.muted}>({toFa(String(list.length))})</T>
                 </Row>
                 {list.map((t) => (
                   <Pressable key={t.id} onPress={() => (t.phone ? openSms(t.phone) : (setTForm(t), setTOpen(true)))}>
@@ -314,11 +314,11 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                             {!!(t.notes && t.notes.length) && (
                               <Row gap={4} style={{ alignItems: 'center', marginTop: 3 }}>
                                 <Ionicons name="document-text-outline" size={12} color={theme.accent} />
-                                <T size={10.5} weight="700" color={theme.accent}>{toFa(t.notes.length)} یادداشت تاریخ‌دار</T>
+                                <T size={11.5} weight="700" color={theme.accent}>{toFa(t.notes.length)} یادداشت تاریخ‌دار</T>
                               </Row>
                             )}
                             {(t.personnelCode || t.nationalId || t.birthDate) ? (
-                              <T size={10.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
+                              <T size={11.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
                                 {t.personnelCode ? `کد پرسنلی ${toFa(t.personnelCode)}` : ''}
                                 {t.nationalId ? `${t.personnelCode ? ' · ' : ''}کد ملی ${toFa(t.nationalId)}` : ''}
                                 {t.birthDate ? `${(t.personnelCode || t.nationalId) ? ' · ' : ''}تولد ${toFa(t.birthDate)}` : ''}
@@ -388,7 +388,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
           value={tForm.role || 'teacher'}
           onChange={(v) => setTForm({ ...tForm, role: v as PersonnelRole })}
         />
-        <T size={11} color={theme.muted} style={{ marginTop: -6, marginBottom: 12 }}>
+        <T size={11.5} color={theme.muted} style={{ marginTop: -6, marginBottom: 12 }}>
           نقش فعلی: {roleMeta(tForm.role).label}
         </T>
 
@@ -403,7 +403,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         </Row>
         <Field label="درس تخصصی" value={tForm.subject} onChangeText={(t) => setTForm({ ...tForm, subject: t })} placeholder="مثلاً ریاضی (برای مدیر و معاونین اختیاری)" />
         <Field label="شمارهٔ تماس" value={tForm.phone} onChangeText={(t) => setTForm({ ...tForm, phone: t })} placeholder="09130000000" keyboardType="phone-pad" />
-        <T size={11} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
+        <T size={11.5} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
           تاریخ تولد را شمسی و به شکل سال-ماه-روز وارد کنید (اختیاری).
         </T>
 
@@ -459,16 +459,16 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                         flexDirection: 'row-reverse', alignItems: 'center', gap: 4,
                       }}
                     >
-                      <T size={10.5} weight="700" color={iEditCol === c.index ? '#fff' : theme.primary}>{ROLE_LABEL[c.role]} ← {c.header || 'بدون عنوان'}</T>
-                      <Ionicons name="create-outline" size={11} color={iEditCol === c.index ? '#fff' : theme.primary} />
+                      <T size={11.5} weight="700" color={iEditCol === c.index ? '#fff' : theme.primary}>{ROLE_LABEL[c.role]} ← {c.header || 'بدون عنوان'}</T>
+                      <Ionicons name="create-outline" size={11.5} color={iEditCol === c.index ? '#fff' : theme.primary} />
                     </Pressable>
                   ))}
                 </View>
-                <T size={10} color={theme.muted} style={{ marginTop: 6 }}>اگر ستونی اشتباه تشخیص داده شد، روی آن بزنید و نقشش را درست کنید.</T>
+                <T size={11.5} color={theme.muted} style={{ marginTop: 6 }}>اگر ستونی اشتباه تشخیص داده شد، روی آن بزنید و نقشش را درست کنید.</T>
 
                 {iEditCol !== null && (
                   <View style={{ marginTop: 8, backgroundColor: theme.card, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: theme.border }}>
-                    <T size={11} weight="800" color={theme.subtext} style={{ marginBottom: 8 }}>
+                    <T size={11.5} weight="800" color={theme.subtext} style={{ marginBottom: 8 }}>
                       نقش ستون «{iParsed.mapping.headers[iEditCol] || `ستون ${toFa(iEditCol + 1)}`}»
                     </T>
                     <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 }}>
@@ -485,7 +485,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                               borderWidth: 1, borderColor: active ? theme.primary : theme.border,
                             }}
                           >
-                            <T size={10.5} weight="700" color={active ? '#fff' : theme.subtext}>{ROLE_LABEL[r]}</T>
+                            <T size={11.5} weight="700" color={active ? '#fff' : theme.subtext}>{ROLE_LABEL[r]}</T>
                           </Pressable>
                         );
                       })}
@@ -506,7 +506,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
                   </Pressable>
                 )}
                 {!!iParsed.warnings.length && (
-                  <T size={10.5} color={theme.muted} style={{ marginTop: 8, lineHeight: 18 }}>{iParsed.warnings.join(' ')}</T>
+                  <T size={11.5} color={theme.muted} style={{ marginTop: 8, lineHeight: 18 }}>{iParsed.warnings.join(' ')}</T>
                 )}
               </Card>
             )}
@@ -514,14 +514,14 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
               <Row key={i} gap={8} style={{ justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
                 <View style={{ flex: 1 }}>
                   <T size={12.5} weight="600" numberOfLines={1}>{r.name}</T>
-                  <T size={10.5} color={theme.muted} numberOfLines={1}>
+                  <T size={11.5} color={theme.muted} numberOfLines={1}>
                     {[r.fatherName ? `پدر: ${r.fatherName}` : '', r.nationalId ? `کد ملی ${toFa(r.nationalId)}` : '', r.parentPhone ? toFa(r.parentPhone) : ''].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ندارد'}
                   </T>
                 </View>
                 <Ionicons name="checkmark-circle" size={17} color={theme.success} />
               </Row>
             ))}
-            {iRows.length > 6 && <T size={11} color={theme.muted} style={{ marginTop: 6 }}>و {toFa(iRows.length - 6)} نفر دیگر…</T>}
+            {iRows.length > 6 && <T size={11.5} color={theme.muted} style={{ marginTop: 6 }}>و {toFa(iRows.length - 6)} نفر دیگر…</T>}
             <View style={{ height: 12 }} />
             <Button label={`افزودن ${toFa(importCount)} دانش‌آموز به کلاس`} icon="cloud-upload-outline" onPress={doImport} />
             <Button label="انتخاب فایل دیگر" icon="folder-open-outline" variant="ghost" onPress={openExcelImport} style={{ marginTop: 8 }} />
@@ -550,14 +550,14 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={10} style={{ flex: 1 }}>
                   <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="person" size={24} color={theme.primary} /></View>
-                  <View style={{ flex: 1 }}><Row gap={6}><T weight="800" size={16}>{liveDetail.name}</T>{liveDetail.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11} weight="700" color={theme.success}>نماینده</T></View>}</Row><T size={12} color={theme.muted}>{liveDetail.parentPhone ? toFa(liveDetail.parentPhone) : 'بدون شماره تماس'}{liveDetail.birthDate ? ` · تولد ${toFa(liveDetail.birthDate)}` : ''}</T>
+                  <View style={{ flex: 1 }}><Row gap={6}><T weight="800" size={16}>{liveDetail.name}</T>{liveDetail.isRep && <View style={{ backgroundColor: theme.success + '22', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}><T size={11.5} weight="700" color={theme.success}>نماینده</T></View>}</Row><T size={12} color={theme.muted}>{liveDetail.parentPhone ? toFa(liveDetail.parentPhone) : 'بدون شماره تماس'}{liveDetail.birthDate ? ` · تولد ${toFa(liveDetail.birthDate)}` : ''}</T>
                   <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>{liveDetail.fatherName ? `نام پدر: ${liveDetail.fatherName}` : 'نام پدر ثبت نشده'}{liveDetail.nationalId ? ` · کد ملی ${toFa(liveDetail.nationalId)}` : ''}</T>
                   {!!(liveDetail.flags && STUDENT_FLAGS.some((f) => liveDetail.flags?.[f.key])) && (
                     <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
                       {STUDENT_FLAGS.filter((f) => liveDetail.flags?.[f.key]).map((f) => (
                         <View key={f.key} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4, backgroundColor: f.color + '1A', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 }}>
                           <Ionicons name={f.icon as any} size={12} color={f.color} />
-                          <T size={10.5} weight="700" color={f.color}>{f.label}</T>
+                          <T size={11.5} weight="700" color={f.color}>{f.label}</T>
                         </View>
                       ))}
                     </View>
@@ -647,7 +647,7 @@ function StatBox({ theme, label, value, color }: { theme: any; label: string; va
   return (
     <View style={{ flex: 1, backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
       <T weight="800" size={20} color={color}>{toFa(value)}</T>
-      <T size={11} color={theme.muted} center style={{ marginTop: 2 }}>{label}</T>
+      <T size={11.5} color={theme.muted} center style={{ marginTop: 2 }}>{label}</T>
     </View>
   );
 }

@@ -377,7 +377,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           title="ذخیره اطلاعات"
           subtitle="تهیهٔ نسخهٔ پشتیبان و ذخیره در پوشهٔ دانلودهای دستگاه"
           onPress={busy ? undefined : doBackup}
-          right={busy === 'backup' ? <T size={11} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="download-outline" size={20} color={theme.muted} />}
+          right={busy === 'backup' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="download-outline" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
         <ListRow

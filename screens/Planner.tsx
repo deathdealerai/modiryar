@@ -141,7 +141,7 @@ export function Planner() {
     <View style={{ flex: 1, backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, borderColor: theme.border, paddingVertical: 12, alignItems: 'center', gap: 3 }}>
       <Ionicons name={icon as any} size={18} color={color} />
       <T size={17} weight="800" color={color}>{toFa(value)}</T>
-      <T size={10} color={theme.muted} numberOfLines={1}>{label}</T>
+      <T size={11.5} color={theme.muted} numberOfLines={1}>{label}</T>
     </View>
   );
 
@@ -208,7 +208,7 @@ export function Planner() {
                       {p.startDate || p.dueDate ? (
                         <Row gap={4} style={{ alignItems: 'center' }}>
                           <Ionicons name="calendar-outline" size={12.5} color={theme.muted} />
-                          <T size={11} color={theme.muted}>
+                          <T size={11.5} color={theme.muted}>
                             {p.startDate ? shortDateLabel(p.startDate) : '—'} تا {p.dueDate ? shortDateLabel(p.dueDate) : '—'}
                           </T>
                         </Row>
@@ -216,13 +216,13 @@ export function Planner() {
                       {p.assigneeName ? (
                         <Row gap={4} style={{ alignItems: 'center' }}>
                           <Ionicons name="person-outline" size={12.5} color={theme.muted} />
-                          <T size={11} color={theme.muted}>{p.assigneeName}</T>
+                          <T size={11.5} color={theme.muted}>{p.assigneeName}</T>
                         </Row>
                       ) : null}
                       {p.status === 'done' && p.rating ? (
                         <Row gap={3} style={{ alignItems: 'center' }}>
                           <Ionicons name="star" size={12.5} color="#E0A106" />
-                          <T size={11} color={theme.muted}>{evalLabel(p.rating)} ({toFa(p.rating)}/۵)</T>
+                          <T size={11.5} color={theme.muted}>{evalLabel(p.rating)} ({toFa(p.rating)}/۵)</T>
                         </Row>
                       ) : null}
                     </Row>

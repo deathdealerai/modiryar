@@ -212,27 +212,27 @@ export function Finance() {
       <Card style={{ borderRadius: 24, padding: 16 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <T size={15} weight="800">خلاصهٔ مالی</T>
-          <T size={11} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
+          <T size={11.5} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
         </Row>
         <Row gap={8} style={{ marginTop: 12 }}>
           <View style={{ flex: 1, backgroundColor: theme.success + '12', borderRadius: 16, padding: 12 }}>
             <Row gap={5} style={{ alignItems: 'center' }}>
               <Ionicons name="arrow-down-circle" size={15} color={theme.success} />
-              <T size={11} color={theme.success} weight="700">دریافتی</T>
+              <T size={11.5} color={theme.success} weight="700">دریافتی</T>
             </Row>
             <T size={15} weight="800" color={theme.success} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
           </View>
           <View style={{ flex: 1, backgroundColor: theme.danger + '12', borderRadius: 16, padding: 12 }}>
             <Row gap={5} style={{ alignItems: 'center' }}>
               <Ionicons name="arrow-up-circle" size={15} color={theme.danger} />
-              <T size={11} color={theme.danger} weight="700">پرداختی</T>
+              <T size={11.5} color={theme.danger} weight="700">پرداختی</T>
             </Row>
             <T size={15} weight="800" color={theme.danger} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
           </View>
           <View style={{ flex: 1, backgroundColor: theme.primarySoft, borderRadius: 16, padding: 12 }}>
             <Row gap={5} style={{ alignItems: 'center' }}>
               <Ionicons name="wallet" size={15} color={theme.primary} />
-              <T size={11} color={theme.primary} weight="700">{totals.balance < 0 ? 'بدهی' : 'مانده'}</T>
+              <T size={11.5} color={theme.primary} weight="700">{totals.balance < 0 ? 'بدهی' : 'مانده'}</T>
             </Row>
             <T size={15} weight="800" color={theme.primary} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(Math.abs(totals.balance))} تومان</T>
           </View>
@@ -251,7 +251,7 @@ export function Finance() {
             </Row>
             <T size={15} weight="800" color="#0E6B3B" style={{ marginTop: 10 }}>دریافت‌ها</T>
             <T size={12.5} weight="800" color="#12874A" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
-            <T size={10.5} color="#3F7C5E" style={{ marginTop: 3 }}>{toFa(data.incomeCategories.length)} دسته‌بندی • {toFa(receipts.length)} سند</T>
+            <T size={11.5} color="#3F7C5E" style={{ marginTop: 3 }}>{toFa(data.incomeCategories.length)} دسته‌بندی • {toFa(receipts.length)} سند</T>
           </View>
         </PressableScale>
 
@@ -265,13 +265,13 @@ export function Finance() {
             </Row>
             <T size={15} weight="800" color="#9A2229" style={{ marginTop: 10 }}>پرداخت‌ها</T>
             <T size={12.5} weight="800" color="#C22B31" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
-            <T size={10.5} color="#8C4A4E" style={{ marginTop: 3 }}>{toFa(data.expenseCategories.length)} دسته‌بندی • {toFa(payments.length)} سند</T>
+            <T size={11.5} color="#8C4A4E" style={{ marginTop: 3 }}>{toFa(data.expenseCategories.length)} دسته‌بندی • {toFa(payments.length)} سند</T>
           </View>
         </PressableScale>
       </Row>
 
       {totals.legacyContrib > 0 && (
-        <T size={11} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
+        <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
           {faToman(totals.legacyContrib)} از مشارکت‌های مردمی ثبت‌شده در نسخهٔ قبل هم در جمع دریافتی‌ها لحاظ شده است.
         </T>
       )}
@@ -280,7 +280,7 @@ export function Finance() {
       <View style={{ marginTop: 18 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
           <T size={14} weight="800">آخرین اسناد</T>
-          <T size={11} color={theme.muted}>{toFa(receipts.length + payments.length)} سند</T>
+          <T size={11.5} color={theme.muted}>{toFa(receipts.length + payments.length)} سند</T>
         </Row>
         {receipts.length + payments.length === 0 ? (
           <Card style={{ borderRadius: 20 }}>
@@ -307,7 +307,7 @@ export function Finance() {
                     </View>
                     <View style={{ flex: 1 }}>
                       <T size={13} weight="700" numberOfLines={1}>{d.title}</T>
-                      <T size={10.5} color={theme.muted} numberOfLines={1}>{cat?.name || '—'} • {prettyKey(d.dateKey)}</T>
+                      <T size={11.5} color={theme.muted} numberOfLines={1}>{cat?.name || '—'} • {prettyKey(d.dateKey)}</T>
                     </View>
                     <T size={12.5} weight="800" color={m.color}>{faToman(d.amount)}</T>
                   </View>
@@ -335,7 +335,7 @@ export function Finance() {
         </Row>
       </Card>
 
-      <T size={11} color={theme.muted} style={{ marginTop: 12, marginBottom: 8, lineHeight: 18 }}>
+      <T size={11.5} color={theme.muted} style={{ marginTop: 12, marginBottom: 8, lineHeight: 18 }}>
         برای جابه‌جایی ترتیب، دسته را بگیر و بکش · برای ویرایش، ۴ ثانیه نگه دار
       </T>
 
@@ -360,7 +360,7 @@ export function Finance() {
             </View>
             <View style={{ flex: 1 }}>
               <T size={13.5} weight="700" numberOfLines={1}>{toFa(c.name)}</T>
-              <T size={10.5} color={theme.muted}>{toFa(catCount(c.id))} سند • {faToman(catTotal(c.id))}</T>
+              <T size={11.5} color={theme.muted}>{toFa(catCount(c.id))} سند • {faToman(catTotal(c.id))}</T>
             </View>
             <Ionicons name="reorder-three-outline" size={18} color={theme.muted} />
             <Ionicons name="chevron-back" size={17} color={theme.muted} />
@@ -405,9 +405,9 @@ export function Finance() {
                   <View style={{ flex: 1 }}>
                     <T size={13.5} weight="700" numberOfLines={1}>{doc.title}</T>
                     <Row gap={6} style={{ alignItems: 'center', marginTop: 2 }}>
-                      <T size={10.5} color={theme.muted}>{prettyKey(doc.dateKey)}</T>
-                      {'invoiceNo' in doc && doc.invoiceNo ? <T size={10.5} color={theme.muted}>· فاکتور {toFa(doc.invoiceNo)}</T> : null}
-                      {'note' in doc && doc.note ? <T size={10.5} color={theme.muted} numberOfLines={1}>· {doc.note}</T> : null}
+                      <T size={11.5} color={theme.muted}>{prettyKey(doc.dateKey)}</T>
+                      {'invoiceNo' in doc && doc.invoiceNo ? <T size={11.5} color={theme.muted}>· فاکتور {toFa(doc.invoiceNo)}</T> : null}
+                      {'note' in doc && doc.note ? <T size={11.5} color={theme.muted} numberOfLines={1}>· {doc.note}</T> : null}
                     </Row>
                   </View>
                   {'photo' in doc && doc.photo ? (
@@ -496,10 +496,10 @@ export function Finance() {
                 </Pressable>
                 <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
                   <View style={{ flex: 1 }}>
-                    <T size={10.5} color={theme.muted}>حجم فشرده: {toFa(String(dataUriKB(dPhoto)))} کیلوبایت</T>
-                    {savedTo ? <T size={10.5} color={theme.success}>در {savedTo} ذخیره شد</T> : null}
+                    <T size={11.5} color={theme.muted}>حجم فشرده: {toFa(String(dataUriKB(dPhoto)))} کیلوبایت</T>
+                    {savedTo ? <T size={11.5} color={theme.success}>در {savedTo} ذخیره شد</T> : null}
                   </View>
-                  <Pressable onPress={() => setDPhoto(undefined)} hitSlop={8}><T size={11} weight="700" color={theme.danger}>حذف عکس</T></Pressable>
+                  <Pressable onPress={() => setDPhoto(undefined)} hitSlop={8}><T size={11.5} weight="700" color={theme.danger}>حذف عکس</T></Pressable>
                 </Row>
               </View>
             ) : (
@@ -539,7 +539,7 @@ export function Finance() {
               <T size={12} weight="700" color="#fff">بستن</T>
             </Pressable>
           </Row>
-          {savedTo ? <T size={11} color="#9AE6B4" style={{ marginTop: 8 }}>ذخیره شد در {savedTo}</T> : null}
+          {savedTo ? <T size={11.5} color="#9AE6B4" style={{ marginTop: 8 }}>ذخیره شد در {savedTo}</T> : null}
         </Pressable>
       </Modal>
     </View>

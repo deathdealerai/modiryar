@@ -166,7 +166,7 @@ export function Calendar() {
               <Pressable key={u.key + i} onPress={() => { setView({ y: u.jy, m: u.jm }); setSelected(u.jd); }} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
                 <View style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: u.official ? theme.danger + '18' : theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                   <T weight="800" size={17} color={u.official ? theme.danger : theme.primary}>{toFa(u.jd)}</T>
-                  <T size={10} color={u.official ? theme.danger : theme.primary}>{jMonths[u.jm - 1]}</T>
+                  <T size={11.5} color={u.official ? theme.danger : theme.primary}>{jMonths[u.jm - 1]}</T>
                 </View>
                 <View style={{ flex: 1 }}>
                   <T weight="700">{u.title}</T>

@@ -174,7 +174,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               {STATUSES.map((s) => (
                 <View key={s.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, alignItems: 'center' }}>
                   <T weight="800" size={18} color={s.color}>{toFa(counts[s.key])}</T>
-                  <T size={11} color={theme.muted}>{s.label}</T>
+                  <T size={11.5} color={theme.muted}>{s.label}</T>
                 </View>
               ))}
             </View>
@@ -227,7 +227,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
         {Platform.OS !== 'web' && (
           <Row gap={6} style={{ alignItems: 'center', marginBottom: 10 }}>
             <Ionicons name="shield-checkmark-outline" size={13} color={theme.muted} />
-            <T size={10.5} color={theme.muted} style={{ flex: 1, lineHeight: 17 }}>
+            <T size={11.5} color={theme.muted} style={{ flex: 1, lineHeight: 17 }}>
               گفتار برای تبدیل به متن به سرویس تشخیص گفتار دستگاه (گوگل/اپل) فرستاده می‌شود؛ مدیریار صدای شما را ذخیره نمی‌کند.
             </T>
           </Row>
@@ -283,9 +283,9 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
                       <View style={{ flex: 1 }}>
                         <T weight="700" numberOfLines={1}>{m.name}</T>
                         <Row gap={5} style={{ alignItems: 'center', marginTop: 2 }}>
-                          <T size={10.5} color={theme.muted}>{sameClass ? m.className : `${m.className}`} · {PART_LABEL[m.part]}</T>
+                          <T size={11.5} color={theme.muted}>{sameClass ? m.className : `${m.className}`} · {PART_LABEL[m.part]}</T>
                           <View style={{ backgroundColor: m.part === 'full' ? theme.success + '18' : theme.warning + '18', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 }}>
-                            <T size={9.5} weight="700" color={m.part === 'full' ? theme.success : theme.warning}>{toFa(String(m.score))}٪</T>
+                            <T size={11.5} weight="700" color={m.part === 'full' ? theme.success : theme.warning}>{toFa(String(m.score))}٪</T>
                           </View>
                         </Row>
                       </View>
@@ -332,7 +332,7 @@ function ManualSearch({ students, onPick, theme }: { students: { id: string; nam
       </View>
       {q.length > 0 && res.map((s) => (
         <Pressable key={s.id} onPress={() => { onPick(s); setQ(''); }}>
-          <Card style={{ marginTop: 8 }}><Row style={{ justifyContent: 'space-between' }}><View style={{ flex: 1 }}><T weight="600">{s.name}</T><T size={10.5} color={theme.muted}>{s.className}</T></View><View style={{ backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 }}><T size={12} weight="700" color="#fff">ثبت</T></View></Row></Card>
+          <Card style={{ marginTop: 8 }}><Row style={{ justifyContent: 'space-between' }}><View style={{ flex: 1 }}><T weight="600">{s.name}</T><T size={11.5} color={theme.muted}>{s.className}</T></View><View style={{ backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 }}><T size={12} weight="700" color="#fff">ثبت</T></View></Row></Card>
         </Pressable>
       ))}
     </View>

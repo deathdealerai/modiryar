@@ -126,7 +126,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
             <Row style={{ justifyContent: 'space-between' }}>
               <Row gap={12} style={{ flex: 1 }}>
                 <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T size={10} color={theme.primary}>زنگ</T><T weight="800" color={theme.primary}>{toFa(it.period)}</T>
+                  <T size={11.5} color={theme.primary}>زنگ</T><T weight="800" color={theme.primary}>{toFa(it.period)}</T>
                 </View>
                 <View style={{ flex: 1 }}>
                   <T weight="700" size={16}>{it.subject}</T>
@@ -182,7 +182,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
 
         {busy ? <T size={12} color={theme.muted} center style={{ marginTop: 12 }}>در حال ساخت خروجی…</T> : null}
         {Platform.OS === 'web' ? (
-          <T size={10.5} color={theme.muted} style={{ marginTop: 12, lineHeight: 18 }}>
+          <T size={11.5} color={theme.muted} style={{ marginTop: 12, lineHeight: 18 }}>
             در نسخهٔ وب، ذخیرهٔ PDF از پنجرهٔ چاپ مرورگر انجام می‌شود؛ در آن پنجره «Save as PDF» را انتخاب کنید. ذخیرهٔ تصویر PNG مستقیم دانلود می‌شود.
           </T>
         ) : null}

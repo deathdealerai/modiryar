@@ -213,8 +213,8 @@ export function AudioNoteRow({
           </Pressable>
           <View style={{ flex: 1 }}>
             <T size={13} weight="700" numberOfLines={1}>{label}</T>
-            {!!meta && <T size={11} color={theme.muted} numberOfLines={1}>{meta}</T>}
-            {missing && <T size={11} color={theme.danger} numberOfLines={1}>فایل صوتی در دسترس نیست</T>}
+            {!!meta && <T size={11.5} color={theme.muted} numberOfLines={1}>{meta}</T>}
+            {missing && <T size={11.5} color={theme.danger} numberOfLines={1}>فایل صوتی در دسترس نیست</T>}
             {status.playing && (
               <View style={{ height: 3, backgroundColor: theme.cardAlt, borderRadius: 9, marginTop: 6, overflow: 'hidden' }}>
                 <View style={{ height: 3, borderRadius: 9, backgroundColor: theme.primary, width: `${Math.min(100, Math.max(0, (status.currentTime / Math.max(1, status.duration || 1)) * 100))}%` }} />

@@ -45,8 +45,8 @@ export function TodayProgress({ checklists, onOpen }: { checklists: Checklist[];
                     </View>
                     <View style={{ flex: 1 }}>
                       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
-                        <T size={10.5} color={theme.subtext} numberOfLines={1}>{c.name}</T>
-                        <T size={10} weight="700" color={p === 1 ? theme.success : theme.muted}>{toFa(d)}/{toFa(c.items.length)}</T>
+                        <T size={11.5} color={theme.subtext} numberOfLines={1}>{c.name}</T>
+                        <T size={11.5} weight="700" color={p === 1 ? theme.success : theme.muted}>{toFa(d)}/{toFa(c.items.length)}</T>
                       </Row>
                       <ProgressBar progress={p} color={p === 1 ? theme.success : theme.primary} track={theme.primarySoft} height={5} />
                     </View>

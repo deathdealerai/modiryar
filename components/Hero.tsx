@@ -24,7 +24,7 @@ function Chip({ icon, label, value }: { icon: any; label: string; value: number 
         <Ionicons name={icon} size={14} color="rgba(255,255,255,0.85)" />
         <T size={15} weight="800" color="#fff"><CountUp value={value} size={15} weight="800" color="#fff" /></T>
       </Row>
-      <T size={10} color="rgba(255,255,255,0.75)" numberOfLines={1}>{label}</T>
+      <T size={11.5} color="rgba(255,255,255,0.75)" numberOfLines={1}>{label}</T>
     </View>
   );
 }
@@ -90,7 +90,7 @@ export function Hero({
           <View style={{ flex: 1 }}>
             <Row gap={6} style={{ alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 30, paddingHorizontal: 10, paddingVertical: 5 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#B9F6CA' }} />
-              <T size={10} weight="700" color="#fff">مدیریار؛ دستیار هوشمند مدیریت مدرسه</T>
+              <T size={11.5} weight="700" color="#fff">مدیریار؛ دستیار هوشمند مدیریت مدرسه</T>
             </Row>
 
             <T size={15} weight="700" color="rgba(255,255,255,0.9)" style={{ marginTop: 12 }}>
@@ -130,7 +130,7 @@ export function Hero({
             <Ionicons name="speedometer-outline" size={13} color="rgba(255,255,255,0.9)" />
             <T size={11.5} weight="800" color="#fff">نگاه کلی</T>
             <View style={{ flex: 1 }} />
-            <T size={10} color="rgba(255,255,255,0.75)">آمار مدرسه</T>
+            <T size={11.5} color="rgba(255,255,255,0.75)">آمار مدرسه</T>
           </Row>
           <Row gap={0}>
             <Chip icon="id-card-outline" label="پرسنل" value={teachers} />
@@ -160,7 +160,7 @@ export function Hero({
               <Ionicons name="checkmark-done-circle" size={20} color={theme.primary} />
               <T size={14} weight="800" color={theme.primary}>ثبت حضور امروز</T>
             </Row>
-            <T size={11} weight="700" color={theme.muted}>{toFa(classes)} کلاس</T>
+            <T size={11.5} weight="700" color={theme.muted}>{toFa(classes)} کلاس</T>
           </Row>
         </PressableScale>
       </LinearGradient>

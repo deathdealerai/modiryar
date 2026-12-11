@@ -145,7 +145,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
             <Row gap={6} style={{ flexWrap: 'wrap', marginTop: 10 }}>
               {memberNames.map((n, i) => (
                 <View key={`${n}-${i}`} style={{ backgroundColor: theme.card, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: theme.primary + '33' }}>
-                  <T size={11} weight="600" color={theme.primary}>{n}</T>
+                  <T size={11.5} weight="600" color={theme.primary}>{n}</T>
                 </View>
               ))}
             </Row>
@@ -186,14 +186,14 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
             {s.decisions.length > 0 && <T size={12} weight="700" color={theme.muted} style={{ marginBottom: 6 }}>مصوبات:</T>}
             {s.decisions.map((d, i) => (
               <Row key={d.id} gap={8} style={{ marginBottom: 6, alignItems: 'flex-start' }}>
-                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}><T size={11} weight="700" color={theme.primary}>{toFa(i + 1)}</T></View>
+                <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}><T size={11.5} weight="700" color={theme.primary}>{toFa(i + 1)}</T></View>
                 <T size={14} style={{ flex: 1 }} color={theme.subtext}>{d.text}</T>
               </Row>
             ))}
 
             {shareOpen === s.id && (
               <View style={{ marginTop: 10, backgroundColor: theme.cardAlt, borderRadius: 12, padding: 10 }}>
-                <T size={11} color={theme.muted} style={{ marginBottom: 6 }}>متن آمادهٔ اشتراک‌گذاری (برای کپی انتخاب کنید):</T>
+                <T size={11.5} color={theme.muted} style={{ marginBottom: 6 }}>متن آمادهٔ اشتراک‌گذاری (برای کپی انتخاب کنید):</T>
                 <T size={12} selectable style={{ lineHeight: 22 }}>{sessionText(s)}</T>
               </View>
             )}
@@ -263,7 +263,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={13.5} weight="700">{t.name}</T>
-                        <T size={11} color={theme.muted}>{roleMeta(t.role).label}{t.subject ? ` • ${t.subject}` : ''}</T>
+                        <T size={11.5} color={theme.muted}>{roleMeta(t.role).label}{t.subject ? ` • ${t.subject}` : ''}</T>
                       </View>
                     </Pressable>
                   );
@@ -292,7 +292,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={13.5} weight="700">{s.name}</T>
-                        <T size={11} color={theme.muted}>{s.className} • پایه {s.grade}</T>
+                        <T size={11.5} color={theme.muted}>{s.className} • پایه {s.grade}</T>
                       </View>
                     </Pressable>
                   );

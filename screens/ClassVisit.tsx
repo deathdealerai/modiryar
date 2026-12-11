@@ -154,7 +154,7 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
                   borderWidth: 1, borderColor: active ? sc.color : theme.border,
                 }}
               >
-                <T size={11} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{sc.label}</T>
+                <T size={11.5} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{sc.label}</T>
               </Pressable>
             );
           })}
@@ -215,11 +215,11 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
                 <>
                   <Row gap={6} style={{ flexWrap: 'wrap', marginBottom: 8 }}>
                     <View style={{ backgroundColor: theme.cardAlt, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4 }}>
-                      <T size={10.5} weight="700" color={theme.subtext}>{toFa(rated.length)} از {toFa(items.length)} مورد ارزیابی شد</T>
+                      <T size={11.5} weight="700" color={theme.subtext}>{toFa(rated.length)} از {toFa(items.length)} مورد ارزیابی شد</T>
                     </View>
                     {counts.map((c) => (
                       <View key={c.label} style={{ backgroundColor: c.bg, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 4, borderWidth: 1, borderColor: c.color + '33' }}>
-                        <T size={10.5} weight="700" color={c.color}>{c.label} {toFa(c.n)}</T>
+                        <T size={11.5} weight="700" color={c.color}>{c.label} {toFa(c.n)}</T>
                       </View>
                     ))}
                   </Row>
@@ -230,12 +230,12 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
             {/* فهرست مواردی که «نیازمند تذکر» یا «ضعیف» گرفته‌اند */}
             {visitItemsOf(v).filter((it) => v.ratings[it.id] !== undefined && v.ratings[it.id] >= 3).length > 0 && (
               <View style={{ backgroundColor: theme.cardAlt, borderRadius: 11, padding: 9, marginBottom: 8 }}>
-                <T size={10.5} weight="700" color={theme.muted} style={{ marginBottom: 4 }}>موارد نیازمند پیگیری</T>
+                <T size={11.5} weight="700" color={theme.muted} style={{ marginBottom: 4 }}>موارد نیازمند پیگیری</T>
                 {visitItemsOf(v).filter((it) => v.ratings[it.id] !== undefined && v.ratings[it.id] >= 3).map((it) => (
                   <Row key={it.id} gap={6} style={{ alignItems: 'flex-start', marginTop: 2 }}>
                     <Ionicons name="alert-circle-outline" size={13} color={VISIT_SCALE[v.ratings[it.id]].color} style={{ marginTop: 2 }} />
                     <T size={11.5} color={theme.subtext} style={{ flex: 1 }}>{it.label}</T>
-                    <T size={10.5} weight="700" color={VISIT_SCALE[v.ratings[it.id]].color}>{VISIT_SCALE[v.ratings[it.id]].label}</T>
+                    <T size={11.5} weight="700" color={VISIT_SCALE[v.ratings[it.id]].color}>{VISIT_SCALE[v.ratings[it.id]].label}</T>
                   </Row>
                 ))}
               </View>
@@ -243,13 +243,13 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
 
             {!!v.strengths?.trim() && (
               <View style={{ backgroundColor: '#E7F7EE', borderRadius: 12, padding: 10, marginBottom: 6, borderRightWidth: 3, borderRightColor: '#12874A' }}>
-                <T size={11} weight="800" color="#0B6B3A" style={{ marginBottom: 3 }}>نقاط قوت و کارهای خلاقانه</T>
+                <T size={11.5} weight="800" color="#0B6B3A" style={{ marginBottom: 3 }}>نقاط قوت و کارهای خلاقانه</T>
                 <T size={12.5} color="#154D34" style={{ lineHeight: 21 }}>{v.strengths}</T>
               </View>
             )}
             {!!v.improvements?.trim() && (
               <View style={{ backgroundColor: '#FDECEC', borderRadius: 12, padding: 10, borderRightWidth: 3, borderRightColor: '#C22B31' }}>
-                <T size={11} weight="800" color="#B42318" style={{ marginBottom: 3 }}>این موارد اصلاح شود</T>
+                <T size={11.5} weight="800" color="#B42318" style={{ marginBottom: 3 }}>این موارد اصلاح شود</T>
                 <T size={12.5} color="#7A1D22" style={{ lineHeight: 21 }}>{v.improvements}</T>
               </View>
             )}

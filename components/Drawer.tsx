@@ -145,7 +145,7 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
                 <Pressable onPress={() => setOrderOpen(true)} hitSlop={8} accessibilityLabel="چینش سایر امکانات">
                   <Row gap={4} style={{ alignItems: 'center' }}>
                     <Ionicons name="swap-vertical-outline" size={13} color={theme.primary} />
-                    <T size={10.5} weight="700" color={theme.primary}>چینش</T>
+                    <T size={11.5} weight="700" color={theme.primary}>چینش</T>
                   </Row>
                 </Pressable>
               </Row>
@@ -158,14 +158,14 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
                 onLongPressEdit={() => setOrderOpen(true)}
                 renderRow={renderRow}
               />
-              <T size={10.5} color={theme.muted} style={{ paddingHorizontal: 6, marginTop: 4, lineHeight: 18 }}>
+              <T size={11.5} color={theme.muted} style={{ paddingHorizontal: 6, marginTop: 4, lineHeight: 18 }}>
                 برای چینش، یک مورد را نگه دارید و بکشید.
               </T>
             </View>
 
             <View style={{ alignItems: 'center', marginTop: 10, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.border }}>
-              <T size={11} color={theme.muted}>سازنده: مهدی همتی علمدارلو</T>
-              <T size={10.5} color={theme.muted} style={{ marginTop: 3 }}>تمامی حقوق محفوظ است ©</T>
+              <T size={11.5} color={theme.muted}>سازنده: مهدی همتی علمدارلو</T>
+              <T size={11.5} color={theme.muted} style={{ marginTop: 3 }}>تمامی حقوق محفوظ است ©</T>
             </View>
           </ScrollView>
         </Animated.View>

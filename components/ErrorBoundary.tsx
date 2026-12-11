@@ -57,11 +57,11 @@ export class ErrorBoundary extends React.Component<Props, State> {
               اطلاعات ذخیره‌شدهٔ شما پاک نشده است. با «تلاش دوباره» برنامه ادامه می‌دهد؛ اگر تکرار شد، از تنظیمات
               یک نسخهٔ پشتیبان بگیرید و برنامه را دوباره باز کنید.
             </T>
-            <T size={11} color="#9CA3AF" style={{ marginTop: 10, textAlign: 'center' }}>
+            <T size={11.5} color="#9CA3AF" style={{ marginTop: 10, textAlign: 'center' }}>
               {String(error.message || error).slice(0, 160)}
             </T>
             {this.state.saved && (
-              <T size={11} color="#0E9F6E" style={{ marginTop: 8 }}>گزارش خطا برای پیگیری ذخیره شد.</T>
+              <T size={11.5} color="#0E9F6E" style={{ marginTop: 8 }}>گزارش خطا برای پیگیری ذخیره شد.</T>
             )}
             <Button label="تلاش دوباره" icon="refresh" style={{ marginTop: 16, alignSelf: 'stretch' }} onPress={this.retry} />
             <Pressable onPress={this.retry} accessibilityRole="button" accessibilityLabel="تلاش دوباره" style={{ marginTop: 10 }}>

@@ -120,7 +120,7 @@ export function Documents({ onBack }: { onBack: () => void }) {
               </Row>
               {query && hits.length > 0 ? (
                 <View style={{ marginTop: 10, backgroundColor: theme.cardAlt, borderRadius: 10, padding: 10 }}>
-                  <T size={11} weight="700" color={theme.primary} style={{ marginBottom: 3 }}>{hits[0].sectionTitle}</T>
+                  <T size={11.5} weight="700" color={theme.primary} style={{ marginBottom: 3 }}>{hits[0].sectionTitle}</T>
                   <Highlighted text={hits[0].snippet} term={norm(query).toLowerCase()} theme={theme} />
                 </View>
               ) : (

@@ -65,7 +65,7 @@ export function DatePickerJalali({ visible, value, onClose, onPick, title = 'Ø§Ù
           <View style={{ flexDirection: 'row-reverse', paddingHorizontal: 10 }}>
             {jWeekShort.map((d, i) => (
               <View key={i} style={{ width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 6 }}>
-                <T size={11} weight="700" color={theme.muted}>{d}</T>
+                <T size={11.5} weight="700" color={theme.muted}>{d}</T>
               </View>
             ))}
           </View>
