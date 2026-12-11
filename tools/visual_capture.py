@@ -24,6 +24,10 @@ TAB_Y = 870
 
 
 def shot(pg, name):
+    """دو عکس پشت‌سرهم؛ دومی پس از تثبیت انیمیشن‌ها ذخیره می‌شود."""
+    pg.wait_for_timeout(500)
+    pg.screenshot(path=os.path.join(OUT, f'{name}.png'))
+    pg.wait_for_timeout(700)
     pg.screenshot(path=os.path.join(OUT, f'{name}.png'))
 
 
