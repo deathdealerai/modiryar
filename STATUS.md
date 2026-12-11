@@ -14,6 +14,20 @@
 
 
 
+## بازنویسی کد (Refactor) — ۲۰ آذر ۱۴۰۵ · بدون تغییر نسخه و بدون تغییر رفتار
+
+هدف: خوانایی، نگهداری‌پذیری، توسعه‌پذیری، عملکرد و امنیت — با قانون «هیچ تغییر ظاهری/عملکردی».
+مستند کامل: `REFACTOR-1.0.10.md`.
+
+- **ساختار داده:** `lib/store.tsx` (۷۲۱ خط) → `lib/model/{types,seed,migrate,ids}` + `lib/store/{provider,persistence}` و `lib/store.tsx` فقط Barrel (۳۰ خط).
+- **کتابخانهٔ UI:** `components/ui.tsx` (۴۵۱ خط) → `components/kit/{hooks,typography,layout,controls,overlays}` و `components/ui.tsx` فقط Barrel (۲۲ خط). هیچ importی در صفحه‌ها تغییر نکرد.
+- **منطق تجاری از UI جدا شد:** `lib/domain/{finance,attendance,planner,exams,dateKey}` — توابع خالص، تغییرناپذیر و تست‌شده.
+- **امنیت:** `lib/security/urlPolicy.ts` (مسدودسازی `javascript:`/`data:`/`file:` در پنج نقطهٔ بازکردن پیوند) و `lib/security/backup.ts` (سقف ۶MB، اعتبارسنجی ساختار، حذف `__proto__`/`constructor`/`prototype`).
+- **کارایی:** جمع دسته‌بندی مالی از O(دسته×سند) به O(سند)؛ جداسازی کانال «تم» از «داده» تا تغییر داده باعث رندر مجدد اجزای ظاهری نشود؛ `useMemo` برای مقدار Context و تم.
+- **کد مرده:** حذف `ui.tsx` ریشه، ۱۷ اسکریپت یک‌بارمصرف `test/`، `components/BirthdayModal.tsx` و یک `export` خالی.
+- **تست:** `npm test` از ۹/۹ به **۳۲/۳۲** · `tsc` پاک · `test_1010.py` **۱۸/۱۸** · `test_109.py` **۲۳/۲۳**.
+- **اثبات عدم تغییر ظاهر:** مقایسهٔ پیکسلی ۱۳ صفحه با نسخهٔ پیش از بازنویسی → **۱۳/۱۳ یکسان** (ابزار: `tools/visual_capture.py`, `tools/visual_diff.py`).
+
 ## ۱٫۰٫۱۰ — رفع باگ‌های جزئی (نسخهٔ ۳۳)
 
 - **آلارم واقعی سیستمی:** `lib/alarms.ts` + `expo-notifications`؛ زنگ آلارم سفارشی (`assets/sounds/alarm.wav`)، ویبره، اعلان متنی و کانال `ALARM` با `bypassDnd` — حتی با بسته بودن برنامه. سه ابزار در تنظیمات: وضعیت مجوز، همگام‌سازی، آلارم آزمایشی.
