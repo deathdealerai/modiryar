@@ -1,0 +1,108 @@
+/**
+ * مدیریار — دستیار مدیریت مدرسه
+ * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
+ * © ۱۴۰۵ — کلیه حقوق محفوظ است.
+ */
+/* ------------------------------------------------------------------ *
+ * ارتقای دادهٔ ذخیره‌شده به ساختار نسخهٔ جاری — بدون از دست رفتن اطلاعات
+ * ------------------------------------------------------------------ */
+import { uid } from './ids';
+import { seed } from './seed';
+import type { DataShape } from './types';
+
+// ---------- Migration ----------
+/**
+ * موارد الزامی چک‌لیست‌ها که در نسخه‌های قبلی نبوده‌اند.
+ * هنگام بارگذاری داده‌های قبلی، این موارد فقط «افزوده» می‌شوند؛
+ * وضعیت آیتم‌های موجود کاربر دست‌نخورده می‌ماند.
+ */
+const REQUIRED_CHECKLIST_ITEMS: Record<string, string[]> = {
+  cl1: [
+    'کپسول آتش‌نشانی تاریخ دارد (شارژ و اعتبار)',
+    'فضاهای پرخطر ایمن‌سازی شده‌اند',
+    'جعبهٔ کمک‌های اولیه کامل است',
+  ],
+  cl2: [
+    'ثبت غیبت‌ها',
+    'اطلاع‌رسانی غیبت‌ها به اولیا',
+  ],
+};
+
+const AVATAR_ID_SET = ['male-serious', 'male-thoughtful', 'male-happy', 'female-serious', 'female-thoughtful', 'female-happy'];
+
+/** بخش‌هایی که «پیکربندی»اند و اگر نبودند، مقدار پیش‌فرض می‌گیرند */
+const CONFIG_KEYS = ['calendarSettings', 'incomeCategories', 'expenseCategories', 'academicYears', 'profile'] as const;
+/** بخش‌هایی که «رکورد کاربر»اند؛ برای کاربر قدیمی هرگز با داده‌ی نمونه پر نمی‌شوند */
+const RECORD_KEYS = [
+  'classes', 'teachers', 'attendance', 'schedule', 'exams', 'meetings', 'visits', 'councils',
+  'events', 'links', 'sms', 'documents', 'checklists', 'contributions', 'finance', 'receipts',
+  'payments', 'classVisits', 'plans', 'moduleOrder',
+] as const;
+
+/**
+ * ارتقای داده‌های ذخیره‌شدهٔ کاربر به ساختار نسخهٔ جاری (بدون از دست رفتن اطلاعات)
+ *
+ * نکتهٔ مهم (رفع باگ): پایهٔ مهاجرت دیگر «داده‌های نمونه» نیست؛
+ * اگر بخشی از داده نزد کاربر نبود، خالی می‌ماند تا داده‌ی نمونه با
+ * اطلاعات واقعی مدرسه قاطی نشود. داده‌های نمونه فقط در نصب تازه می‌آید.
+ */
+export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataShape {
+  const defaults = seed();
+  const base = { ...defaults } as DataShape & Record<string, any>;
+
+  // رکوردهای کاربر: فقط همان چیزی که داشت، وگرنه خالی
+  RECORD_KEYS.forEach((k) => {
+    const v = (loaded as any)[k];
+    (base as any)[k] = Array.isArray(v) ? v : [];
+  });
+  // پیکربندی‌ها: اگر نبود، پیش‌فرض
+  CONFIG_KEYS.forEach((k) => {
+    const v = (loaded as any)[k];
+    (base as any)[k] = v != null ? v : (defaults as any)[k];
+  });
+  // سایر کلیدهای ناشناخته (سازگاری به‌جلو)
+  Object.keys(loaded || {}).forEach((k) => {
+    if (!(k in (base as any))) (base as any)[k] = (loaded as any)[k];
+  });
+
+  base.academicYear = typeof loaded.academicYear === 'string' && loaded.academicYear
+    ? loaded.academicYear
+    : defaults.academicYear;
+
+  // ۱) آیتم‌های تازهٔ چک‌لیست‌ها (فقط افزودن، بدون تغییر وضعیت موجود)
+  if (Array.isArray(base.checklists)) {
+    base.checklists = base.checklists.map((c) => {
+      const required = REQUIRED_CHECKLIST_ITEMS[c.id];
+      if (!required || !Array.isArray(c.items)) return c;
+      const have = new Set(c.items.map((i) => (i.text || '').trim()));
+      const missing = required.filter((t) => !have.has(t));
+      if (!missing.length) return c;
+      return { ...c, items: [...c.items, ...missing.map((t) => ({ id: uid(), text: t, status: 'none' as const }))] };
+    });
+  }
+
+  // ۲) پلنر: کاربر قدیمی با پلنر خالی شروع می‌کند
+  if (!Array.isArray((loaded as any).plans)) base.plans = [];
+
+  // ۳) سال تحصیلی روی رکوردهای تاریخ‌دار (امتحان، جلسه، بازدید، مالی، بازدید کلاس)
+  const Y = base.academicYear;
+  const stamp = <T extends { year?: string }>(list: T[] | undefined): T[] =>
+    (list || []).map((r) => (r && !r.year ? { ...r, year: Y } : r));
+  base.exams = stamp(base.exams);
+  base.meetings = stamp(base.meetings);
+  base.visits = stamp(base.visits);
+  base.receipts = stamp(base.receipts);
+  base.payments = stamp(base.payments);
+  base.contributions = stamp(base.contributions);
+  base.finance = stamp(base.finance);
+  base.classVisits = stamp(base.classVisits);
+
+  // ۴) آواتار معتبر
+  const gender: 'male' | 'female' = base.profile?.gender === 'female' ? 'female' : 'male';
+  const avatar = base.profile?.avatarId;
+  if (!avatar || !AVATAR_ID_SET.includes(avatar)) {
+    base.profile = { ...(base.profile as any), gender, avatarId: gender === 'female' ? 'female-happy' : 'male-happy' };
+  }
+
+  return base as DataShape;
+}

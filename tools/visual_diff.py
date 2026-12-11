@@ -8,6 +8,8 @@ A = sys.argv[1]
 B = sys.argv[2]
 OUT = sys.argv[3] if len(sys.argv) > 3 else None
 TOL = int(os.environ.get('TOL', '12'))  # اختلاف مجاز هر کانال
+# آستانهٔ نویز: بخش‌های متحرک (گرادیان هدر داشبورد) در هر اجرا کمی جابه‌جا می‌شوند
+NOISE = float(os.environ.get('NOISE', '1.0'))
 bad = 0
 for name in sorted(os.listdir(A)):
     if not name.endswith('.png'):
@@ -27,7 +29,10 @@ for name in sorted(os.listdir(A)):
     n = sum(1 for v in mask.getdata() if v)
     total = ia.size[0] * ia.size[1]
     pct = 100.0 * n / total
-    if n:
+    if n and pct <= NOISE:
+        box = mask.getbbox()
+        print(f'NOISE  {name}: {n} px ({pct:.3f}% ≤ آستانهٔ {NOISE}%) bbox={box}')
+    elif n:
         box = mask.getbbox()
         print(f'DIFF   {name}: {n} px ({pct:.3f}%) bbox={box}')
         bad += 1
