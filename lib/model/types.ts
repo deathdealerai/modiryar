@@ -87,7 +87,18 @@ export const roleMeta = (r?: PersonnelRole) =>
 export type AttendStatus = 'present' | 'absent' | 'late' | 'excused';
 export type AttendanceDay = Record<string, Record<string, AttendStatus>>; // classId -> studentId -> status, per dateKey
 
-export type ScheduleItem = { id: string; day: number; period: number; subject: string; className: string; room: string; teacher?: string; year: string };
+export type ScheduleItem = {
+  id: string;
+  day: number;        // ۰ = شنبه … ۵ = پنجشنبه
+  period: number;     // ۱ = زنگ اول …
+  subject: string;    // نام درس
+  className: string;  // نام کلاس (برای سازگاری با دادهٔ قدیمی)
+  classId?: string;   // شناسهٔ کلاس (نسخهٔ ۱٫۰٫۱۳)
+  room: string;
+  teacher?: string;   // نام دبیر
+  teacherId?: string; // شناسهٔ دبیر از فهرست پرسنل
+  year: string;
+};
 export type Exam = {
   id: string; subject: string; className: string; date: string; time: string; type: string; done: boolean;
   /** سال تحصیلی (برای جداکردن امتحان‌های سال‌های گذشته) */
@@ -222,6 +233,8 @@ export type DataShape = {
   teachers: Teacher[];
   attendance: Record<string, AttendanceDay>; // dateKey -> {classId -> {studentId -> status}}
   schedule: ScheduleItem[];
+  /** تعداد زنگ‌های روز برای هر کلاس (شناسهٔ کلاس → تعداد)؛ پیش‌فرض ۵ */
+  schedulePeriods?: Record<string, number>;
   academicYears: string[];
   academicYear: string;
   exams: Exam[];

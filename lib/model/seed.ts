@@ -35,6 +35,7 @@ export function seed(): DataShape {
     attendance: {},
     academicYears: ['1403-1404', '1404-1405', '1405-1406', '1406-1407'],
     academicYear: YEAR,
+    schedulePeriods: {},
     schedule: [
       { id: uid(), day: 0, period: 1, subject: 'ریاضی', className: '۷ٰ١ الف', room: '۱۰۲', teacher: 'آقای رحیمی', year: YEAR },
       { id: uid(), day: 0, period: 2, subject: 'علوم', className: '۷ٰ٢ ب', room: '۱۰۳', teacher: 'خانم کاظمی', year: YEAR },

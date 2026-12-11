@@ -15,7 +15,7 @@ const LEGACY_KEY = 'modiryar.data.v2';
 const THEME_KEY = 'modiryar.theme.v1';
 /** کلیدهایی که جدا ذخیره می‌شوند (بقیهٔ کلیدهای DataShape خودکار پوشش داده می‌شوند) */
 const SECTION_KEYS = [
-  'classes', 'teachers', 'attendance', 'schedule', 'academicYears', 'academicYear',
+  'classes', 'teachers', 'attendance', 'schedule', 'schedulePeriods', 'academicYears', 'academicYear',
   'exams', 'meetings', 'visits', 'councils', 'events', 'links', 'sms', 'documents',
   'checklists', 'contributions', 'finance', 'incomeCategories', 'expenseCategories',
   'receipts', 'payments', 'calendarSettings', 'classVisits', 'plans', 'moduleOrder', 'profile',

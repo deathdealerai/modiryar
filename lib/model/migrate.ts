@@ -31,7 +31,7 @@ const REQUIRED_CHECKLIST_ITEMS: Record<string, string[]> = {
 const AVATAR_ID_SET = ['male-serious', 'male-thoughtful', 'male-happy', 'female-serious', 'female-thoughtful', 'female-happy'];
 
 /** بخش‌هایی که «پیکربندی»اند و اگر نبودند، مقدار پیش‌فرض می‌گیرند */
-const CONFIG_KEYS = ['calendarSettings', 'incomeCategories', 'expenseCategories', 'academicYears', 'profile'] as const;
+const CONFIG_KEYS = ['calendarSettings', 'incomeCategories', 'expenseCategories', 'academicYears', 'profile', 'schedulePeriods'] as const;
 /** بخش‌هایی که «رکورد کاربر»اند؛ برای کاربر قدیمی هرگز با داده‌ی نمونه پر نمی‌شوند */
 const RECORD_KEYS = [
   'classes', 'teachers', 'attendance', 'schedule', 'exams', 'meetings', 'visits', 'councils',
