@@ -22,7 +22,8 @@ import {
   teacherChoices,
 } from '../lib/domain/schedule';
 
-const DAYS = WEEK_DAYS;
+/** روزهای برنامهٔ کلاسی: شنبه تا چهارشنبه (پنجشنبه در جدول نمایش داده نمی‌شود) */
+const DAYS = WEEK_DAYS.slice(0, 5);
 /** اندازه‌های جدول هفتگی — عرض ستون‌ها بر اساس فضای موجود محاسبه می‌شود */
 const ROW_H = 54;
 const HEAD_H = 38;
@@ -65,7 +66,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
 
   /** شیت تعداد زنگ‌ها */
   const [periodsOpen, setPeriodsOpen] = useState(false);
-  const [periodsDraft, setPeriodsDraft] = useState(5);
+  const [periodsDraft, setPeriodsDraft] = useState(4);
 
   /** خروجی و اشتراک‌گذاری */
   const [exportOpen, setExportOpen] = useState(false);
@@ -233,14 +234,14 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
               accessibilityLabel="تنظیم تعداد زنگ‌های روز"
               style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 40 }}
             >
-              <Ionicons name="add-circle-outline" size={16} color={theme.primary} />
-              <T size={12.5} weight="600" color={theme.subtext}>{toFa(periods)} زنگ</T>
+              <Ionicons name="options-outline" size={16} color={theme.primary} />
+              <T size={12.5} weight="600" color={theme.subtext}>تعداد زنگ‌ها: {toFa(periods)}</T>
             </Pressable>
           </Row>
         </Row>
         <Row style={{ alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
           <T size={17} weight="800" face="body" numberOfLines={1}>{cls.name}</T>
-          <T size={11.5} color={theme.muted}>شنبه تا پنجشنبه</T>
+          <T size={11.5} color={theme.muted}>شنبه تا چهارشنبه</T>
         </Row>
       </View>
 
@@ -318,27 +319,8 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
             </View>
           </View>
         </Card>
-        <Row gap={8} style={{ marginTop: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Button
-              label={periods < MAX_PERIOD_COUNT ? `افزودن ${periodLabel(periods + 1)}` : 'حداکثر زنگ‌ها ثبت شده'}
-              icon="add-circle-outline"
-              variant="soft"
-              disabled={periods >= MAX_PERIOD_COUNT}
-              onPress={() => {
-                const n = Math.min(MAX_PERIOD_COUNT, periods + 1);
-                setPeriodsDraft(n);
-                applyPeriods(n);
-                flash(`${periodLabel(n)} اضافه شد`);
-              }}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label="تعداد زنگ‌ها" icon="options-outline" variant="ghost" onPress={() => { setPeriodsDraft(periods); setPeriodsOpen(true); }} />
-          </View>
-        </Row>
         <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
-          هر خانه را لمس کنید تا نام درس را بنویسید و دبیر را از فهرست پرسنل مدرسه انتخاب کنید. ستون‌های زنگ را می‌توانید با «افزودن زنگ» بیشتر کنید (مثلاً ابتدایی: پنج زنگ).
+          هر خانه را لمس کنید تا نام درس را بنویسید و دبیر را از فهرست پرسنل مدرسه انتخاب کنید. تعداد زنگ‌های روز را از دکمهٔ بالای جدول («۴ زنگ») تغییر دهید.
         </T>
       </ScrollView>
     </>
@@ -441,7 +423,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
       {/* شیت تعداد زنگ‌های روز */}
       <Sheet visible={periodsOpen} onClose={() => setPeriodsOpen(false)} title="تعداد زنگ‌های روز">
         <T size={12.5} color={theme.subtext} style={{ marginBottom: 12, lineHeight: 20 }}>
-          برای کلاس {cls?.name}؛ ابتدایی معمولاً ۵ زنگ و متوسطه ۶ تا ۷ زنگ دارد. حداکثر {toFa(MAX_PERIOD_COUNT)} زنگ.
+          برای کلاس {cls?.name}؛ پیش‌فرض ۴ زنگ است و می‌توانید تا {toFa(MAX_PERIOD_COUNT)} زنگ اضافه کنید.
         </T>
         <Row style={{ alignItems: 'center', justifyContent: 'center', gap: 16, marginVertical: 6 }}>
           <Pressable
@@ -483,7 +465,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         {cls ? <T size={12} color={theme.muted} style={{ marginBottom: 8 }}>برنامهٔ کلاس {cls.name}</T> : null}
         <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>کدام بازه؟</T>
         <Row style={{ marginBottom: 10 }}>
-          {[{ k: 'week', l: 'کل هفته (شنبه تا پنجشنبه)' }, { k: 'day', l: 'یک روز' }].map((o) => (
+          {[{ k: 'week', l: 'کل هفته (شنبه تا چهارشنبه)' }, { k: 'day', l: 'یک روز' }].map((o) => (
             <Pressable
               key={o.k}
               onPress={() => setRange(o.k as 'week' | 'day')}

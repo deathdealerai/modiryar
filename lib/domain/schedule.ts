@@ -19,8 +19,8 @@
 import type { ScheduleItem, Teacher } from '../model/types';
 import { toFa } from '../persian';
 
-/** تعداد زنگ پیش‌فرض روز (ابتدایی معمولاً پنج زنگ) */
-export const DEFAULT_PERIOD_COUNT = 5;
+/** تعداد زنگ پیش‌فرض روز */
+export const DEFAULT_PERIOD_COUNT = 4;
 export const MIN_PERIOD_COUNT = 1;
 export const MAX_PERIOD_COUNT = 8;
 
@@ -91,7 +91,7 @@ export function classScheduleStats(
   ref: ClassRef,
   year: string,
   periodCount: number,
-  dayCount = 6,
+  dayCount = 5,
 ): { filled: number; total: number; percent: number } {
   const filled = classFilledCount(schedule, ref, year);
   const total = dayCount * clampPeriodCount(periodCount);

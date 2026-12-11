@@ -486,9 +486,9 @@ test('برچسب و تعداد زنگ‌ها درست محاسبه می‌شود
   assert.equal(periodLabel(1), 'زنگ اول');
   assert.equal(periodLabel(5), 'زنگ پنجم');
   assert.equal(periodLabel(9), 'زنگ ۹');
-  // پیش‌فرض پنج زنگ است و مقدار خراب/بیرون از بازه اصلاح می‌شود
-  assert.equal(DEFAULT_PERIOD_COUNT, 5);
-  assert.equal(periodCountFor({}, 'c1'), 5);
+  // پیش‌فرض چهار زنگ است و مقدار خراب/بیرون از بازه اصلاح می‌شود
+  assert.equal(DEFAULT_PERIOD_COUNT, 4);
+  assert.equal(periodCountFor({}, 'c1'), 4);
   assert.equal(periodCountFor({ c1: 6 }, 'c1'), 6);
   assert.equal(clampPeriodCount(0), 1);
   assert.equal(clampPeriodCount(99), MAX_PERIOD_COUNT);
@@ -522,8 +522,8 @@ test('دادهٔ قدیمی برنامه (فقط نام کلاس) و درصد پ
   assert.equal(scheduleCell(legacy, { className: '۷ الف', day: 0, period: 1, year: '1405-1406' })?.subject, 'ریاضی');
   const st = classScheduleStats(legacy, { className: '۷ الف' }, '1405-1406', 5);
   assert.equal(st.filled, 1);
-  assert.equal(st.total, 30); // ۶ روز × ۵ زنگ
-  assert.equal(st.percent, 3);
+  assert.equal(st.total, 25); // ۵ روز (شنبه تا چهارشنبه) × ۵ زنگ
+  assert.equal(st.percent, 4);
   // کپی یک روز به روز دیگر
   const copied = copyDaySchedule(legacy, { className: '۷ الف', from: 0, to: 5, year: '1405-1406' }, (() => { let n = 0; return () => `cp${++n}`; })());
   assert.equal(scheduleCell(copied, { className: '۷ الف', day: 5, period: 1, year: '1405-1406' })?.subject, 'ریاضی');
