@@ -3,7 +3,7 @@
     "name": "مدیریار",
     "slug": "modiryar",
     "scheme": "modiryar",
-    "version": "1.0.3",
+    "version": "1.0.9",
     "description": "مدیریار — دستیار مدیریت مدرسه؛ حضور و غیاب، برنامه کلاسی، تقویم رسمی، شوراها، جلسات اولیا و ارتباط با اولیا. طراحی و توسعه: مهدی همتی علمدارلو",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,22 +12,34 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ir.moallemaneha.modiryar",
-      "buildNumber": "1",
+      "buildNumber": "3",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "NSSpeechRecognitionUsageDescription": "مدیریار گفتار شما را فقط برای تشخیص نام دانش‌آموز پردازش می‌کند.",
+        "NSMicrophoneUsageDescription": "مدیریار برای ثبت غیبت و حضور با صدا به میکروفن نیاز دارد."
       }
     },
     "android": {
       "package": "ir.moallemaneha.modiryar",
-      "versionCode": 1,
+      "versionCode": 9,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B2559",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "bundler": "metro",
@@ -44,7 +56,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 460,
+          "imageWidth": 320,
           "resizeMode": "contain",
           "backgroundColor": "#162A62"
         }
@@ -68,7 +80,13 @@
           ]
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "مدیریار برای ضبط یادداشت صوتی جلسات با اولیا به میکروفن نیاز دارد."
+        }
+      ]
     ],
     "platforms": [
       "ios",
@@ -77,7 +95,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "552f0665-e30d-4f11-9ea9-97bc22a22809"
+        "projectId": "92341bf3-6d9d-4171-bbbb-0c6898561413"
       }
     },
     "updates": {
@@ -86,6 +104,6 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "owner": "arcadalabs"
+    "owner": "mahdihematis-team"
   }
 }

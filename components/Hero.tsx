@@ -90,7 +90,7 @@ export function Hero({
           <View style={{ flex: 1 }}>
             <Row gap={6} style={{ alignItems: 'center', alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 30, paddingHorizontal: 10, paddingVertical: 5 }}>
               <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#B9F6CA' }} />
-              <T size={10} weight="700" color="#fff">مدیریار، دستیار هوشمند مدیر</T>
+              <T size={10} weight="700" color="#fff">مدیریار؛ دستیار هوشمند مدیریت مدرسه</T>
             </Row>
 
             <T size={15} weight="700" color="rgba(255,255,255,0.9)" style={{ marginTop: 12 }}>

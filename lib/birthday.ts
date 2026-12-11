@@ -40,8 +40,11 @@ const sameMonthDay = (birthDate: string | undefined, dateKey: string) => {
   return md.m === m && md.d === d;
 };
 
-/** فهرست تولدهای یک روز مشخص (کلید شمسی) */
-export function birthdaysOn(data: DataShape, dateKey: string): BirthdayPerson[] {
+/**
+ * فهرست تولدهای یک روز مشخص (کلید شمسی)
+ * — به‌طور پیش‌فرض فقط پرسنل؛ تولد دانش‌آموزان یادآوری/نمایش داده نمی‌شود.
+ */
+export function birthdaysOn(data: DataShape, dateKey: string, opts: { includeStudents?: boolean } = {}): BirthdayPerson[] {
   const out: BirthdayPerson[] = [];
   const [, y] = parseKey(dateKey);
 
@@ -57,6 +60,8 @@ export function birthdaysOn(data: DataShape, dateKey: string): BirthdayPerson[] 
       age: by && y ? y - by : undefined,
     });
   });
+
+  if (!opts.includeStudents) return out;
 
   data.classes.forEach((c) => {
     c.students.forEach((s) => {
@@ -77,11 +82,11 @@ export function birthdaysOn(data: DataShape, dateKey: string): BirthdayPerson[] 
 }
 
 /** تولدهای n روز آینده (برای بخش «تولدهای پیشِ رو») */
-export function upcomingBirthdays(data: DataShape, fromKey: string, days = 30): { dateKey: string; people: BirthdayPerson[] }[] {
+export function upcomingBirthdays(data: DataShape, fromKey: string, days = 30, opts: { includeStudents?: boolean } = {}): { dateKey: string; people: BirthdayPerson[] }[] {
   const list: { dateKey: string; people: BirthdayPerson[] }[] = [];
   for (let i = 1; i <= days; i++) {
     const key = shiftKey(fromKey, i);
-    const people = birthdaysOn(data, key);
+    const people = birthdaysOn(data, key, opts);
     if (people.length) list.push({ dateKey: key, people });
   }
   return list;

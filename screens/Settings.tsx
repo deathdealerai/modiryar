@@ -6,6 +6,7 @@ import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
 import { useStore, academicYearOptions } from '../lib/store';
 import { AVATARS } from '../lib/avatars';
+import { THEME_BY_AVATAR } from '../lib/theme';
 import { downloadBackup, pickBackupFile, shareApp, shareBackup, permissionsReport, platformLabel } from '../lib/backup';
 import { toFa, todayJalali } from '../lib/persian';
 
@@ -13,7 +14,7 @@ const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg=='
 const TELE = 'http://T.me/moallemaneha_edu';
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
-const APP_VERSION = '1.0.3';
+const APP_VERSION = '1.0.7';
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
@@ -93,7 +94,6 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const saveManager = () => { update((d) => ({ ...d, profile: { ...d.profile, manager, personnelCode, degreeLevel, degreeField, degreeOrientation, officialYears, managementYears, phone } })); setEditManager(false); };
   const saveSchool = () => { update((d) => ({ ...d, profile: { ...d.profile, school, level, dorah, schoolCode, schoolPhone, spaceCode, nationalId, bankAccount, address, postalCode, electricBill, waterBill, gasBill, phoneBill } })); setEditSchool(false); };
   const setYear = (y: string) => update((d) => ({ ...d, academicYear: y }));
-  const setGender = (g: 'male' | 'female') => update((d) => ({ ...d, profile: { ...d.profile, gender: g, avatarId: d.profile.avatarId && d.profile.avatarId.startsWith(g) ? d.profile.avatarId : `${g}-happy` } }));
   const setAvatar = (id: string, g: 'male' | 'female') => update((d) => ({ ...d, profile: { ...d.profile, avatarId: id, gender: g } }));
   const yearOptions = useMemo(() => {
     const [jy] = todayJalali();
@@ -195,28 +195,35 @@ export function Settings({ onBack }: { onBack: () => void }) {
             })}
           </Row>
         </Card>
-        <Card style={{ padding: 6 }}>
-          <Row gap={6}>
-            {([['male', 'آقا', 'man-outline'], ['female', 'بانو', 'woman-outline']] as const).map(([g, lbl, ic]) => {
-              const active = (data.profile.gender || 'male') === g;
-              return (
-                <Pressable key={g} onPress={() => setGender(g)} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: active ? theme.primary : 'transparent', alignItems: 'center', gap: 4 }}>
-                  <Ionicons name={ic as any} size={20} color={active ? '#fff' : theme.muted} />
-                  <T size={12} weight="700" color={active ? '#fff' : theme.subtext}>{lbl}</T>
-                </Pressable>
-              );
-            })}
+        <Card style={{ backgroundColor: theme.primarySoft }}>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <Ionicons name="color-palette-outline" size={18} color={theme.primary} />
+            <T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>
+              روی هر آواتار بزنید؛ ظاهر برنامه (رنگ‌ها و آیکون‌ها) بی‌درنگ با همان آواتار هم‌آهنگ می‌شود.
+            </T>
           </Row>
         </Card>
 
-        <T size={13} weight="700" color={theme.subtext} style={{ marginTop: 12, marginBottom: 8 }}>انتخاب آواتار</T>
-        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', rowGap: 14, justifyContent: 'space-between' }}>
+        <View style={{ marginTop: 10, flexDirection: 'row-reverse', flexWrap: 'wrap', rowGap: 14, justifyContent: 'space-between' }}>
           {AVATARS.map((a) => {
-            const active = (data.profile.avatarId || 'male-happy') === a.id;
+            const active = (data.profile.avatarId || (data.profile.gender === 'female' ? 'female-happy' : 'male-happy')) === a.id;
+            const pair = THEME_BY_AVATAR[a.id];
+            const ringColor = active ? theme.primary : theme.border;
             return (
-              <Pressable key={a.id} onPress={() => setAvatar(a.id, a.gender)} style={{ width: '31%', alignItems: 'center' }}>
-                <View style={{ width: '100%', aspectRatio: 1, borderRadius: 999, borderWidth: active ? 3 : 2, borderColor: active ? theme.primary : theme.border, padding: 3, backgroundColor: theme.card }}>
+              <Pressable
+                key={a.id}
+                onPress={() => setAvatar(a.id, a.gender)}
+                accessibilityLabel={`انتخاب آواتار ${a.id}`}
+                style={{ width: '31%', alignItems: 'center' }}
+              >
+                <View style={{ width: '100%', aspectRatio: 1, borderRadius: 999, borderWidth: active ? 3.5 : 2, borderColor: ringColor, padding: 3, backgroundColor: theme.card }}>
                   <Image source={a.source} style={{ width: '100%', height: '100%', borderRadius: 999 }} />
+                </View>
+                {/* نشانهٔ کوچک رنگ تمِ همان آواتار */}
+                <View style={{ flexDirection: 'row-reverse', gap: 4, marginTop: 6 }}>
+                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.light.primary, borderWidth: active ? 2 : 0, borderColor: theme.text }} />
+                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.light.accent }} />
+                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.dark.primary }} />
                 </View>
               </Pressable>
             );
@@ -345,7 +352,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
 
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <T size={13} weight="700" color={theme.muted}>مدیریار</T>
-          <T size={12} color={theme.muted}>نسخه ۱٫۰٫۳ • دستیار هوشمند مدیر</T>
+          <T size={12} color={theme.muted}>نسخه ۱٫۰٫۹ • دستیار هوشمند مدیریت مدرسه</T>
           <T size={12} weight="700" color={theme.subtext} style={{ marginTop: 6 }}>سازنده: مهدی همتی علمدارلو</T>
         </View>
       </ScrollView>

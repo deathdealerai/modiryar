@@ -7,10 +7,12 @@ import { Segmented } from '../components/Segmented';
 import { FadeSlide } from '../components/motion';
 import { Attendance } from './Attendance';
 import { People } from './People';
+import { Exams } from './Exams';
+import { Schedule } from './Schedule';
 
-type Seg = 'attendance' | 'students' | 'teachers';
+type Seg = 'attendance' | 'students' | 'teachers' | 'schedule' | 'exams';
 
-/** «آموزش» — سه صفحهٔ حضور و غیاب، دانش‌آموزان و پرسنل در یک جا */
+/** «امور آموزشی» — حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی در یک جا */
 export function Education({ navigate }: { navigate: (s: string, p?: any) => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -19,15 +21,17 @@ export function Education({ navigate }: { navigate: (s: string, p?: any) => void
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="آموزش" subtitle="حضور و غیاب، دانش‌آموزان و پرسنل" />
+      <Header title="امور آموزشی" subtitle="حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی" />
       <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Segmented
           value={seg}
           onChange={(k) => setSeg(k as Seg)}
           items={[
-            { key: 'attendance', label: 'حضور و غیاب', icon: 'checkbox-outline' },
-            { key: 'students', label: 'دانش‌آموزان', icon: 'people-outline' },
-            { key: 'teachers', label: 'پرسنل', icon: 'id-card-outline' },
+            { key: 'attendance', label: 'حضور و غیاب', size: 11.5 },
+            { key: 'students', label: 'دانش‌آموزان', size: 11.5 },
+            { key: 'teachers', label: 'پرسنل مدرسه', size: 11.5 },
+            { key: 'schedule', label: 'برنامه کلاسی', size: 11.5 },
+            { key: 'exams', label: 'برنامه امتحانی', size: 11.5 },
           ]}
         />
       </View>
@@ -35,6 +39,10 @@ export function Education({ navigate }: { navigate: (s: string, p?: any) => void
       <FadeSlide trigger={seg} style={{ flex: 1 }} offset={10}>
         {seg === 'attendance' ? (
           <Attendance embedded />
+        ) : seg === 'schedule' ? (
+          <Schedule embedded />
+        ) : seg === 'exams' ? (
+          <Exams embedded />
         ) : (
           <People embedded initialTab={seg === 'students' ? 'students' : 'teachers'} navigate={navigate} />
         )}

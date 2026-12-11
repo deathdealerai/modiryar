@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { T, useTheme } from './ui';
 import { useHaptics } from './motion';
 
-export type SegItem = { key: string; label: string; icon?: string };
+export type SegItem = { key: string; label: string; icon?: string; /** اندازهٔ قلم برچسب */ size?: number };
 
 /** کنترل بخش‌بندی‌شدهٔ راست‌به‌چپ با نشانگر متحرک */
 export function Segmented({ items, value, onChange, style }: { items: SegItem[]; value: string; onChange: (k: string) => void; style?: any }) {
@@ -52,8 +52,8 @@ export function Segmented({ items, value, onChange, style }: { items: SegItem[];
               onPress={() => { haptics('light'); onChange(it.key); }}
               style={{ flex: 1, paddingVertical: 10, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 }}
             >
-              {it.icon ? <Ionicons name={it.icon as any} size={15} color={active ? '#fff' : theme.muted} /> : null}
-              <T weight="700" size={12.5} color={active ? '#fff' : theme.subtext} numberOfLines={1}>{it.label}</T>
+              {it.icon ? <Ionicons name={it.icon as any} size={(it.size || 12.5) + 2.5} color={active ? '#fff' : theme.muted} /> : null}
+              <T weight="700" size={it.size || 12.5} color={active ? '#fff' : theme.subtext} numberOfLines={1}>{it.label}</T>
             </Pressable>
           );
         })}

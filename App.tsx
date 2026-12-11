@@ -5,6 +5,7 @@
  */
 import React, { useState, useCallback, useEffect } from 'react';
 import { View, Pressable, Platform, Animated } from 'react-native';
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -20,6 +21,7 @@ import { Attendance } from './screens/Attendance';
 import { Education } from './screens/Education';
 import { Finance } from './screens/Finance';
 import { Schedule } from './screens/Schedule';
+import { Planner } from './screens/Planner';
 import { Calendar } from './screens/Calendar';
 import { More } from './screens/More';
 import { Exams } from './screens/Exams';
@@ -43,7 +45,7 @@ import { AlarmWatcher } from './components/AlarmWatcher';
 const TABS = [
   { label: 'داشبورد', icon: 'grid', iconOff: 'grid-outline' },
   { label: 'امور آموزشی', icon: 'school', iconOff: 'school-outline' },
-  { label: 'برنامه', icon: 'calendar-number', iconOff: 'calendar-number-outline' },
+  { label: 'برنامه ریزی', icon: 'calendar-number', iconOff: 'calendar-number-outline' },
   { label: 'امور مالی', icon: 'wallet', iconOff: 'wallet-outline' },
   { label: 'تقویم', icon: 'calendar', iconOff: 'calendar-outline' },
 ];
@@ -66,13 +68,19 @@ function Shell() {
   const navFromMenu = useCallback((name: string) => { setStack([{ name }]); }, []);
 
   if (!ready) {
-    return <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="school" size={56} color={theme.primary} /><T weight="800" size={20} style={{ marginTop: 12 }}>مدیریار</T></View>;
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <Image source={require('./assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 24 }} contentFit="cover" />
+        <T weight="800" size={20} style={{ marginTop: 12 }}>مدیریار</T>
+      </View>
+    );
   }
 
   const top = stack[stack.length - 1];
   const renderDetail = () => {
     switch (top.name) {
       case 'Exams': return <Exams onBack={goBack} />;
+      case 'Schedule': return <Schedule onBack={goBack} />;
       case 'Meetings': return <Meetings onBack={goBack} />;
       case 'Visits': return <Visits onBack={goBack} />;
       case 'Councils': return <Councils onBack={goBack} open={(id) => navigate('CouncilDetail', { id })} />;
@@ -94,7 +102,7 @@ function Shell() {
     switch (tab) {
       case 0: return <Dashboard navigate={navigate} goTab={goTab} />;
       case 1: return <Education navigate={navigate} />;
-      case 2: return <Schedule />;
+      case 2: return <Planner />;
       case 3: return <Finance />;
       case 4: return <Calendar />;
       default: return null;

@@ -69,7 +69,7 @@ export function visitText(v: ClassVisit, school?: string): string {
     v.strengths?.trim() ? `\nنقاط قوت و کارهای خلاقانه:\n${v.strengths.trim()}` : '',
     v.improvements?.trim() ? `\nاین موارد اصلاح شود:\n${v.improvements.trim()}` : '',
     '',
-    'مدیریار — دستیار هوشمند مدیر',
+    'مدیریار — دستیار هوشمند مدیریت مدرسه',
   ];
   return lines.filter((l) => l !== '' || true).join('\n').replace(/\n{3,}/g, '\n\n');
 }

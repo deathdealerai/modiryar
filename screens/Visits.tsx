@@ -7,7 +7,7 @@ import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, us
 import { useStore, uid, Visit } from '../lib/store';
 import { toFa } from '../lib/persian';
 
-export function Visits({ onBack }: { onBack: () => void }) {
+export function Visits({ onBack, embedded = false }: { onBack?: () => void; embedded?: boolean }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -49,8 +49,8 @@ export function Visits({ onBack }: { onBack: () => void }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="مراجعات" subtitle="ثبت مراجعات حضوری" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+      {!embedded && <Header title="مراجعات" subtitle="ثبت مراجعات حضوری" onBack={onBack} />}
+      <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: embedded ? 12 : 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SearchField value={q} onChangeText={setQ} placeholder="جستجوی نام یا علت مراجعه" />
         {filtered.length === 0 ? (
           <EmptyState icon="walk-outline" title={q ? 'نتیجه‌ای پیدا نشد' : 'مراجعه‌ای ثبت نشده'} subtitle={q ? 'عبارت دیگری را امتحان کنید' : 'با دکمه + مراجعهٔ جدید ثبت کنید'} />

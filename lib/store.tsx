@@ -2,12 +2,46 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { useColorScheme } from 'react-native';
 import { loadJSON, saveJSON } from './storage';
 import { todayKeyJ, tomorrowKeyJ, shiftKey } from './persian';
-import { Theme, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme } from './theme';
+import { Theme, themeForAvatar } from './theme';
 
 // ---------- Types ----------
 export type StudentRecordType = 'absence' | 'late' | 'visit' | 'counselor_school' | 'counselor_district';
 export type StudentRecord = { id: string; type: StudentRecordType; date: string; note?: string };
-export type Student = { id: string; name: string; parentPhone?: string; nationalId?: string; isRep?: boolean; records?: StudentRecord[]; birthDate?: string };
+/** وضعیت‌های خاص هر دانش‌آموز (چندانتخابی) */
+export type StudentFlags = {
+  illness?: boolean;    // بیماری خاص
+  medication?: boolean; // مصرف دارو
+  divorce?: boolean;    // متارکهٔ والدین
+  orphan?: boolean;     // یتیم
+  covered?: boolean;    // تحت پوشش
+};
+
+export const STUDENT_FLAGS: { key: keyof StudentFlags; label: string; icon: string; color: string }[] = [
+  { key: 'illness', label: 'بیماری خاص', icon: 'medkit-outline', color: '#C2410C' },
+  { key: 'medication', label: 'مصرف دارو', icon: 'bandage-outline', color: '#B45309' },
+  { key: 'divorce', label: 'متارکهٔ والدین', icon: 'heart-dislike-outline', color: '#8B6CE0' },
+  { key: 'orphan', label: 'یتیم', icon: 'flower-outline', color: '#4B7BE5' },
+  { key: 'covered', label: 'تحت پوشش', icon: 'shield-checkmark-outline', color: '#0B6B3A' },
+];
+
+/** یادداشت تاریخ‌دار برای دانش‌آموز یا پرسنل */
+export type DatedNote = { id: string; date: string; text: string };
+/** یادداشت صوتی جلسه با اولیا — به نام دانش‌آموز ذخیره می‌شود */
+export type AudioNote = { id: string; studentName: string; date: string; uri: string; durationSec?: number; title?: string };
+
+export type Student = {
+  id: string;
+  name: string;
+  fatherName?: string;   // نام پدر
+  parentPhone?: string;
+  nationalId?: string;
+  isRep?: boolean;
+  records?: StudentRecord[];
+  birthDate?: string;
+  flags?: StudentFlags;
+  /** یادداشت‌های تاریخ‌دار */
+  notes?: DatedNote[];
+};
 export type SchoolClass = { id: string; name: string; grade?: string; students: Student[] };
 export type PersonnelRole =
   | 'manager'           // مدیر مدرسه
@@ -31,6 +65,8 @@ export type Teacher = {
   personnelCode?: string;// کد پرسنلی
   fatherName?: string;   // نام پدر
   birthDate?: string;    // تاریخ تولد شمسی: 1360-05-12
+  /** یادداشت‌های تاریخ‌دار */
+  notes?: DatedNote[];
 };
 
 export const PERSONNEL_ROLES: { key: PersonnelRole; label: string; icon: string }[] = [
@@ -51,7 +87,14 @@ export type AttendanceDay = Record<string, Record<string, AttendStatus>>; // cla
 
 export type ScheduleItem = { id: string; day: number; period: number; subject: string; className: string; room: string; teacher?: string; year: string };
 export type Exam = { id: string; subject: string; className: string; date: string; time: string; type: string; done: boolean };
-export type ParentMeeting = { id: string; parent: string; student: string; className?: string; scope: 'student' | 'class'; date: string; time: string; topic: string; done: boolean };
+export type ParentMeeting = {
+  id: string; parent: string; student: string; className?: string;
+  scope: 'student' | 'class'; date: string; time: string; topic: string; done: boolean;
+  /** یادداشت‌های صوتی جلسه (به نام دانش‌آموز) */
+  audioNotes?: AudioNote[];
+  /** متن یادداشت جلسه */
+  notes?: string;
+};
 export type Visit = { id: string; name: string; reason: string; date: string; status: 'pending' | 'done' };
 export type MinuteItem = { id: string; text: string };
 export type Council = {
@@ -120,6 +163,42 @@ export type ClassVisit = {
   createdAt?: number;
 };
 
+/** اولویت کار در «برنامه ریزی» */
+export type PlannerPriority = 'high' | 'medium' | 'low';
+/** وضعیت اجرای کار */
+export type PlannerStatus = 'todo' | 'doing' | 'done';
+/** ارزیابی کار پس از اجرا (۱ تا ۵) */
+export type PlannerEval = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** یک کار در پلنر حرفه‌ای مدیر */
+export type PlannerTask = {
+  id: string;
+  title: string;              // عنوان کار
+  note?: string;              // توضیح
+  priority: PlannerPriority;  // اولویت
+  status: PlannerStatus;      // وضعیت
+  startDate?: string;         // شروع بازهٔ زمانی (شمسی YYYY-MM-DD)
+  dueDate?: string;           // پایان بازه / تاریخ اجرا
+  assigneeId?: string;        // مسئول اجرا از پرسنل مدرسه
+  assigneeName?: string;      // نام مسئول (برای نمایش سریع)
+  rating?: PlannerEval;       // ارزیابی کار
+  evalNote?: string;          // توضیح ارزیابی
+  createdAt?: number;
+  doneAt?: number;
+};
+
+export const PLANNER_PRIORITIES: { key: PlannerPriority; label: string; color: string; icon: string }[] = [
+  { key: 'high', label: 'بالا', color: '#DC2626', icon: 'flame-outline' },
+  { key: 'medium', label: 'متوسط', color: '#D97706', icon: 'alert-circle-outline' },
+  { key: 'low', label: 'پایین', color: '#0E9F6E', icon: 'leaf-outline' },
+];
+
+export const PLANNER_STATUSES: { key: PlannerStatus; label: string; color: string; icon: string }[] = [
+  { key: 'todo', label: 'در انتظار', color: '#6B7280', icon: 'ellipse-outline' },
+  { key: 'doing', label: 'در حال اجرا', color: '#2563EB', icon: 'play-circle-outline' },
+  { key: 'done', label: 'انجام‌شده', color: '#0E9F6E', icon: 'checkmark-circle-outline' },
+];
+
 export type CalendarSettings = {
   mode: 'jalali' | 'gregorian';      // تقویم پیش‌فرض
   weekStart: 'saturday' | 'sunday';  // شروع هفته
@@ -153,6 +232,10 @@ export type DataShape = {
   payments: Payment[];
   calendarSettings: CalendarSettings;
   classVisits: ClassVisit[];
+  /** کارهای پلنر «برنامه ریزی» */
+  plans?: PlannerTask[];
+  /** ترتیب دلخواه بخش «سایر امکانات» در منوی همبرگری (برچسب‌ها) */
+  moduleOrder?: string[];
   profile: { school: string; manager: string; level?: string; gender?: 'male' | 'female'; avatarId?: string; degreeLevel?: string; degreeField?: string; degreeOrientation?: string; officialYears?: string; managementYears?: string; phone?: string; personnelCode?: string; dorah?: string; schoolCode?: string; schoolPhone?: string; spaceCode?: string; nationalId?: string; bankAccount?: string; address?: string; postalCode?: string; electricBill?: string; waterBill?: string; gasBill?: string; phoneBill?: string };
 };
 
@@ -324,6 +407,10 @@ function seed(): DataShape {
     payments: [],
     calendarSettings: { mode: 'jalali', weekStart: 'saturday', showOccasions: true, persianDigits: true, alarmVibrate: true, alarmSound: true },
     classVisits: [],
+    plans: [
+      { id: uid(), title: 'برگزاری جلسهٔ شورای معلمان', note: 'دستورکار: بررسی نتایج آزمون‌های مستمر', priority: 'high', status: 'doing', startDate: TODAY, dueDate: TOMORROW, rating: 0 },
+      { id: uid(), title: 'تهیهٔ گزارش ماهانهٔ حضور و غیاب', priority: 'medium', status: 'todo', startDate: TOMORROW, dueDate: shift(5), rating: 0 },
+    ],
     checklists: [
       { id: 'cl1', name: 'بهداشت و فضا', icon: 'sparkles-outline', items: [
         { id: uid(), text: 'نظافت کلاس‌ها، راهرو و حیاط مدرسه', status: 'none' },
@@ -331,11 +418,16 @@ function seed(): DataShape {
         { id: uid(), text: 'وجود آب، صابون و امکانات ضروری بهداشتی', status: 'none' },
         { id: uid(), text: 'وضعیت تهویه و دمای کلاس‌ها', status: 'none' },
         { id: uid(), text: 'آماده بودن کلاس‌ها و تجهیزات موردنیاز', status: 'none' },
+        { id: uid(), text: 'کپسول آتش‌نشانی تاریخ دارد (شارژ و اعتبار)', status: 'none' },
+        { id: uid(), text: 'فضاهای پرخطر ایمن‌سازی شده‌اند', status: 'none' },
+        { id: uid(), text: 'جعبهٔ کمک‌های اولیه کامل است', status: 'none' },
       ] },
       { id: 'cl2', name: 'نیروی انسانی', icon: 'people-outline', items: [
         { id: uid(), text: 'حضور به‌موقع کلیه همکاران', status: 'none' },
         { id: uid(), text: 'تعیین جانشین برای همکاران غایب', status: 'none' },
         { id: uid(), text: 'حضور عوامل اجرایی و خدماتی', status: 'none' },
+        { id: uid(), text: 'ثبت غیبت‌ها', status: 'none' },
+        { id: uid(), text: 'اطلاع‌رسانی غیبت‌ها به اولیا', status: 'none' },
       ] },
       { id: 'cl3', name: 'امور اجرایی', icon: 'clipboard-outline', items: [
         { id: uid(), text: 'بررسی نامه‌ها و مکاتبات اداری', status: 'none' },
@@ -349,6 +441,55 @@ function seed(): DataShape {
     ],
     profile: { school: 'مدیر یار', manager: 'مدیر مدرسه', level: 'دوره اول متوسطه', gender: 'male', avatarId: 'male-happy', degreeLevel: 'کارشناسی ارشد', degreeField: 'مدیریت آموزشی', degreeOrientation: '', officialYears: '', managementYears: '', phone: '', personnelCode: '', dorah: 'متوسطه اول', schoolCode: '', schoolPhone: '', spaceCode: '', nationalId: '', bankAccount: '', address: '', postalCode: '', electricBill: '', waterBill: '', gasBill: '', phoneBill: '' },
   };
+}
+
+// ---------- Migration ----------
+/**
+ * موارد الزامی چک‌لیست‌ها که در نسخه‌های قبلی نبوده‌اند.
+ * هنگام بارگذاری داده‌های قبلی، این موارد فقط «افزوده» می‌شوند؛
+ * وضعیت آیتم‌های موجود کاربر دست‌نخورده می‌ماند.
+ */
+const REQUIRED_CHECKLIST_ITEMS: Record<string, string[]> = {
+  cl1: [
+    'کپسول آتش‌نشانی تاریخ دارد (شارژ و اعتبار)',
+    'فضاهای پرخطر ایمن‌سازی شده‌اند',
+    'جعبهٔ کمک‌های اولیه کامل است',
+  ],
+  cl2: [
+    'ثبت غیبت‌ها',
+    'اطلاع‌رسانی غیبت‌ها به اولیا',
+  ],
+};
+
+const AVATAR_ID_SET = ['male-serious', 'male-thoughtful', 'male-happy', 'female-serious', 'female-thoughtful', 'female-happy'];
+
+/** ارتقای داده‌های ذخیره‌شدهٔ کاربر به ساختار نسخهٔ جاری (بدون از دست رفتن اطلاعات) */
+export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataShape {
+  const base: DataShape = { ...seed(), ...loaded } as DataShape;
+
+  // ۱) آیتم‌های تازهٔ چک‌لیست‌ها
+  if (Array.isArray(base.checklists)) {
+    base.checklists = base.checklists.map((c) => {
+      const required = REQUIRED_CHECKLIST_ITEMS[c.id];
+      if (!required || !Array.isArray(c.items)) return c;
+      const have = new Set(c.items.map((i) => (i.text || '').trim()));
+      const missing = required.filter((t) => !have.has(t));
+      if (!missing.length) return c;
+      return { ...c, items: [...c.items, ...missing.map((t) => ({ id: uid(), text: t, status: 'none' as const }))] };
+    });
+  }
+
+  // ۲) کارهای پلنر — کاربر قدیمی با پلنر خالی شروع می‌کند (نمونه‌ها فقط برای نصب تازه است)
+  if (!Array.isArray((loaded as any).plans)) base.plans = [];
+
+  // ۳) آواتار معتبر — مقدار نامعتبر به «آواتار سوم» همان جنس (ظاهر فعلی) بازمی‌گردد
+  const gender: 'male' | 'female' = base.profile?.gender === 'female' ? 'female' : 'male';
+  const avatar = base.profile?.avatarId;
+  if (!avatar || !AVATAR_ID_SET.includes(avatar)) {
+    base.profile = { ...(base.profile as any), gender, avatarId: gender === 'female' ? 'female-happy' : 'male-happy' };
+  }
+
+  return base;
 }
 
 // ---------- Context ----------
@@ -375,7 +516,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       const d = await loadJSON<DataShape | null>(DATA_KEY, null);
-      if (d) setData({ ...seed(), ...d });
+      if (d) {
+        const m = migrate(d);
+        setData(m);
+        saveJSON(DATA_KEY, m); // نسخهٔ ارتقایافته را ذخیره کن تا مهاجرت دوباره انجام نشود
+      }
       const tm = await loadJSON<'system' | 'light' | 'dark'>(THEME_KEY, 'system');
       setThemeModeState(tm);
       setReady(true);
@@ -402,10 +547,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const effectiveDark = themeMode === 'system' ? sys === 'dark' : themeMode === 'dark';
-  const isFemale = data.profile.gender === 'female';
-  const theme = effectiveDark
-    ? (isFemale ? femaleDarkTheme : darkTheme)
-    : (isFemale ? femaleLightTheme : lightTheme);
+  // هر آواتار تم رنگی خودش را دارد (آواتار سوم هر جنس = ظاهر فعلی برنامه)
+  const theme = themeForAvatar(data.profile.avatarId, data.profile.gender, effectiveDark);
 
   return (
     <Ctx.Provider value={{ theme, themeMode, setThemeMode, data, ready, update, resetData }}>

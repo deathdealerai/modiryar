@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, RefreshControl, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,9 +9,7 @@ import { Stagger, PressableScale } from '../components/motion';
 import { useStore } from '../lib/store';
 import { useNav } from '../lib/nav';
 import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
-import { loadJSON, saveJSON } from '../lib/storage';
-import { birthdaysOn, BirthdayPerson, ageLabel, upcomingBirthdays } from '../lib/birthday';
-import { BirthdayModal } from '../components/BirthdayModal';import { alarmAlert } from '../lib/notify';
+import { birthdaysOn, BirthdayPerson, ageLabel } from '../lib/birthday';
 import { OCCASIONS } from './Calendar';
 
 const MGMT_QUOTES = [
@@ -73,26 +71,9 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
 
   const todayBirthdays = useMemo(() => birthdaysOn(data, todayKey), [data, todayKey]);
   const tomorrowBirthdays = useMemo(() => birthdaysOn(data, tomorrowKey), [data, tomorrowKey]);
-  const soonBirthdays = useMemo(() => upcomingBirthdays(data, todayKey, 30).slice(0, 3), [data, todayKey]);
 
-  // پاپ‌آپ تولد — یک‌بار در هر روز
-  const [bdayOpen, setBdayOpen] = useState(false);
-  useEffect(() => {
-    if (!ready) return;
-    (async () => {
-      const seen = await loadJSON<string>('modiryar.birthdayPopup.v1', '');
-      if (seen === todayKey) return;
-      if (todayBirthdays.length === 0) return;
-      setBdayOpen(true);
-      saveJSON('modiryar.birthdayPopup.v1', todayKey);
-    })();
-  }, [ready, todayKey, todayBirthdays.length]);
+  // پاپ‌آپ و یادآوری تولد دانش‌آموزان حذف شده است (درخواست کاربر).
 
-  const gradeStats = useMemo(() => {
-    const map: Record<string, number> = {};
-    data.classes.forEach((c) => { const g = c.grade || 'سایر'; map[g] = (map[g] || 0) + c.students.length; });
-    return Object.entries(map);
-  }, [data.classes]);
 
   const onRefresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 700); };
 
@@ -203,51 +184,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           onExams={() => navigate('Exams')}
         />
 
-        {soonBirthdays.length > 0 && (
-          <>
-            <SectionHeader icon="gift-outline" title="تولدهای پیشِ رو" subtitle="۳۰ روز آینده" actionLabel="پرسنل" onAction={() => navigate('People')} />
-            <Card style={{ padding: 0, borderRadius: 22 }}>
-              {soonBirthdays.map((b, i) => (
-                <View key={b.dateKey} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 13, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
-                  <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#F7C94828', alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="gift" size={19} color="#E0A106" />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <T size={13} weight="700" numberOfLines={1}>{b.people.map((p) => p.name).join('، ')}</T>
-                    <T size={10.5} color={theme.muted}>{weekDayNameOfKey(b.dateKey)} {shortDateLabel(b.dateKey)}</T>
-                  </View>
-                  <T size={11} weight="700" color="#E0A106">{toFa(b.people.length)} نفر</T>
-                </View>
-              ))}
-            </Card>
-          </>
-        )}
-
-        {/* students by grade */}
-        <SectionHeader
-          icon="school-outline"
-          title="دانش‌آموزان به تفکیک پایه"
-          subtitle="تعداد دانش‌آموزان در هر پایه تحصیلی"
-          actionLabel="آموزش"
-          onAction={() => goTab(1)}
-        />
-        {gradeStats.length === 0 ? (
-          <Card style={{ borderRadius: 22 }}>
-            <Row gap={10}><Ionicons name="people-outline" size={20} color={theme.muted} /><T color={theme.muted} style={{ flex: 1 }}>دانش‌آموزی ثبت نشده است.</T></Row>
-          </Card>
-        ) : (
-          <Card style={{ padding: 0, borderRadius: 22 }}>
-            {gradeStats.map(([g, n], i) => (
-              <View key={g} style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
-                <Row gap={12}><View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="school-outline" size={21} color={theme.primary} /></View><T weight="700">پایه {g}</T></Row>
-                <T weight="800" color={theme.primary}>{toFa(n)} نفر</T>
-              </View>
-            ))}
-          </Card>
-        )}
       </ScrollView>
-
-      <BirthdayModal people={bdayOpen ? todayBirthdays : []} onClose={() => setBdayOpen(false)} />
     </View>
   );
 }

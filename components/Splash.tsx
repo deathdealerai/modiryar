@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, Platform, View } from 'react-native';
+import { Animated, Easing, Platform, View, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const IS_WEB = Platform.OS === 'web';
@@ -31,12 +31,9 @@ export function Splash({ fading }: { fading: boolean }) {
             alignItems: 'center',
           }}
         >
-          <View style={{ width: 96, height: 96, borderRadius: 28, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: '#6C5CD0' }} />
-            <View style={{ position: 'absolute', width: 16, height: 16, borderRadius: 8, backgroundColor: '#B9F6CA', bottom: 18, right: 18 }} />
-          </View>
-          <View style={{ height: 22 }} />
-          <Animated.Text style={{ color: '#fff', fontSize: 34, fontWeight: '800', letterSpacing: 1 }}>مدیریار</Animated.Text>
+          <Image source={require('../assets/logo-transparent.png')} style={{ width: 300, height: 199 }} resizeMode="contain" />
+          <View style={{ height: 6 }} />
+          <Animated.Text style={{ color: '#fff', fontSize: 30, fontWeight: '800', letterSpacing: 1 }}>مدیریار</Animated.Text>
           <View style={{ height: 8 }} />
           <Animated.Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>دستیار مدیریت مدرسه</Animated.Text>
         </Animated.View>

@@ -6,10 +6,10 @@ import { T, Card, IconCircle, useTheme, useLayout } from '../components/ui';
 
 const ITEMS = [
   { key: 'ClassVisit', label: 'بازدید کلاس', desc: 'ارزیابی ده‌محوری کلاس و دبیر', icon: 'eye-outline', color: '#0E9F6E' },
-  { key: 'People', label: 'دانش‌آموزان و پرسنل', desc: 'دانش‌آموز، پرسنل، نقش و تماس', icon: 'school-outline', color: '#6C5CD0' },
-  { key: 'Exams', label: 'امتحانات', desc: 'برنامه آزمون‌ها', icon: 'document-text-outline', color: '#D97706' },
-  { key: 'Meetings', label: 'جلسات اولیا', desc: 'قرارهای ملاقات', icon: 'people-circle-outline', color: '#DC2626' },
-  { key: 'Visits', label: 'مراجعات', desc: 'ثبت مراجعات حضوری', icon: 'walk-outline', color: '#7C3AED' },
+  { key: 'Schedule', label: 'برنامه کلاسی', desc: 'زنگ‌های هفته، خروجی PDF و تصویر', icon: 'calendar-number-outline', color: '#7C3AED' },
+  { key: 'People', label: 'دانش‌آموزان و پرسنل مدرسه', desc: 'دانش‌آموز، پرسنل، نقش و تماس', icon: 'school-outline', color: '#6C5CD0' },
+  { key: 'Exams', label: 'برنامه امتحانی', desc: 'برنامه و زمان‌بندی آزمون‌ها', icon: 'document-text-outline', color: '#D97706' },
+  { key: 'Meetings', label: 'جلسات با اولیا', desc: 'جلسات، یادداشت صوتی و مراجعات', icon: 'people-circle-outline', color: '#DC2626' },
   { key: 'Councils', label: 'شوراها', desc: 'پنج شورا و صورتجلسات', icon: 'albums-outline', color: '#2563EB' },
   { key: 'Sms', label: 'پیامک', desc: 'قالب‌های آماده', icon: 'chatbubbles-outline', color: '#0E7C86' },
   { key: 'Links', label: 'پیوندها', desc: 'دسترسی به سامانه‌ها', icon: 'link-outline', color: '#0891B2' },

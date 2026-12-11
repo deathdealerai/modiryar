@@ -30,3 +30,6 @@ npm-debug.*
 site/
 logs/
 builds/
+
+# eas local credentials
+credentials.json
