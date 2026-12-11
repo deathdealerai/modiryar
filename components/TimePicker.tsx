@@ -119,7 +119,9 @@ export function TimePicker({ visible, value, onClose, onPick, title = 'انتخ�
           </View>
 
           {/* نمایش ساعت و دقیقه — هر کدام قابل انتخاب */}
-          <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 16, paddingBottom: 6 }}>
+          {/* ترتیب نمایش: عدد ساعت در سمت چپ و عدد دقیقه در سمت راست
+              (هم‌خوان با نوشتار «۰۹:۳۰») — درخواست کاربر در ۱٫۰٫۱۲ */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingTop: 16, paddingBottom: 6 }}>
             <Pressable onPress={() => { setMode('hour'); setManual(false); }} style={{ backgroundColor: mode === 'hour' ? theme.primarySoft : theme.cardAlt, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 8, borderWidth: mode === 'hour' ? 1.5 : 1, borderColor: mode === 'hour' ? theme.primary : theme.border }}>
               <T size={26} weight="800" color={mode === 'hour' ? theme.primary : theme.subtext}>{toFa(String(hour).padStart(2, '0'))}</T>
             </Pressable>
