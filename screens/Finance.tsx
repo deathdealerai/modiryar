@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
+import { DateField, TimeField } from '../components/Fields';
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
 import { SortableList } from '../components/SortableList';
 import { useStore, uid, MoneyCategory, Receipt, Payment, filterYear } from '../lib/store';
@@ -459,7 +460,7 @@ export function Finance() {
         {parseMoney(dAmount) > 0 ? <T size={11.5} color={meta!.color} style={{ marginTop: -6, marginBottom: 10 }}>{faToman(parseMoney(dAmount))}</T> : null}
 
         <Row gap={10}>
-          <View style={{ flex: 1 }}><Field label="تاریخ (شمسی)" value={dDate} onChangeText={setDDate} placeholder="۱۴۰۵-۰۹-۱۹" /></View>
+          <View style={{ flex: 1 }}><DateField label="تاریخ (شمسی)" value={dDate} onChange={(k) => setDDate(faDate(k))} /></View>
           {kind === 'expense' ? (
             <View style={{ flex: 1 }}><Field label="شمارهٔ فاکتور" value={dInvoice} onChangeText={setDInvoice} placeholder="مثلاً ۱۲۰۴۵" keyboardType="numeric" /></View>
           ) : null}

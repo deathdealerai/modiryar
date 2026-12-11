@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
+import { DateField } from '../components/Fields';
 import { useStore, uid, Visit, filterYear } from '../lib/store';
 import { toFa } from '../lib/persian';
 
@@ -72,7 +73,7 @@ export function Visits({ onBack, embedded = false }: { onBack?: () => void; embe
       <Sheet visible={open} onClose={() => setOpen(false)} title="مراجعه جدید">
         <Field label="نام مراجعه‌کننده" value={form.name} onChangeText={(t) => setForm({ ...form, name: t })} />
         <Field label="علت مراجعه" value={form.reason} onChangeText={(t) => setForm({ ...form, reason: t })} placeholder="دریافت کارنامه" multiline />
-        <Field label="تاریخ" value={form.date} onChangeText={(t) => setForm({ ...form, date: t })} placeholder="1405-09-15" />
+        <DateField label="تاریخ" value={form.date} onChange={(k) => setForm({ ...form, date: k })} />
         <Button label="ذخیره" icon="save-outline" onPress={save} />
       </Sheet>
     </View>

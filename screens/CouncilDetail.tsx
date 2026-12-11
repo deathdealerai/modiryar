@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
+import { DateField } from '../components/Fields';
 import { useStore, uid, CouncilSession, PERSONNEL_ROLES, roleMeta } from '../lib/store';
 import { toFa, todayJalali, jalaliKey, todayKeyJ } from '../lib/persian';
 import { shareText } from '../lib/share';
@@ -207,7 +208,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
       {/* ---------- شیت ثبت/ویرایش صورتجلسه ---------- */}
       <Sheet visible={!!draft} onClose={() => setDraft(null)} title={draft?.id ? 'ویرایش صورتجلسه' : 'صورتجلسهٔ جدید'}>
         <Field label="عنوان جلسه" value={draft?.title || ''} onChangeText={(t) => setDraft({ ...(draft as SessionDraft), title: t })} placeholder="جلسه شماره ۱" />
-        <Field label="تاریخ" value={draft?.date || ''} onChangeText={(t) => setDraft({ ...(draft as SessionDraft), date: t })} placeholder="1405-09-10" />
+        <DateField label="تاریخ" value={draft?.date || ''} onChange={(k) => setDraft({ ...(draft as SessionDraft), date: k })} />
         <Field label="دستور جلسه" value={draft?.agenda || ''} onChangeText={(t) => setDraft({ ...(draft as SessionDraft), agenda: t })} placeholder="موضوعات مطرح‌شده در جلسه" multiline />
         <Row gap={10}>
           <View style={{ flex: 1 }}>

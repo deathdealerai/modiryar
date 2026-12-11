@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField, Dropdown } from '../components/ui';
+import { DateField, TimeField } from '../components/Fields';
 import { Segmented } from '../components/Segmented';
 import { useStore, uid, ParentMeeting, AudioNote, filterYear } from '../lib/store';
 import { deleteAudioRef } from '../lib/audio';
@@ -184,8 +185,8 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
         )}
         <Field label="موضوع" value={form.topic} onChangeText={(t) => setForm({ ...form, topic: t })} placeholder="پیشرفت تحصیلی" multiline />
         <Row gap={12}>
-          <View style={{ flex: 1.4 }}><Field label="تاریخ" value={form.date} onChangeText={(t) => setForm({ ...form, date: t })} placeholder="1405-09-18" /></View>
-          <View style={{ flex: 1 }}><Field label="ساعت" value={form.time} onChangeText={(t) => setForm({ ...form, time: t })} placeholder="11:00" /></View>
+          <View style={{ flex: 1.4 }}><DateField label="تاریخ" value={form.date} onChange={(k) => setForm({ ...form, date: k })} /></View>
+          <View style={{ flex: 1 }}><TimeField label="ساعت" value={form.time} onChange={(t) => setForm({ ...form, time: t })} /></View>
         </Row>
         <Button label="ذخیره" icon="save-outline" onPress={save} />
       </Sheet>

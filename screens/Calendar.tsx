@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow } from '../components/ui';
+import { TimeField } from '../components/Fields';
 import { useStore, uid, CalEvent } from '../lib/store';
 import { todayJalali, jMonths, jWeekShort, jMonthLength, toGregorian, toJalali, jalaliWeekDay, jalaliKey, toFa, formatJalali, jWeekDays } from '../lib/persian';
 import { syncAlarms, alarmsSupported } from '../lib/alarms';
@@ -209,7 +210,7 @@ export function Calendar() {
         <Field label="عنوان" value={form.title} onChangeText={(t) => setForm({ ...form, title: t })} placeholder="مثلاً جلسه شورا" />
         <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>نوع</T>
         <SelectRow options={[{ label: 'رویداد', value: 'event' }, { label: 'آلارم', value: 'alarm' }, { label: 'تعطیلی', value: 'holiday' }]} value={form.type} onChange={(v) => setForm({ ...form, type: v as any })} />
-        <Field label="ساعت (اختیاری)" value={form.time || ''} onChangeText={(t) => setForm({ ...form, time: t })} placeholder="08:00" />
+        <TimeField label="ساعت (اختیاری)" value={form.time || ''} onChange={(t) => setForm({ ...form, time: t })} />
         {form.type === 'alarm' && (
           <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft, borderColor: theme.primary + '30' }}>
             <Row gap={8}><Ionicons name="notifications-outline" size={18} color={theme.primary} /><T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>آلارم در زمان تعیین‌شده با اعلان، صدا و ویبره روی دستگاه اجرا می‌شود{alarmsSupported() ? ' — حتی اگر برنامه بسته باشد' : ' (در مرورگر فقط تا وقتی این صفحه باز است)'}.</T></Row>
