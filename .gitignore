@@ -33,3 +33,4 @@ builds/
 
 # eas local credentials
 credentials.json
+.vercel

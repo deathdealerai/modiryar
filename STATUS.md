@@ -3,7 +3,13 @@
 آخرین به‌روزرسانی: ۱۸ آذر ۱۴۰۵
 نسخه: `1.0.13` · versionCode `13` · service worker `modiryar-v14`
 
-## ۱٫۰٫۱۳ — دو خواستهٔ تازه (نسخهٔ ۳۶) — *در انتظار تأیید برای انتشار*
+## ۱٫۰٫۱۳ — دو خواستهٔ تازه (نسخهٔ ۳۶) — ✅ منتشرشده
+
+| مقصد | وضعیت |
+|---|---|
+| گیت‌هاب `deathdealerai/modiryar` (main) | ✅ `2cb05ec` (push از `4c48bca`) |
+| سایت `https://modiryar-app.vercel.app` | ✅ `version.json` = ۱٫۰٫۱۳ · `sw.js` = `modiryar-v14` · آزمایش زنده: جدول شنبه تا چهارشنبه، ۴ زنگ، بدون خطای کنسول |
+| APK اندروید (پروفایل `preview-arm64`) | ✅ بیلد `e5666584-898e-451f-ac91-ef511c02abeb` — [QIx2e2p…apk](https://expo.dev/artifacts/eas/QIx2e2p1ieDvRX-pfKhNfhiRdAvBu382FGQcswW8G_U.apk) (۴۷ مگابایت، versionCode ۱۳) |
 
 | # | خواسته | چه شد | وضعیت |
 |---|---|---|---|
