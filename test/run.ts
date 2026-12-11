@@ -20,6 +20,10 @@ import {
 import { classDay, setStatus, markAll, countStatuses, presencePercent } from '../lib/domain/attendance';
 import { examsOnDate } from '../lib/domain/exams';
 import { classOptions, scheduleItemsFor, renameClassReferences, updateClass } from '../lib/domain/classes';
+import {
+  periodLabel, periodCountFor, setPeriodCount, clampPeriodCount, DEFAULT_PERIOD_COUNT, MAX_PERIOD_COUNT,
+  scheduleCell, upsertScheduleCell, clearScheduleCell, classScheduleStats, copyDaySchedule, teacherChoices,
+} from '../lib/domain/schedule';
 import { parseTime, formatTime, resolveTime } from '../lib/domain/time';
 import { compareVersions, isNewerVersion, parseUpdateInfo, shouldAnnounce } from '../lib/domain/versions';
 import { readFileSync } from 'node:fs';
@@ -474,6 +478,60 @@ test('گزارش حضور و غیاب آمار را درست جمع می‌زن�
   assert.equal(text.includes('درصد حضور'), true);
   // برچسب با نشانهٔ راست‌به‌چپ (RLM) شروع می‌شود تا ترتیب عدد/ماه به‌هم نریزد
   assert.equal(rangeLabel({ from: '1405-09-01', to: '1405-09-30' }, 'month').replace(/\u200F/g, ''), 'آذر ۱۴۰۵');
+});
+
+
+/* ---------------------- برنامهٔ کلاسی (جدول روز × زنگ) ---------------------- */
+test('برچسب و تعداد زنگ‌ها درست محاسبه می‌شود', () => {
+  assert.equal(periodLabel(1), 'زنگ اول');
+  assert.equal(periodLabel(5), 'زنگ پنجم');
+  assert.equal(periodLabel(9), 'زنگ ۹');
+  // پیش‌فرض پنج زنگ است و مقدار خراب/بیرون از بازه اصلاح می‌شود
+  assert.equal(DEFAULT_PERIOD_COUNT, 5);
+  assert.equal(periodCountFor({}, 'c1'), 5);
+  assert.equal(periodCountFor({ c1: 6 }, 'c1'), 6);
+  assert.equal(clampPeriodCount(0), 1);
+  assert.equal(clampPeriodCount(99), MAX_PERIOD_COUNT);
+  assert.equal(setPeriodCount({ c1: 5 }, 'c2', 7).c2, 7);
+});
+
+test('خانهٔ جدول هفتگی افزوده، ویرایش و پاک می‌شود', () => {
+  let i = 0;
+  const nextId = () => `new${++i}`;
+  let schedule: any[] = [];
+  schedule = upsertScheduleCell(schedule, { classId: 'c1', className: '۷ الف', day: 2, period: 3, year: '1405-1406' }, { subject: 'ریاضی', teacherName: 'آقای رحیمی' } as any, nextId);
+  assert.equal(schedule.length, 1);
+  const cell = scheduleCell(schedule, { classId: 'c1', className: '۷ الف', day: 2, period: 3, year: '1405-1406' });
+  assert.equal(cell?.subject, 'ریاضی');
+  assert.equal(cell?.classId, 'c1');
+  // ویرایش همان خانه نباید رکورد تازه بسازد
+  schedule = upsertScheduleCell(schedule, { classId: 'c1', className: '۷ الف', day: 2, period: 3, year: '1405-1406' }, { subject: 'علوم', teacher: 'خانم کاظمی', teacherId: 't2' }, nextId);
+  assert.equal(schedule.length, 1);
+  assert.equal(scheduleCell(schedule, { classId: 'c1', className: '۷ الف', day: 2, period: 3, year: '1405-1406' })?.subject, 'علوم');
+  // حذف
+  schedule = clearScheduleCell(schedule, { classId: 'c1', className: '۷ الف', day: 2, period: 3, year: '1405-1406' });
+  assert.equal(schedule.length, 0);
+});
+
+test('دادهٔ قدیمی برنامه (فقط نام کلاس) و درصد پر شدن جدول درست خوانده می‌شود', () => {
+  const legacy = [
+    { id: 'a', day: 0, period: 1, subject: 'ریاضی', className: '۷ الف', room: '', teacher: 'آقای رحیمی', year: '1405-1406' },
+    { id: 'b', day: 1, period: 1, subject: 'علوم', className: '۸ ب', room: '', teacher: '', year: '1405-1406' },
+    { id: 'c', day: 0, period: 2, subject: 'فارسی', className: '۷ الف', room: '', teacher: '', year: '1404-1405' },
+  ] as any[];
+  assert.equal(scheduleCell(legacy, { className: '۷ الف', day: 0, period: 1, year: '1405-1406' })?.subject, 'ریاضی');
+  const st = classScheduleStats(legacy, { className: '۷ الف' }, '1405-1406', 5);
+  assert.equal(st.filled, 1);
+  assert.equal(st.total, 30); // ۶ روز × ۵ زنگ
+  assert.equal(st.percent, 3);
+  // کپی یک روز به روز دیگر
+  const copied = copyDaySchedule(legacy, { className: '۷ الف', from: 0, to: 5, year: '1405-1406' }, (() => { let n = 0; return () => `cp${++n}`; })());
+  assert.equal(scheduleCell(copied, { className: '۷ الف', day: 5, period: 1, year: '1405-1406' })?.subject, 'ریاضی');
+  assert.equal(scheduleCell(copied, { className: '۷ الف', day: 0, period: 1, year: '1405-1406' })?.subject, 'ریاضی');
+  // فهرست دبیران از پرسنل
+  const t = teacherChoices([{ id: 't1', name: 'آقای رحیمی', subject: 'ریاضی', phone: '', role: 'teacher' } as any]);
+  assert.equal(t.length, 1);
+  assert.equal(t[0].role, 'teacher');
 });
 
 /* -------------------------------- اجرا -------------------------------- */
