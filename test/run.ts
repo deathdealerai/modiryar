@@ -20,6 +20,15 @@ import { classDay, setStatus, markAll, countStatuses, presencePercent } from '..
 import { examsOnDate } from '../lib/domain/exams';
 import { isSafeExternalUrl, prepareExternalUrl } from '../lib/security/urlPolicy';
 import { parseBackupText, stripDangerousKeys, MAX_BACKUP_CHARS } from '../lib/security/backup';
+import {
+  plannerCounts,
+  visiblePlannerTasks,
+  nextPlannerStatus,
+  plannerEvalLabel,
+  upsertPlannerTask,
+  cyclePlannerStatus,
+  removePlannerTask,
+} from '../lib/domain/planner';
 
 type Test = { name: string; fn: () => void };
 const tests: Test[] = [];
@@ -244,6 +253,76 @@ test('کلیدهای خطرناک از پشتیبان حذف می‌شوند و 
   assert.equal(({} as any).polluted, undefined);
   const nested = stripDangerousKeys({ a: [{ __proto__: { x: 1 }, keep: 2 }] }) as any;
   assert.deepEqual(nested.a[0], { keep: 2 });
+});
+
+/* ------------------------ منطق دامنه: برنامه ریزی ------------------------ */
+const plan = (over: any = {}): any => ({ id: 'p1', title: 'x', priority: 'medium', status: 'todo', ...over });
+
+test('شمارش کارها، عقب‌افتاده‌ها را جدا می‌شمارد', () => {
+  const plans = [
+    plan({ id: 'a', status: 'todo', dueDate: '1405-09-01' }),
+    plan({ id: 'b', status: 'doing' }),
+    plan({ id: 'c', status: 'done', dueDate: '1405-09-01' }),
+  ];
+  assert.deepEqual(plannerCounts(plans, '1405-09-18'), { all: 3, todo: 1, doing: 1, done: 1, late: 1 });
+});
+
+test('ترتیب نمایش: انجام‌نشده‌ها، سپس اولویت، سپس تاریخ اجرا', () => {
+  const plans = [
+    plan({ id: 'done', status: 'done', priority: 'high' }),
+    plan({ id: 'low', priority: 'low', dueDate: '1405-09-10' }),
+    plan({ id: 'high-late', priority: 'high', dueDate: '1405-09-20' }),
+    plan({ id: 'high-early', priority: 'high', dueDate: '1405-09-12' }),
+    plan({ id: 'no-date', priority: 'medium' }),
+  ];
+  assert.deepEqual(
+    visiblePlannerTasks(plans, 'all', '1405-09-18', '1405-09-25').map((p) => p.id),
+    ['high-early', 'high-late', 'no-date', 'low', 'done'],
+  );
+});
+
+test('فیلتر «امروز» فقط کارهای امروز/عقب‌افتاده و انجام‌نشده را نگه می‌دارد', () => {
+  const plans = [
+    plan({ id: 'overdue', dueDate: '1405-09-10' }),
+    plan({ id: 'starts-today', startDate: '1405-09-18' }),
+    plan({ id: 'future', dueDate: '1405-09-29' }),
+    plan({ id: 'finished', dueDate: '1405-09-10', status: 'done' }),
+  ];
+  assert.deepEqual(
+    visiblePlannerTasks(plans, 'today', '1405-09-18', '1405-09-25').map((p) => p.id).sort(),
+    ['overdue', 'starts-today'],
+  );
+});
+
+test('چرخهٔ وضعیت کار و برچسب ارزیابی', () => {
+  assert.equal(nextPlannerStatus('todo'), 'doing');
+  assert.equal(nextPlannerStatus('doing'), 'done');
+  assert.equal(nextPlannerStatus('done'), 'todo');
+  assert.equal(plannerEvalLabel(5), 'عالی');
+  assert.equal(plannerEvalLabel(0), 'ارزیابی نشده');
+});
+
+test('افزودن کار نو بالای فهرست و ویرایش کار موجود', () => {
+  const list = [plan({ id: 'old', title: 'قدیمی' })];
+  const added = upsertPlannerTask(list, plan({ id: '', title: 'نو' }), () => 'new-id', 1000);
+  assert.equal(added.length, 2);
+  assert.equal(added[0].id, 'new-id');
+  assert.equal(added[0].createdAt, 1000);
+  assert.equal(added[1].id, 'old');
+  const edited = upsertPlannerTask(added, plan({ id: 'old', title: 'ویرایش‌شده' }), () => 'x', 2000);
+  assert.equal(edited.length, 2);
+  assert.equal(edited.find((p) => p.id === 'old')!.title, 'ویرایش‌شده');
+});
+
+test('تغییر وضعیت و حذف کار', () => {
+  const list = [plan({ id: 'a', status: 'todo' })];
+  const done = cyclePlannerStatus(list, 'a', 500);
+  assert.equal(done[0].status, 'doing');
+  assert.equal(done[0].doneAt, undefined);
+  const doneTwice = cyclePlannerStatus(done, 'a', 600);
+  assert.equal(doneTwice[0].status, 'done');
+  assert.equal(doneTwice[0].doneAt, 600);
+  assert.deepEqual(removePlannerTask(list, 'a'), []);
 });
 
 /* -------------------------------- اجرا -------------------------------- */

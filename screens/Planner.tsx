@@ -15,12 +15,19 @@ import {
 } from '../lib/store';
 import { toFa, todayKeyJ, weekDayNameOfKey, shortDateLabel, shiftKey } from '../lib/persian';
 import { shareText } from '../lib/share';
-
-type Filter = 'all' | 'today' | 'week' | 'done';
+import {
+  plannerCounts,
+  visiblePlannerTasks,
+  plannerEvalLabel,
+  upsertPlannerTask,
+  cyclePlannerStatus,
+  removePlannerTask,
+  type PlannerFilter,
+} from '../lib/domain/planner';
 
 const priorityOf = (k: PlannerPriority) => PLANNER_PRIORITIES.find((p) => p.key === k) || PLANNER_PRIORITIES[1];
 const statusOf = (k: PlannerStatus) => PLANNER_STATUSES.find((s) => s.key === k) || PLANNER_STATUSES[0];
-const evalLabel = (n: number) => (n >= 5 ? 'عالی' : n === 4 ? 'خوب' : n === 3 ? 'متوسط' : n === 2 ? 'ضعیف' : n === 1 ? 'ناکافی' : 'ارزیابی نشده');
+const evalLabel = plannerEvalLabel;
 
 const emptyTask = (): PlannerTask => ({
   id: '', title: '', note: '', priority: 'medium', status: 'todo',
@@ -39,7 +46,7 @@ export function Planner() {
   const { contentWidth } = useLayout();
 
   const plans = data.plans || [];
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<PlannerFilter>('all');
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<PlannerTask>(emptyTask());
   const [pickStart, setPickStart] = useState(false);
@@ -52,38 +59,12 @@ export function Planner() {
 
   const personnel = data.teachers.map((t) => ({ label: t.name, value: t.id }));
 
-  const counts = useMemo(() => ({
-    all: plans.length,
-    todo: plans.filter((p) => p.status === 'todo').length,
-    doing: plans.filter((p) => p.status === 'doing').length,
-    done: plans.filter((p) => p.status === 'done').length,
-    late: plans.filter((p) => p.status !== 'done' && p.dueDate && p.dueDate < today).length,
-  }), [plans, today]);
+  const counts = useMemo(() => plannerCounts(plans, today), [plans, today]);
 
-  const visible = useMemo(() => {
-    const base = plans.filter((p) => {
-      if (filter === 'done') return p.status === 'done';
-      if (filter === 'today') return p.status !== 'done' && ((p.dueDate && p.dueDate <= today) || p.startDate === today);
-      if (filter === 'week') return p.status !== 'done' && ((p.dueDate && p.dueDate >= today && p.dueDate <= weekEnd) || (p.startDate && p.startDate >= today && p.startDate <= weekEnd));
-      return true;
-    });
-    const rank: Record<PlannerPriority, number> = { high: 0, medium: 1, low: 2 };
-    return [...base].sort((a, b) => {
-      if (a.status === 'done' && b.status !== 'done') return 1;
-      if (b.status === 'done' && a.status !== 'done') return -1;
-      const byPriority = rank[a.priority] - rank[b.priority];
-      if (byPriority) return byPriority;
-      return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
-    });
-  }, [plans, filter, today, weekEnd]);
+  const visible = useMemo(() => visiblePlannerTasks(plans, filter, today, weekEnd), [plans, filter, today, weekEnd]);
 
   const upsert = (task: PlannerTask) => {
-    update((d) => {
-      const list = d.plans || [];
-      const exists = list.some((p) => p.id === task.id);
-      const plansNext = exists ? list.map((p) => (p.id === task.id ? task : p)) : [{ ...task, id: uid(), createdAt: Date.now() }, ...list];
-      return { ...d, plans: plansNext };
-    });
+    update((d) => ({ ...d, plans: upsertPlannerTask(d.plans || [], task, uid) }));
   };
 
   const saveForm = () => {
@@ -95,15 +76,10 @@ export function Planner() {
   };
 
   const cycleStatus = (task: PlannerTask) => {
-    const order: PlannerStatus[] = ['todo', 'doing', 'done'];
-    const next = order[(order.indexOf(task.status) + 1) % order.length];
-    update((d) => ({
-      ...d,
-      plans: (d.plans || []).map((p) => (p.id === task.id ? { ...p, status: next, doneAt: next === 'done' ? Date.now() : undefined } : p)),
-    }));
+    update((d) => ({ ...d, plans: cyclePlannerStatus(d.plans || [], task.id) }));
   };
 
-  const remove = (id: string) => update((d) => ({ ...d, plans: (d.plans || []).filter((p) => p.id !== id) }));
+  const remove = (id: string) => update((d) => ({ ...d, plans: removePlannerTask(d.plans || [], id) }));
 
   const openNew = () => { setForm(emptyTask()); setOpen(true); };
   const openEdit = (t: PlannerTask) => { setForm({ ...emptyTask(), ...t }); setOpen(true); };
@@ -171,7 +147,7 @@ export function Planner() {
         </Row>
         <Segmented
           value={filter}
-          onChange={(k) => setFilter(k as Filter)}
+          onChange={(k) => setFilter(k as PlannerFilter)}
           items={[
             { key: 'all', label: 'همه', icon: 'apps-outline', size: 11 },
             { key: 'today', label: 'امروز', icon: 'today-outline', size: 11 },
