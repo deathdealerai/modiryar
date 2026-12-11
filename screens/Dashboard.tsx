@@ -116,7 +116,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
                 <T size={12.5} color={theme.subtext} style={{ lineHeight: 22 }}>{mgmtQuote}</T>
                 {todayOccasion ? (
                   <Row gap={5} style={{ alignItems: 'center', marginTop: 8 }}>
-                    <IconGlyph name="megaphone" size={16} />
+                    <Ionicons name="calendar-number-outline" size={15} color={theme.primary} />
                     <T size={11.5} weight="700" color={theme.primary}>امروز، روز {todayOccasion}</T>
                   </Row>
                 ) : null}

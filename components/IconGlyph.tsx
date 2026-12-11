@@ -4,29 +4,33 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 /**
- * نمایش یک آیکون که یا «نام آیکون Ionicons» است یا «تصویر استیکر».
- * چرا؟ چند مورد در برنامه آیکون اختصاصی تصویری دارند (مثل چک‌لیست بهداشت و فضا)
- * ولی بقیه از کتابخانهٔ آیکون می‌آیند. این کامپوننت هر دو حالت را یکسان نشان می‌دهد
- * تا صفحه‌ها از جزئیات تصویر خبر نداشته باشند.
+ * نمایش یک آیکون که یا «نام آیکون Ionicons» است یا «آیکون اختصاصی برنامه».
+ * چرا؟ چند مورد در برنامه آیکون اختصاصی دارند (شیپور، مدرسه روی کف دست) ولی
+ * بقیه از کتابخانهٔ آیکون می‌آیند. این کامپوننت هر دو را یکسان نشان می‌دهد و
+ * رنگ تم را به همه می‌دهد تا با تغییر تم، همه با هم عوض شوند.
  */
 import React from 'react';
-import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from './ui';
+import { IconHorn, IconSchoolOnHand } from './StickerIcons';
 
-/** فهرست استیکرهای تصویری برنامه (کلید = همان مقدار فیلد icon) */
-export const IMAGE_ICONS: Record<string, any> = {
-  'school-on-hand': require('../assets/stickers/school-on-hand.png'),
-  megaphone: require('../assets/stickers/megaphone.png'),
-};
+/** نام‌هایی که آیکون اختصاصی (برداری) دارند — بقیه از Ionicons می‌آیند */
+export const CUSTOM_ICONS = ['school-on-hand', 'megaphone'] as const;
 
 export function isImageIcon(name?: string): boolean {
-  return !!name && !!IMAGE_ICONS[name];
+  return !!name && (CUSTOM_ICONS as readonly string[]).includes(name);
 }
 
+/** سازگاری با کد قبلی: هر نامی که آیکون اختصاصی دارد */
+export const IMAGE_ICONS: Record<string, true> = {
+  'school-on-hand': true,
+  megaphone: true,
+};
+
 export function IconGlyph({ name, size = 22, color, style }: { name: string; size?: number; color?: string; style?: any }) {
-  const source = IMAGE_ICONS[name];
-  if (source) {
-    return <Image source={source} style={[{ width: size, height: size }, style]} contentFit="contain" accessibilityLabel={name === 'school-on-hand' ? 'مدرسه بر دست' : 'شیپور'} />;
-  }
-  return <Ionicons name={name as any} size={size} color={color} />;
+  const theme = useTheme();
+  const tint = color || theme.primary;
+  if (name === 'school-on-hand') return <IconSchoolOnHand size={size} color={tint} />;
+  if (name === 'megaphone') return <IconHorn size={size} color={tint} />;
+  return <Ionicons name={name as any} size={size} color={tint} style={style} />;
 }
