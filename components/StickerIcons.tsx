@@ -36,24 +36,27 @@ export function IconHorn({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { 
 
 /** ساختمان مدرسه روی کف دست — آیکون چک‌لیست «بهداشت و فضا» */
 export function IconSchoolOnHand({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
+  /** در اندازه‌های ریز، جزئیات (پرچم، مچ، پنجره) حذف می‌شود تا آیکون خوانا بماند */
+  const simple = size < 24;
+  const sw = simple ? strokeWidth * 1.25 : strokeWidth;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {/* کف دست (کاسهٔ دست) */}
       <Path
         d="M4.1 13.5c0 4.3 2.9 6.8 7.9 6.8s7.9-2.5 7.9-6.8"
         stroke={color}
-        strokeWidth={strokeWidth}
+        strokeWidth={sw}
         strokeLinecap="round"
       />
       {/* مچ دست */}
-      <Path d="M9.7 20.7v1.5M14.3 20.7v1.5" stroke={color} strokeWidth={strokeWidth * 0.8} strokeLinecap="round" opacity={0.7} />
+      {!simple && <Path d="M9.7 20.7v1.5M14.3 20.7v1.5" stroke={color} strokeWidth={strokeWidth * 0.8} strokeLinecap="round" opacity={0.7} />}
       {/* ساختمان مدرسه */}
-      <Path d="M7.3 8.5 12 5.1l4.7 3.4" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" strokeLinecap="round" />
-      <Path d="M8.3 8.5h7.4v4.1H8.3z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
+      <Path d={simple ? 'M7.1 9 12 5.2l4.9 3.8' : 'M7.3 8.5 12 5.1l4.7 3.4'} stroke={color} strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
+      <Path d="M8.3 8.5h7.4v4.1H8.3z" stroke={color} strokeWidth={sw} strokeLinejoin="round" />
       {/* پنجره/در */}
-      <Path d="M11 12.6v-2.2h2v2.2" stroke={color} strokeWidth={strokeWidth * 0.85} strokeLinejoin="round" />
+      <Path d="M11 12.6v-2.2h2v2.2" stroke={color} strokeWidth={simple ? sw : strokeWidth * 0.85} strokeLinejoin="round" />
       {/* پرچم کوچک روی سقف */}
-      <Circle cx={12} cy={4.1} r={0.9} fill={color} />
+      {!simple && <Circle cx={12} cy={4.1} r={0.9} fill={color} />}
     </Svg>
   );
 }
