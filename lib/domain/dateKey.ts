@@ -34,3 +34,22 @@ export function prettyDateKey(key: string): string {
   if (!y || !m || !d) return key || '—';
   return `${toFa(String(d))} ${jMonths[m - 1] ?? ''} ${toFa(String(y))}`;
 }
+
+/* ------------------------- انتخاب سال در تقویم ------------------------- */
+
+/** بازهٔ مجاز سال‌های شمسی در تقویم برنامه (درخواست کاربر در ۱٫۰٫۱۲) */
+export const JALALI_YEAR_MIN = 1330;
+export const JALALI_YEAR_MAX = 1433;
+
+/** سال را داخل بازهٔ مجاز نگه می‌دارد */
+export function clampJalaliYear(year: number): number {
+  if (!Number.isFinite(year)) return JALALI_YEAR_MIN;
+  return Math.min(JALALI_YEAR_MAX, Math.max(JALALI_YEAR_MIN, Math.trunc(year)));
+}
+
+/** فهرست سال‌های قابل انتخاب (نزولی: جدیدترین اول) */
+export function jalaliYearOptions(): number[] {
+  const out: number[] = [];
+  for (let y = JALALI_YEAR_MAX; y >= JALALI_YEAR_MIN; y--) out.push(y);
+  return out;
+}
