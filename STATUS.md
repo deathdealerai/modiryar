@@ -26,6 +26,9 @@
 - **دسترس‌پذیری:** `accessibilityRole/Label` روی کامپوننت‌های مشترک، حداقل فونت ۱۱٫۵px، **CSP** و هدرهای امنیتی روی Vercel، سرویس‌ورکر `modiryar-v11`.
 - **تست:** `npm test` → ۹/۹ · `test_1010.py` → ۱۸/۱۸ · `test_109.py` → ۲۳/۲۳.
 - فهرست کامل: `FIXES-1.0.10.md`. **انجام‌نشده به‌درخواست کاربر:** قفل پروندهٔ دانش‌آموزان و تغییر داده‌های نمونه.
+- **انتشار:** GitHub `d755e4f` + `d1d255d` + `060aa2f` روی `main` · Vercel https://modiryar-app.vercel.app (production, CSP فعال, sw v11)
+- **بیلد اندروید:** EAS `96edfccb-e624-40eb-8f57-53a8f877276f` (FINISHED · ۱٫۰٫۱۰ · versionCode ۱۰) · APK 45MB: https://drive.google.com/file/d/19XC3WleK2y7YrJZiZPDD53vRjvu9wC-K/view
+- **کد منبع:** https://drive.google.com/file/d/1N2ULog_uv27iTSDi8fKFJBtnA_F7dM3K/view · **مستند رفع باگ:** https://docs.google.com/document/d/1slMizfMi7drd4hRTcpaxf9OfGE2ci3SD/edit
 
 ## انتشار نسخهٔ ۱٫۰٫۹ (GitHub + Vercel)
 
