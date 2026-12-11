@@ -263,6 +263,68 @@ export async function fireTestAlarm(seconds = 8): Promise<boolean> {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* اعلان فوری «اطلاع‌رسانی» (بدون زنگ آلارم)                            */
+/* ------------------------------------------------------------------ */
+
+export const INFO_CHANNEL_ID = 'modiryar-info-v1';
+
+/** کانال اطلاعاتی برای اعلان‌های معمولی (به‌روزرسانی برنامه و مانند آن) */
+async function ensureInfoChannel() {
+  const mod = await notif();
+  if (!mod || Platform.OS !== 'android') return;
+  try {
+    await mod.setNotificationChannelAsync(INFO_CHANNEL_ID, {
+      name: 'اطلاع‌رسانی مدیریار',
+      description: 'خبر به‌روزرسانی و پیام‌های اطلاع‌رسانی برنامه',
+      importance: mod.AndroidImportance.DEFAULT,
+      enableVibrate: true,
+      vibrationPattern: [0, 220, 160, 220],
+      sound: 'default',
+    } as any);
+  } catch {
+    // در صورت خطا، اعلان با کانال پیش‌فرض نمایش داده می‌شود
+  }
+}
+
+/**
+ * نمایش اعلان فوری (همان لحظه).
+ * روی وب از Notification API استفاده می‌شود و روی اندروید/iOS از کانال اطلاعاتی.
+ */
+export async function notifyNow(title: string, body: string, data?: Record<string, unknown>): Promise<boolean> {
+  const mod = await notif();
+  if (mod) {
+    const perm = await ensureAlarmPermission();
+    if (perm !== 'granted') return false;
+    await ensureInfoChannel();
+    try {
+      await mod.scheduleNotificationAsync({
+        content: {
+          title,
+          body,
+          sound: 'default',
+          data: data || {},
+          ...(Platform.OS === 'android' ? { channelId: INFO_CHANNEL_ID } : {}),
+        } as any,
+        trigger: null as any,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  // وب: اگر کاربر اجازه داده باشد
+  try {
+    if (typeof window !== 'undefined' && 'Notification' in window && (window as any).Notification.permission === 'granted') {
+      new (window as any).Notification(title, { body });
+      return true;
+    }
+  } catch {
+    // بی‌صدا نادیده گرفته می‌شود
+  }
+  return false;
+}
+
 /** چند آلارم زمان‌بندی‌شده در سیستم‌عامل منتظرند؟ (برای نمایش وضعیت در تنظیمات) */
 export async function scheduledAlarmCount(): Promise<number> {
   const mod = await notif();

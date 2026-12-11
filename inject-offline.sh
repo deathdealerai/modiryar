@@ -93,9 +93,20 @@ grep -q '<html lang="fa"' "$HTML" || sed -i.bak 's/<html/<html lang="fa"/' "$HTM
 
 rm -f "$HTML.bak"
 
+# --- فایل نسخه (برای اطلاع‌رسانی به‌روزرسانی در نسخه‌های نصب‌شده)
+if [ -f "$SRC/version.json" ]; then
+  cp "$SRC/version.json" "$DIST/version.json"
+  APP_VER=$(node -p "require('./app.json').expo.version" 2>/dev/null || echo "")
+  FILE_VER=$(node -p "require('./$SRC/version.json').version" 2>/dev/null || echo "")
+  if [ -n "$APP_VER" ] && [ -n "$FILE_VER" ] && [ "$APP_VER" != "$FILE_VER" ]; then
+    echo "⚠ نسخهٔ فایل version.json ($FILE_VER) با app.json ($APP_VER) یکی نیست"
+  fi
+  echo "→ version.json در خروجی گذاشته شد"
+fi
+
 # سلامت‌سنجی
 ok=1
-for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/icons/v2/icon-192.png" "$DIST/icons/icon-512.png" "$DIST/icons/maskable-512.png"; do
+for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/version.json" "$DIST/icons/v2/icon-192.png" "$DIST/icons/icon-512.png" "$DIST/icons/maskable-512.png"; do
   [ -f "$f" ] || { echo "✗ نبود: $f"; ok=0; }
 done
 grep -q 'manifest.webmanifest' "$HTML" || { echo "✗ لینک manifest در index.html نیست"; ok=0; }

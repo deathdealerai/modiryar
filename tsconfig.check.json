@@ -15,5 +15,11 @@
     "lib/**/*.ts",
     "lib/**/*.tsx"
   ],
-  "exclude": ["node_modules", "metro.config.js", "lib/emptyModule.js", "dist", "site"]
+  "exclude": [
+    "node_modules",
+    "metro.config.js",
+    "lib/emptyModule.js",
+    "dist",
+    "site"
+  ]
 }

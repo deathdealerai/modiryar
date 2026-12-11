@@ -41,6 +41,7 @@ import { FadeSlide, PressableScale, useHaptics } from './components/motion';
 import { InstallBanner } from './components/InstallBanner';
 import { Splash } from './components/Splash';
 import { AlarmWatcher } from './components/AlarmWatcher';
+import { UpdateNotice } from './components/UpdateNotice';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { describeStorageError } from './lib/storage';
 
@@ -190,6 +191,7 @@ function Shell() {
           </View>
         )}
         <AlarmWatcher />
+        <UpdateNotice />
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
       </View>

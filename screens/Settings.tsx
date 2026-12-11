@@ -18,7 +18,7 @@ const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg=='
 const TELE = 'http://T.me/moallemaneha_edu';
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
-const APP_VERSION = '1.0.10';
+const APP_VERSION = '1.0.11';
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useTheme();

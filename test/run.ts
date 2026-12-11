@@ -18,6 +18,10 @@ import {
 } from '../lib/domain/finance';
 import { classDay, setStatus, markAll, countStatuses, presencePercent } from '../lib/domain/attendance';
 import { examsOnDate } from '../lib/domain/exams';
+import { classOptions, scheduleItemsFor, renameClassReferences, updateClass } from '../lib/domain/classes';
+import { parseTime, formatTime, resolveTime } from '../lib/domain/time';
+import { compareVersions, isNewerVersion, parseUpdateInfo, shouldAnnounce } from '../lib/domain/versions';
+import { readFileSync } from 'node:fs';
 import { isSafeExternalUrl, prepareExternalUrl } from '../lib/security/urlPolicy';
 import { parseBackupText, stripDangerousKeys, MAX_BACKUP_CHARS } from '../lib/security/backup';
 import {
@@ -323,6 +327,96 @@ test('تغییر وضعیت و حذف کار', () => {
   assert.equal(doneTwice[0].status, 'done');
   assert.equal(doneTwice[0].doneAt, 600);
   assert.deepEqual(removePlannerTask(list, 'a'), []);
+});
+
+/* ---------------------- منطق دامنه: کلاس‌ها ---------------------- */
+const CLASSES: any[] = [
+  { id: 'c1', name: '۷ الف', students: [] },
+  { id: 'c2', name: '۸ الف', students: [] },
+];
+
+test('گزینه‌های منوی کلاس از فهرست کلاس‌ها ساخته می‌شود', () => {
+  assert.deepEqual(classOptions(CLASSES), [
+    { label: '۷ الف', value: 'c1' },
+    { label: '۸ الف', value: 'c2' },
+  ]);
+});
+
+test('برنامهٔ یک روز با فیلتر کلاس درست برمی‌گردد و مرتب است', () => {
+  const schedule: any[] = [
+    { id: 's2', day: 0, period: 3, className: '۷ الف', year: '1405-1406' },
+    { id: 's1', day: 0, period: 1, className: '۷ الف', year: '1405-1406' },
+    { id: 's3', day: 0, period: 2, className: '۸ الف', year: '1405-1406' },
+    { id: 's4', day: 1, period: 1, className: '۷ الف', year: '1405-1406' },
+  ];
+  assert.deepEqual(scheduleItemsFor(schedule, { day: 0, year: '1405-1406' }).map((x) => x.id), ['s1', 's3', 's2']);
+  assert.deepEqual(scheduleItemsFor(schedule, { day: 0, year: '1405-1406', className: '۷ الف' }).map((x) => x.id), ['s1', 's2']);
+});
+
+test('تغییر نام کلاس در برنامه/امتحان/جلسه منتشر می‌شود', () => {
+  const effects = renameClassReferences('۷ الف', '۷ الف (ب)', {
+    schedule: [{ id: 's', day: 0, period: 1, className: '۷ الف', year: 'y' }] as any,
+    exams: [{ id: 'e', className: '۷ الف' }] as any,
+    meetings: [{ id: 'm', className: '۸ الف' }] as any,
+  });
+  assert.equal(effects.schedule![0].className, '۷ الف (ب)');
+  assert.equal(effects.exams![0].className, '۷ الف (ب)');
+  assert.equal(effects.meetings, undefined); // جلسهٔ کلاس دیگر دست نمی‌خورد
+});
+
+test('اگر نام تغییر نکند هیچ بخشی بازنویسی نمی‌شود', () => {
+  assert.deepEqual(renameClassReferences('۷ الف', '۷ الف', { schedule: [] as any }), {});
+});
+
+test('ویرایش کلاس فقط نام و پایه را عوض می‌کند و دانش‌آموزان را نگه می‌دارد', () => {
+  const classes = [{ id: 'c1', name: 'قدیم', grade: 'هفتم', students: [{ id: 's1', name: 'الف' }] }];
+  const out = updateClass(classes as any, 'c1', { name: 'جدید', grade: 'هشتم' });
+  assert.equal(out[0].name, 'جدید');
+  assert.equal(out[0].grade, 'هشتم');
+  assert.deepEqual(out[0].students, [{ id: 's1', name: 'الف' }]);
+});
+
+/* ------------------ منطق دامنه: ساعت و به‌روزرسانی ------------------ */
+test('تجزیه و قالب‌بندی ساعت', () => {
+  assert.deepEqual(parseTime('14:35'), [14, 35]);
+  assert.deepEqual(parseTime('۹:۰۵'), [0, 0]);
+  assert.deepEqual(parseTime(''), [0, 0]);
+  assert.equal(formatTime(8, 5), '08:05');
+});
+
+test('مقایسهٔ نسخه‌ها درست است', () => {
+  assert.equal(compareVersions('1.0.11', '1.0.10'), 1);
+  assert.equal(compareVersions('1.0.10', '1.0.11'), -1);
+  assert.equal(compareVersions('1.0', '1.0.0'), 0);
+  assert.equal(isNewerVersion('1.0.12', '1.0.11'), true);
+  assert.equal(isNewerVersion('1.0.11', '1.0.11'), false);
+});
+
+test('فایل نسخهٔ نامعتبر پذیرفته نمی‌شود و نسخهٔ «بعداً» تکرار نمی‌شود', () => {
+  assert.equal(parseUpdateInfo(null), null);
+  assert.equal(parseUpdateInfo({ version: 'abc' }), null);
+  const info = parseUpdateInfo({ version: '1.0.12', notes: 'نو', url: 'https://x.test/app' })!;
+  assert.equal(info.version, '1.0.12');
+  assert.equal(shouldAnnounce(info, '', '1.0.11'), true);
+  assert.equal(shouldAnnounce(info, '1.0.12', '1.0.11'), false);
+  assert.equal(shouldAnnounce(info, '', '1.0.12'), false);
+});
+
+test('نسخهٔ کد، app.json و فایل version.json همگام‌اند', () => {
+  const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf-8'));
+  const feed = JSON.parse(readFileSync(new URL('../web/version.json', import.meta.url), 'utf-8'));
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
+  const appVersion = app.expo?.version;
+  assert.equal(appVersion, feed.version, 'app.json با web/version.json یکی نیست');
+  assert.equal(appVersion, pkg.version, 'app.json با package.json یکی نیست');
+  assert.equal(isNewerVersion(feed.version, '1.0.10'), true);
+});
+
+test('ساعت پیش‌فرض انتخابگر: مقدار خالی ⇒ اکنون', () => {
+  assert.deepEqual(resolveTime('', [9, 45]), [9, 45]);
+  assert.deepEqual(resolveTime('abc', [9, 45]), [9, 45]);
+  assert.deepEqual(resolveTime('14:30', [9, 45]), [14, 30]);
+  assert.equal(formatTime(...resolveTime('14:30', [9, 45])), '14:30');
 });
 
 /* -------------------------------- اجرا -------------------------------- */
