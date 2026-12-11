@@ -13,6 +13,25 @@
 
 
 
+
+## انتشار نسخهٔ ۱٫۰٫۹ (GitHub + Vercel)
+
+| مورد | نشانی |
+|---|---|
+| مخزن GitHub | https://github.com/deathdealerai/modiryar |
+| کامیت این نسخه | `e78e8a8` — «مدیریار ۱٫۰٫۹ — …» روی شاخهٔ `main` |
+| سایت زندهٔ Vercel | https://modiryar-app.vercel.app |
+| دامنه‌های مستعار | modiryar-edu.vercel.app · modiryar-psi.vercel.app · modiryar-mahdi-hemati.vercel.app |
+| شناسهٔ استقرار | `dpl_7jYYYCcyzrSaA56GSRyBmZwepRpN` (READY · production) |
+| اینسپکتور | https://vercel.com/mahdi-hemati/modiryar/7jYYYCcyzrSaA56GSRyBmZwepRpN |
+
+**بررسی پس از انتشار:** `GET /` → ۲۰۰ با همان باندل محلی (`index-b40e49a6…js`)،
+`sw.js` → `modiryar-v10`، `manifest.webmanifest` → ۲۰۰، و md5 آیکون ۵۱۲ روی سرور با نسخهٔ محلی یکسان.
+اسموک‌تست کامل روی دامنهٔ زنده: **۲۳/۲۳ سنجه سبز**، بدون خطای کنسول.
+
+**روش انتشار:** `git push` به `main` + `cd site && vercel deploy --prod --yes --name modiryar --token=…`
+(توکن‌ها فقط در `.deploy.env` می‌مانند و در مخزن/زیپ نیستند).
+
 ## ۱٫۰٫۹ — هفت خواستهٔ تازه (نسخهٔ ۳۲)
 
 | # | خواسته | چه شد | فایل |
