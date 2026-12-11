@@ -42,8 +42,8 @@ export function TodayProgress({ checklists, onOpen }: { checklists: Checklist[];
                 <PressableScale key={c.id} onPress={() => onOpen(c.id)} haptic="light" scaleTo={0.98}>
                   <Row gap={8} style={{ alignItems: 'center' }}>
                     {/* آیکون بزرگ‌تر و کادر کمی بزرگ‌تر تا آیکون‌های خطی در این نوار خوانا باشند */}
-                    <View style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                      <IconGlyph name={c.icon} size={18} color={theme.primary} />
+                    <View testID={`chk-icon-${c.id}`} style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                      <IconGlyph name={c.icon} size={20} color={theme.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
                       <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>

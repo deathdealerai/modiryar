@@ -6,7 +6,7 @@
 import React from 'react';
 import { View, Pressable, StyleSheet, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { IconHorn, IconSchoolOnHand } from '../StickerIcons';
+import { IconHorn, IconSchoolBuilding } from '../StickerIcons';
 import { R, SP, cardShadow } from '../../lib/theme';
 import { useTheme } from './hooks';
 import { T } from './typography';
@@ -119,7 +119,7 @@ export function ListRow({ icon, iconColor, title, subtitle, right, onPress, styl
 export function IconCircle({ name, color, bg, size = 20 }: { name: any; color: string; bg: string; size?: number }) {
   return (
     <View style={{ width: size + 22, height: size + 22, borderRadius: (size + 22) / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      {name === 'school-on-hand' ? <IconSchoolOnHand size={size + 2} color={color} />
+      {name === 'school-on-hand' || name === 'school-building' ? <IconSchoolBuilding size={size + 2} color={color} />
         : name === 'megaphone' ? <IconHorn size={size + 2} color={color} />
         : <Ionicons name={name} size={size} color={color} />}
     </View>

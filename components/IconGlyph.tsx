@@ -12,10 +12,10 @@
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './ui';
-import { IconHorn, IconSchoolOnHand } from './StickerIcons';
+import { IconHorn, IconSchoolBuilding } from './StickerIcons';
 
 /** نام‌هایی که آیکون اختصاصی (برداری) دارند — بقیه از Ionicons می‌آیند */
-export const CUSTOM_ICONS = ['school-on-hand', 'megaphone'] as const;
+export const CUSTOM_ICONS = ['school-on-hand', 'school-building', 'megaphone'] as const;
 
 export function isImageIcon(name?: string): boolean {
   return !!name && (CUSTOM_ICONS as readonly string[]).includes(name);
@@ -24,13 +24,14 @@ export function isImageIcon(name?: string): boolean {
 /** سازگاری با کد قبلی: هر نامی که آیکون اختصاصی دارد */
 export const IMAGE_ICONS: Record<string, true> = {
   'school-on-hand': true,
+  'school-building': true,
   megaphone: true,
 };
 
 export function IconGlyph({ name, size = 22, color, style }: { name: string; size?: number; color?: string; style?: any }) {
   const theme = useTheme();
   const tint = color || theme.primary;
-  if (name === 'school-on-hand') return <IconSchoolOnHand size={size} color={tint} />;
+  if (name === 'school-on-hand' || name === 'school-building') return <IconSchoolBuilding size={size} color={tint} />;
   if (name === 'megaphone') return <IconHorn size={size} color={tint} />;
   return <Ionicons name={name as any} size={size} color={tint} style={style} />;
 }

@@ -34,29 +34,38 @@ export function IconHorn({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { 
   );
 }
 
-/** ساختمان مدرسه روی کف دست — آیکون چک‌لیست «بهداشت و فضا» */
-export function IconSchoolOnHand({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
-  /** در اندازه‌های ریز، جزئیات (پرچم، مچ، پنجره) حذف می‌شود تا آیکون خوانا بماند */
-  const simple = size < 24;
-  const sw = simple ? strokeWidth * 1.25 : strokeWidth;
+/**
+ * ساختمان مدرسه — آیکون اختصاصی چک‌لیست «بهداشت و فضا»
+ *
+ * نسخهٔ ۱٫۰٫۱۳: کف دست حذف شد و خودِ ساختمان مدرسه با همان زبان تصویری
+ * آیکون‌های همسایه (clipboard / people / cart) کشیده شد: خطی، بدون رنگ ثابت،
+ * با ضخامت و گردی هم‌اندازه؛ پس با تغییر تم، دقیقاً مثل بقیه رنگ عوض می‌کند.
+ */
+export function IconSchoolBuilding({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
+  /** زیر ۲۰ پیکسل پنجره‌ها حذف می‌شوند تا آیکون شلوغ نشود؛ سقف، درِ ورودی و پرچم می‌مانند */
+  const tiny = size < 20;
+  const sw = strokeWidth;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      {/* کف دست (کاسهٔ دست) */}
-      <Path
-        d="M4.1 13.5c0 4.3 2.9 6.8 7.9 6.8s7.9-2.5 7.9-6.8"
-        stroke={color}
-        strokeWidth={sw}
-        strokeLinecap="round"
-      />
-      {/* مچ دست */}
-      {!simple && <Path d="M9.7 20.7v1.5M14.3 20.7v1.5" stroke={color} strokeWidth={strokeWidth * 0.8} strokeLinecap="round" opacity={0.7} />}
-      {/* ساختمان مدرسه */}
-      <Path d={simple ? 'M7.1 9 12 5.2l4.9 3.8' : 'M7.3 8.5 12 5.1l4.7 3.4'} stroke={color} strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
-      <Path d="M8.3 8.5h7.4v4.1H8.3z" stroke={color} strokeWidth={sw} strokeLinejoin="round" />
-      {/* پنجره/در */}
-      <Path d="M11 12.6v-2.2h2v2.2" stroke={color} strokeWidth={simple ? sw : strokeWidth * 0.85} strokeLinejoin="round" />
-      {/* پرچم کوچک روی سقف */}
-      {!simple && <Circle cx={12} cy={4.1} r={0.9} fill={color} />}
+      {/* پرچم مدرسه روی سقف */}
+      <Path d="M12 6V1.9" stroke={color} strokeWidth={sw * 0.95} strokeLinecap="round" />
+      <Path d="M12 2.1h3.3l-1 1.2 1 1.2H12z" fill={color} />
+      {/* سقف پهن و کم‌شیب (نشانهٔ ساختمان آموزشی) */}
+      <Path d="M3.4 10.6 12 5.7l8.6 4.9" stroke={color} strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
+      {/* بدنه */}
+      <Path d="M5.3 10.9v8.6h13.4v-8.6" stroke={color} strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
+      {/* درِ ورودی */}
+      <Path d="M10.3 19.5v-3.9a1.7 1.7 0 0 1 3.4 0v3.9" stroke={color} strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
+      {/* پنجره‌ها */}
+      {!tiny && (
+        <>
+          <Path d="M7.6 12.7h1.7v1.7H7.6z" stroke={color} strokeWidth={sw * 0.8} strokeLinejoin="round" />
+          <Path d="M14.7 12.7h1.7v1.7h-1.7z" stroke={color} strokeWidth={sw * 0.8} strokeLinejoin="round" />
+        </>
+      )}
     </Svg>
   );
 }
+
+/** نام قدیمی برای سازگاری با دادهٔ ذخیره‌شده ('school-on-hand') */
+export const IconSchoolOnHand = IconSchoolBuilding;
