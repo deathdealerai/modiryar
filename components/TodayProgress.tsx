@@ -23,7 +23,7 @@ export function TodayProgress({ checklists, onOpen }: { checklists: Checklist[];
         <ProgressRing size={96} stroke={11} progress={pct} color={theme.primary} track={theme.primarySoft}>
           <View style={{ alignItems: 'center' }}>
             <CountUp value={pctFa} size={23} weight="800" color={theme.primary} suffix="٪" />
-            <T size={9} color={theme.muted} style={{ marginTop: -2 }}>امروز</T>
+            <T size={11} color={theme.muted} style={{ marginTop: -2 }}>امروز</T>
           </View>
         </ProgressRing>
 
