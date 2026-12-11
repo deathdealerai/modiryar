@@ -59,7 +59,7 @@ components/
 | `48132e9` | ابزار اثبات بصری (تثبیت تصادفی و انتظار تثبیت) | مقایسهٔ پیکسلی قابل اتکا |
 | `1f84026` | جداسازی کانال «تم» از «داده» + امنیت نشانی‌ها + اعتبارسنجی پشتیبان | ۲۶ تست |
 | `527519f` | استخراج کامل منطق «برنامه ریزی» به `lib/domain/planner.ts` | ۳۲ تست |
-| `__NEXT__` | حذف `components/BirthdayModal.tsx` (بدون مصرف‌کننده) و افزودن این مستند | کد مرده صفر در `components/` |
+| `fcb6c52` | حذف `components/BirthdayModal.tsx` (بدون مصرف‌کننده) و افزودن این مستند | کد مرده صفر در `components/` |
 
 ### ۲-۱. جداسازی منطق تجاری از لایهٔ رابط کاربری
 - **مالی:** `financeTotals`، `totalsByCategory`، `countsByCategory`، `documentsOfCategory`،
