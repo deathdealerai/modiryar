@@ -1,74 +1,118 @@
+/**
+ * مدیریار — دستیار مدیریت مدرسه
+ * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
+ * © ۱۴۰۵ — کلیه حقوق محفوظ است.
+ */
 import React, { useMemo, useRef, useState } from 'react';
-import { View, ScrollView, Pressable, Platform } from 'react-native';
+import { View, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
-import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow, Dropdown, ListRow } from '../components/ui';
+import { T, Card, Row, Sheet, Field, Button, EmptyState, useTheme, useLayout, SearchField, IconCircle, Pill } from '../components/ui';
 import { SchedulePoster } from '../components/SchedulePoster';
-import { useStore, uid, ScheduleItem } from '../lib/store';
+import { useStore, uid, roleMeta } from '../lib/store';
 import { toFa } from '../lib/persian';
 import { buildPosterData, buildPosterText, WEEK_DAYS } from '../lib/schedulePoster';
 import { exportSchedulePdf, exportSchedulePng, ExportMode } from '../lib/scheduleExport';
 import { shareText } from '../lib/share';
-import { classOptions, findClass, scheduleItemsFor } from '../lib/domain/classes';
+import {
+  MAX_PERIOD_COUNT, MIN_PERIOD_COUNT,
+  periodLabel, periodCountFor, setPeriodCount,
+  scheduleCell, upsertScheduleCell, clearScheduleCell, classScheduleStats,
+  teacherChoices,
+} from '../lib/domain/schedule';
 
 const DAYS = WEEK_DAYS;
+/** اندازه‌های جدول هفتگی — عرض ستون‌ها بر اساس فضای موجود محاسبه می‌شود */
+const ROW_H = 54;
+const HEAD_H = 38;
+const DAY_W = 60;
+const COL_GAP = 4;
 
 /**
- * «برنامه کلاسی» — هم به‌صورت تمام‌صفحه (از «سایر امکانات») و هم
- * جاسازی‌شده در «امور آموزشی» (بین پرسنل مدرسه و برنامه امتحانی) استفاده می‌شود.
+ * «برنامه کلاسی» — دو نمای پیوسته:
+ *  ۱) فهرست کلاس‌ها (مثل بخش دانش‌آموزان) — هر کلاس یک کارت
+ *  ۲) جدول هفتگی همان کلاس: ردیف = روزهای هفته، ستون = زنگ‌ها
+ * با لمس هر خانه، درس و دبیر (از فهرست پرسنل) تعریف می‌شود.
+ * هم تمام‌صفحه (از «سایر امکانات») و هم جاسازی‌شده در «امور آموزشی» کار می‌کند.
  */
 export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
-  const [day, setDay] = useState(0);
-  /** کلاس انتخاب‌شده در منوی کشویی بالای صفحه ('all' = همهٔ کلاس‌ها) */
-  const [classFilterId, setClassFilterId] = useState<string>('all');
+  const { width: winW } = useWindowDimensions();
   const year = data.academicYear;
-  const [open, setOpen] = useState(false);
+
+  /** کلاس باز‌شده؛ null یعنی فهرست کلاس‌ها */
+  const [openClassId, setOpenClassId] = useState<string | null>(null);
+  const cls = data.classes.find((c) => c.id === openClassId) || null;
+  const periods = cls ? periodCountFor(data.schedulePeriods, cls.id) : 0;
+  /** عرض هر ستون زنگ: طوری که همهٔ زنگ‌ها بدون اسکرول در عرض صفحه جا شوند */
+  const tableW = Math.min(winW, contentWidth) - 32 - 20 - DAY_W;
+  const colW = Math.max(38, Math.floor((tableW - Math.max(0, periods - 1) * COL_GAP) / Math.max(1, periods)));
+
+  /** شیت خانهٔ جدول */
+  const [cellOpen, setCellOpen] = useState(false);
+  const [cellDay, setCellDay] = useState(0);
+  const [cellPeriod, setCellPeriod] = useState(1);
+  const [subject, setSubject] = useState('');
+  const [teacherId, setTeacherId] = useState<string | undefined>(undefined);
+  const [teacherName, setTeacherName] = useState('');
+  /** گام شیت: انتخاب دبیر از پرسنل */
+  const [pickTeacher, setPickTeacher] = useState(false);
+  const [q, setQ] = useState('');
+
+  /** شیت تعداد زنگ‌ها */
+  const [periodsOpen, setPeriodsOpen] = useState(false);
+  const [periodsDraft, setPeriodsDraft] = useState(5);
+
+  /** خروجی و اشتراک‌گذاری */
   const [exportOpen, setExportOpen] = useState(false);
   const [range, setRange] = useState<'week' | 'day'>('week');
+  const [day, setDay] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const posterRef = useRef<any>(null);
-  const [form, setForm] = useState<ScheduleItem>({ id: '', day: 0, period: 1, subject: '', className: '', room: '', teacher: '', year });
 
-  const selectedClass = findClass(data.classes, classFilterId);
-  const classChoices = classOptions(data.classes);
-  const items = scheduleItemsFor(data.schedule, { day, year, className: selectedClass?.name });
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 3200); };
+
+  const staff = useMemo(() => teacherChoices(data.teachers), [data.teachers]);
+  const filteredStaff = useMemo(() => {
+    const s = q.trim();
+    if (!s) return staff;
+    return staff.filter((t) => t.name.includes(s) || t.subject.includes(s) || roleMeta(t.role as any).label.includes(s));
+  }, [staff, q]);
 
   const posterArgs = useMemo(() => ({
     schedule: data.schedule,
     year,
     school: data.profile.school,
     manager: data.profile.manager,
-  }), [data.schedule, year, data.profile.school, data.profile.manager]);
+    onlyClass: cls ? { classId: cls.id, className: cls.name } : undefined,
+  }), [data.schedule, year, data.profile.school, data.profile.manager, cls]);
 
   const dayPoster = useMemo(() => buildPosterData({ ...posterArgs, onlyDay: day }), [posterArgs, day]);
   const weekPoster = useMemo(() => buildPosterData(posterArgs), [posterArgs]);
-
-  const fileNameBase = `modiryar-barname-${year}-${DAYS[day] || ''}`;
+  const fileNameBase = `modiryar-barname-${year}-${cls ? cls.name.replace(/\s/g, '-') : 'all'}-${DAYS[day] || ''}`;
 
   const runExport = async (kind: 'pdf' | 'png' | 'text', mode: ExportMode = 'save') => {
     if (busy) return;
     setBusy(true);
-    const data = range === 'week' ? weekPoster : dayPoster;
+    const payload = range === 'week' ? weekPoster : dayPoster;
     try {
       if (kind === 'text') {
         const r = await shareText('برنامه کلاسی', buildPosterText(dayPoster));
         flash(r === 'copied' ? 'متن برنامه کپی شد؛ در پیام‌رسان بچسبانید.' : r === 'failed' ? 'اشتراک‌گذاری متن ممکن نشد.' : 'متن برنامه آمادهٔ اشتراک‌گذاری شد.');
       } else if (kind === 'png') {
-        const r = await exportSchedulePng(data, `${fileNameBase}.png`, posterRef.current, mode);
+        const r = await exportSchedulePng(payload, `${fileNameBase}.png`, posterRef.current, mode);
         flash(r === 'shared' ? 'تصویر برنامه به اشتراک گذاشته شد.' : r === 'saved' ? 'تصویر برنامه در دستگاه ذخیره شد.' : 'ساخت تصویر ممکن نشد.');
       } else {
-        const r = await exportSchedulePdf(data, mode);
+        const r = await exportSchedulePdf(payload, mode);
         flash(
           r === 'shared' ? 'PDF برنامه به اشتراک گذاشته شد.'
-            : r === 'printed' ? 'پنجرهٔ چاپ باز شد؛ گزینهٔ «Save as PDF» را بزنید تا در دستگاه ذخیره شود.'
+            : r === 'printed' ? 'پنجرهٔ چاپ باز شد؛ گزینهٔ «Save as PDF» را بزنید.'
               : r === 'saved' ? 'فایل PDF در دستگاه ذخیره شد.'
                 : 'ساخت PDF ممکن نشد.',
         );
@@ -79,95 +123,245 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
     }
   };
 
-  const save = () => {
-    if (!form.subject.trim()) return;
-    update((d) => {
-      const exists = d.schedule.some((s) => s.id === form.id);
-      const schedule = exists ? d.schedule.map((s) => (s.id === form.id ? form : s)) : [...d.schedule, { ...form, id: uid() }];
-      return { ...d, schedule };
-    });
-    setOpen(false);
+  /** باز کردن شیت یک خانه از جدول */
+  const openCell = (d: number, p: number) => {
+    if (!cls) return;
+    const it = scheduleCell(data.schedule, { classId: cls.id, className: cls.name, day: d, period: p, year });
+    setCellDay(d);
+    setCellPeriod(p);
+    setDay(d);
+    setSubject(it?.subject || '');
+    setTeacherId(it?.teacherId || undefined);
+    setTeacherName(it?.teacher || '');
+    setQ('');
+    setPickTeacher(false);
+    setCellOpen(true);
   };
-  const remove = (id: string) => update((d) => ({ ...d, schedule: d.schedule.filter((s) => s.id !== id) }));
-  const add = () => {
-    setForm({
-      id: '', day, period: (items.length + 1), subject: '',
-      className: selectedClass?.name || '',
-      room: '', teacher: '', year,
-    });
-    setOpen(true);
-  };
-  const edit = (it: ScheduleItem) => { setForm({ ...it, year: it.year || data.academicYear }); setOpen(true); };
 
-  const exportButton = (
+  const saveCell = () => {
+    if (!cls || !subject.trim()) return;
+    update((s) => ({
+      ...s,
+      schedule: upsertScheduleCell(
+        s.schedule,
+        { classId: cls.id, className: cls.name, day: cellDay, period: cellPeriod, year },
+        { subject: subject.trim(), teacher: teacherName.trim(), teacherId },
+        uid,
+      ),
+    }));
+    setCellOpen(false);
+    flash(`${DAYS[cellDay]} • ${periodLabel(cellPeriod)} ذخیره شد`);
+  };
+
+  const removeCell = () => {
+    if (!cls) return;
+    update((s) => ({
+      ...s,
+      schedule: clearScheduleCell(s.schedule, { classId: cls.id, className: cls.name, day: cellDay, period: cellPeriod, year }),
+    }));
+    setCellOpen(false);
+    flash('درس این زنگ پاک شد');
+  };
+
+  const applyPeriods = (n: number) => {
+    if (!cls) return;
+    update((s) => ({ ...s, schedulePeriods: setPeriodCount(s.schedulePeriods, cls.id, n) }));
+    setPeriodsDraft(n);
+  };
+
+  const exportButton = (light?: boolean) => (
     <Pressable
       onPress={() => setExportOpen(true)}
       accessibilityLabel="اشتراک‌گذاری و ذخیرهٔ برنامه"
-      style={{ width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
+      style={
+        light
+          ? { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }
+          : { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, borderWidth: 1, borderColor: theme.border }
+      }
     >
-      <Ionicons name="share-social-outline" size={22} color="#fff" />
+      <Ionicons name="share-social-outline" size={light ? 22 : 21} color={light ? '#fff' : theme.primary} />
     </Pressable>
+  );
+
+  /* ------------------------------ فهرست کلاس‌ها ------------------------------ */
+  const classListView = (
+    <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + (embedded ? 110 : 40), alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+      <T size={12.5} color={theme.subtext} style={{ marginBottom: 10, lineHeight: 20 }}>
+        کلاس را انتخاب کنید تا جدول هفتگی‌اش باز شود؛ با لمس هر خانه از جدول، درس و دبیر آن زنگ را تعریف می‌کنید.
+      </T>
+      {data.classes.length === 0 ? (
+        <EmptyState
+          icon="school-outline"
+          title="کلاسی تعریف نشده"
+          subtitle="از «امور آموزشی → دانش‌آموزان» کلاس بسازید تا برنامهٔ کلاسی‌اش را بچینید"
+        />
+      ) : data.classes.map((c) => {
+        const count = periodCountFor(data.schedulePeriods, c.id);
+        const st = classScheduleStats(data.schedule, { classId: c.id, className: c.name }, year, count);
+        return (
+          <Card key={c.id} onPress={() => setOpenClassId(c.id)} style={{ marginBottom: 10 }}>
+            <Row gap={12} style={{ alignItems: 'center' }}>
+              <IconCircle name="school-outline" color={theme.primary} bg={theme.primarySoft} size={20} />
+              <View style={{ flex: 1 }}>
+                <T size={15.5} weight="700" numberOfLines={1}>{c.name}</T>
+                <T size={11.5} color={theme.muted} style={{ marginTop: 3 }}>
+                  {toFa(c.students.length)} دانش‌آموز · {toFa(st.filled)} زنگ از {toFa(st.total)} تعریف شده
+                </T>
+              </View>
+              {st.filled > 0 ? <Pill label={`${toFa(st.percent)}٪`} color={theme.primary} bg={theme.primarySoft} /> : null}
+              <Ionicons name="chevron-back" size={19} color={theme.muted} />
+            </Row>
+          </Card>
+        );
+      })}
+    </ScrollView>
+  );
+
+  /* ------------------------------ جدول هفتگی ------------------------------ */
+  const gridView = cls && (
+    <>
+      {/* نوار بالای جدول: نام کلاس + تنظیم تعداد زنگ */}
+      <View style={{ paddingHorizontal: 16, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
+          <Pressable onPress={() => setOpenClassId(null)} accessibilityLabel="بازگشت به فهرست کلاس‌ها" style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 40 }}>
+            <Ionicons name="grid-outline" size={16} color={theme.primary} />
+            <T size={12.5} weight="600" color={theme.subtext}>کلاس‌ها</T>
+          </Pressable>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <Pressable
+              onPress={() => { setPeriodsDraft(periods); setPeriodsOpen(true); }}
+              accessibilityLabel="تنظیم تعداد زنگ‌های روز"
+              style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 40 }}
+            >
+              <Ionicons name="add-circle-outline" size={16} color={theme.primary} />
+              <T size={12.5} weight="600" color={theme.subtext}>{toFa(periods)} زنگ</T>
+            </Pressable>
+          </Row>
+        </Row>
+        <Row style={{ alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <T size={17} weight="800" face="body" numberOfLines={1}>{cls.name}</T>
+          <T size={11.5} color={theme.muted}>شنبه تا پنجشنبه</T>
+        </Row>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 12, paddingBottom: insets.bottom + (embedded ? 110 : 40), alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        <Card style={{ padding: 10 }}>
+          <View style={{ flexDirection: 'row-reverse' }}>
+            {/* ستون راست: روزهای هفته */}
+            <View style={{ width: DAY_W }}>
+              <View style={{ height: HEAD_H, alignItems: 'center', justifyContent: 'center' }}>
+                <T size={10.5} color={theme.muted} center>روز / زنگ</T>
+              </View>
+              {DAYS.map((d) => (
+                <View key={d} style={{ height: ROW_H, marginTop: 4, alignItems: 'center', justifyContent: 'center' }}>
+                  <T size={12} weight="700" color={theme.subtext} center>{d}</T>
+                </View>
+              ))}
+            </View>
+
+            {/* ستون‌های زنگ‌ها — عرضشان طوری حساب می‌شود که همه در صفحه جا شوند */}
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row-reverse' }}>
+                {Array.from({ length: periods }, (_, i) => i + 1).map((p) => (
+                  <View key={p} style={{ width: colW, marginHorizontal: COL_GAP / 2 }}>
+                    <View style={{ height: HEAD_H, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, borderRadius: 10, paddingHorizontal: 1 }}>
+                      {/* اگر ستون باریک شود، «زنگ» در خط اول و شمارهٔ زنگ در خط دوم نمایش داده می‌شود */}
+                      {colW >= 52 ? (
+                        <T size={11} weight="700" color={theme.primary} center numberOfLines={1}>{periodLabel(p)}</T>
+                      ) : (
+                        <>
+                          <T size={7.5} weight="600" color={theme.primary} center>زنگ</T>
+                          <T size={10.5} weight="700" color={theme.primary} center face="body" numberOfLines={1}>{toFa(p)}</T>
+                        </>
+                      )}
+                    </View>
+                    {DAYS.map((dName, d) => {
+                      const it = scheduleCell(data.schedule, { classId: cls.id, className: cls.name, day: d, period: p, year });
+                      return (
+                        <Pressable
+                          key={dName}
+                          onPress={() => openCell(d, p)}
+                          accessibilityLabel={`${dName} ${periodLabel(p)}`}
+                          style={{
+                            height: ROW_H, marginTop: 4, borderRadius: 10, paddingHorizontal: 3, paddingVertical: 4,
+                            justifyContent: 'center', alignItems: 'center',
+                            backgroundColor: it ? theme.primarySoft : theme.card,
+                            borderWidth: 1,
+                            borderStyle: it ? 'solid' : 'dashed',
+                            borderColor: it ? theme.primary : theme.border,
+                          }}
+                        >
+                          {it ? (
+                            <>
+                              <T
+                                size={colW >= 52 ? 11.5 : colW >= 46 ? 10.5 : 8.5}
+                                weight="700"
+                                numberOfLines={1}
+                                color={theme.text}
+                                center
+                              >
+                                {it.subject}
+                              </T>
+                              {it.teacher && colW >= 46 ? (
+                                <T size={8.5} color={theme.subtext} numberOfLines={1} center style={{ marginTop: 1 }}>{it.teacher}</T>
+                              ) : null}
+                            </>
+                          ) : (
+                            <Ionicons name="add" size={16} color={theme.muted} />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
+        </Card>
+        <Row gap={8} style={{ marginTop: 12 }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={periods < MAX_PERIOD_COUNT ? `افزودن ${periodLabel(periods + 1)}` : 'حداکثر زنگ‌ها ثبت شده'}
+              icon="add-circle-outline"
+              variant="soft"
+              disabled={periods >= MAX_PERIOD_COUNT}
+              onPress={() => {
+                const n = Math.min(MAX_PERIOD_COUNT, periods + 1);
+                setPeriodsDraft(n);
+                applyPeriods(n);
+                flash(`${periodLabel(n)} اضافه شد`);
+              }}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="تعداد زنگ‌ها" icon="options-outline" variant="ghost" onPress={() => { setPeriodsDraft(periods); setPeriodsOpen(true); }} />
+          </View>
+        </Row>
+        <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
+          هر خانه را لمس کنید تا نام درس را بنویسید و دبیر را از فهرست پرسنل مدرسه انتخاب کنید. ستون‌های زنگ را می‌توانید با «افزودن زنگ» بیشتر کنید (مثلاً ابتدایی: پنج زنگ).
+        </T>
+      </ScrollView>
+    </>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       {!embedded && (
-        <Header title="برنامه کلاسی" subtitle={`سال تحصیلی ${toFa(year)}`} onBack={onBack} right={exportButton} />
+        <Header
+          title="برنامه کلاسی"
+          subtitle={cls ? `${cls.name} — سال ${toFa(year)}` : `سال تحصیلی ${toFa(year)}`}
+          onBack={cls ? () => setOpenClassId(null) : onBack}
+          right={exportButton(true)}
+        />
       )}
-      <View style={{ paddingHorizontal: 16, paddingTop: embedded ? 10 : 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
-        {/* منوی روز (راست) و منوی کلاس (چپ) کنار هم — درخواست کاربر در ۱٫۰٫۱۲ */}
-        <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Dropdown options={DAYS.map((d, i) => ({ label: d, value: String(i) }))} value={String(day)} onChange={(v) => setDay(Number(v))} title="انتخاب روز هفته" placeholder="انتخاب روز هفته" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Dropdown
-              options={[{ label: 'همهٔ کلاس‌ها', value: 'all' }, ...classChoices]}
-              value={classFilterId}
-              onChange={setClassFilterId}
-              title="انتخاب کلاس"
-              placeholder="انتخاب کلاس"
-            />
-          </View>
-          {embedded && (
-            <Pressable
-              onPress={() => setExportOpen(true)}
-              accessibilityLabel="اشتراک‌گذاری و ذخیرهٔ برنامه"
-              style={{ marginBottom: 12, marginRight: 8, width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, borderWidth: 1, borderColor: theme.border }}
-            >
-              <Ionicons name="share-social-outline" size={21} color={theme.primary} />
-            </Pressable>
-          )}
-        </Row>
-      </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + (embedded ? 120 : 122), alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
-        {items.length === 0 ? (
-          <EmptyState
-            icon="calendar-outline"
-            title="برنامه‌ای ثبت نشده"
-            subtitle={`برای ${DAYS[day]}${selectedClass ? ` — ${selectedClass.name}` : ''} در سال ${toFa(year)} زنگی اضافه کنید`}
-          />
-        ) : items.map((it) => (
-          <Card key={it.id} style={{ marginBottom: 10 }} onPress={() => edit(it)}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Row gap={12} style={{ flex: 1 }}>
-                <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                  <T size={11.5} color={theme.primary}>زنگ</T><T weight="800" color={theme.primary}>{toFa(it.period)}</T>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T weight="700" size={16}>{it.subject}</T>
-                  <T size={12} color={theme.muted}>{it.className}{it.room ? ` • کلاس ${it.room}` : ''}{it.teacher ? ` • ${it.teacher}` : ''}</T>
-                </View>
-              </Row>
-              <Pressable onPress={() => remove(it.id)} hitSlop={8}><Ionicons name="trash-outline" size={20} color={theme.danger} /></Pressable>
-            </Row>
-          </Card>
-        ))}
-      </ScrollView>
+      {embedded && (
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, alignSelf: 'center', width: '100%', maxWidth: contentWidth, alignItems: 'flex-start' }}>
+          {exportButton(false)}
+        </View>
+      )}
+      {cls ? gridView : classListView}
 
-      <FAB onPress={add} bottom={embedded ? 96 : 104} />
-
-      {/* پیام کوتاه نتیجهٔ خروجی */}
+      {/* پیام کوتاه نتیجه */}
       {msg ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 74, alignItems: 'center' }} pointerEvents="none">
           <View style={{ backgroundColor: theme.dark ? theme.card : '#1B2559', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
@@ -176,49 +370,151 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         </View>
       ) : null}
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title={form.id ? 'ویرایش زنگ' : 'افزودن زنگ'}>
-        <Field label="نام درس" value={form.subject} onChangeText={(t) => setForm({ ...form, subject: t })} placeholder="مثلاً ریاضی" />
-        <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>کلاس</T>
-        <Dropdown
-          options={[
-            { label: 'بدون کلاس', value: '' },
-            ...classChoices,
-            // اگر زنگ با نامی ذخیره شده که در فهرست کلاس‌ها نیست، همان نام حفظ می‌شود
-            ...(form.className && !data.classes.some((c) => c.name === form.className)
-              ? [{ label: `${form.className} (نام دلخواه)`, value: form.className }]
-              : []),
-          ]}
-          value={form.className}
-          onChange={(v) => setForm({ ...form, className: v })}
-          title="انتخاب کلاس"
-          placeholder="انتخاب کلاس"
-        />
-        <Field label="دبیر (اختیاری)" value={form.teacher || ''} onChangeText={(t) => setForm({ ...form, teacher: t })} placeholder="نام دبیر" />
-        <Row gap={12}>
-          <View style={{ flex: 1 }}><Field label="شماره زنگ" value={String(form.period)} onChangeText={(t) => setForm({ ...form, period: Number(t.replace(/[^0-9]/g, '')) || 1 })} keyboardType="number-pad" /></View>
-          <View style={{ flex: 1 }}><Field label="شماره کلاس" value={form.room} onChangeText={(t) => setForm({ ...form, room: t })} placeholder="۱۰۲" /></View>
-        </Row>
-        <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>روز هفته</T>
-        <SelectRow options={DAYS.map((d, i) => ({ label: d, value: String(i) }))} value={String(form.day)} onChange={(v) => setForm({ ...form, day: Number(v) })} />
-        <Button label="ذخیره" icon="save-outline" onPress={save} style={{ marginTop: 8 }} />
+      {/* شیت خانهٔ جدول — دو گام: درس/دبیر و انتخاب دبیر */}
+      <Sheet
+        visible={cellOpen}
+        onClose={() => setCellOpen(false)}
+        title={pickTeacher ? 'انتخاب دبیر از پرسنل' : `${DAYS[cellDay]} — ${periodLabel(cellPeriod)}`}
+      >
+        {pickTeacher ? (
+          <>
+            <SearchField value={q} onChangeText={setQ} placeholder="جستجوی نام دبیر…" />
+            <ScrollView style={{ maxHeight: 380 }}>
+              <Pressable
+                onPress={() => { setTeacherId(undefined); setTeacherName(''); setPickTeacher(false); }}
+                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: theme.border }}
+              >
+                <Ionicons name="close-circle-outline" size={18} color={theme.muted} />
+                <T size={13.5} weight="600" color={theme.subtext}>بدون دبیر</T>
+              </Pressable>
+              {filteredStaff.length === 0 ? (
+                <T size={12.5} color={theme.muted} center style={{ paddingVertical: 24 }}>
+                  {staff.length === 0 ? 'در «امور آموزشی → پرسنل مدرسه» همکار اضافه کنید' : 'دبیری با این نام پیدا نشد'}
+                </T>
+              ) : filteredStaff.map((t) => (
+                <Pressable
+                  key={t.id}
+                  onPress={() => { setTeacherId(t.id); setTeacherName(t.name); setPickTeacher(false); }}
+                  style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: theme.border }}
+                >
+                  <IconCircle name="person-outline" color={theme.primary} bg={theme.primarySoft} size={17} />
+                  <View style={{ flex: 1 }}>
+                    <T size={13.5} weight="600">{t.name}</T>
+                    <T size={11} color={theme.muted} style={{ marginTop: 2 }}>
+                      {roleMeta(t.role as any).label}{t.subject ? ` · ${t.subject}` : ''}
+                    </T>
+                  </View>
+                  {teacherId === t.id ? <Ionicons name="checkmark-circle" size={19} color={theme.primary} /> : null}
+                </Pressable>
+              ))}
+            </ScrollView>
+            <Button label="بازگشت" icon="arrow-forward-outline" onPress={() => setPickTeacher(false)} style={{ marginTop: 10 }} />
+          </>
+        ) : (
+          <>
+            <T size={12} color={theme.muted} style={{ marginBottom: 10 }}>
+              کلاس {cls?.name}
+            </T>
+            <Field label="نام درس" value={subject} onChangeText={setSubject} placeholder="مثلاً ریاضی" />
+
+            <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>دبیر</T>
+            <Pressable
+              onPress={() => { setQ(''); setPickTeacher(true); }}
+              accessibilityLabel="انتخاب دبیر از پرسنل"
+              style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingHorizontal: 14, height: 50, marginBottom: 12 }}
+            >
+              <Ionicons name="person-outline" size={18} color={theme.primary} />
+              <T size={13.5} weight={teacherName ? '600' : '400'} color={teacherName ? theme.text : theme.muted} style={{ flex: 1 }} numberOfLines={1}>
+                {teacherName || 'انتخاب از فهرست پرسنل'}
+              </T>
+              <Ionicons name="chevron-back" size={18} color={theme.muted} />
+            </Pressable>
+
+            <Button label="ذخیره" icon="save-outline" onPress={saveCell} />
+            {scheduleCell(data.schedule, { classId: cls?.id, className: cls?.name, day: cellDay, period: cellPeriod, year }) ? (
+              <Button label="حذف درس این زنگ" icon="trash-outline" variant="soft" onPress={removeCell} style={{ marginTop: 8 }} />
+            ) : null}
+          </>
+        )}
       </Sheet>
 
+      {/* شیت تعداد زنگ‌های روز */}
+      <Sheet visible={periodsOpen} onClose={() => setPeriodsOpen(false)} title="تعداد زنگ‌های روز">
+        <T size={12.5} color={theme.subtext} style={{ marginBottom: 12, lineHeight: 20 }}>
+          برای کلاس {cls?.name}؛ ابتدایی معمولاً ۵ زنگ و متوسطه ۶ تا ۷ زنگ دارد. حداکثر {toFa(MAX_PERIOD_COUNT)} زنگ.
+        </T>
+        <Row style={{ alignItems: 'center', justifyContent: 'center', gap: 16, marginVertical: 6 }}>
+          <Pressable
+            onPress={() => applyPeriods(Math.max(MIN_PERIOD_COUNT, periodsDraft - 1))}
+            accessibilityLabel="کاهش تعداد زنگ"
+            style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft }}
+          >
+            <Ionicons name="remove" size={24} color={theme.primary} />
+          </Pressable>
+          <View style={{ minWidth: 84, alignItems: 'center' }}>
+            <T size={30} weight="800" face="body" color={theme.primary}>{toFa(periodsDraft)}</T>
+            <T size={11} color={theme.muted}>زنگ در روز</T>
+          </View>
+          <Pressable
+            onPress={() => applyPeriods(Math.min(MAX_PERIOD_COUNT, periodsDraft + 1))}
+            accessibilityLabel="افزایش تعداد زنگ"
+            style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft }}
+          >
+            <Ionicons name="add" size={24} color={theme.primary} />
+          </Pressable>
+        </Row>
+        <Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center', marginTop: 14 }}>
+          {Array.from({ length: MAX_PERIOD_COUNT }, (_, i) => i + 1).map((n) => (
+            <Pressable
+              key={n}
+              onPress={() => applyPeriods(n)}
+              accessibilityLabel={`${toFa(n)} زنگ`}
+              style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: n === periodsDraft ? theme.primary : theme.card, borderWidth: 1, borderColor: n === periodsDraft ? theme.primary : theme.border }}
+            >
+              <T size={12.5} weight="600" color={n === periodsDraft ? '#fff' : theme.subtext}>{toFa(n)}</T>
+            </Pressable>
+          ))}
+        </Row>
+        <Button label="بستن" onPress={() => setPeriodsOpen(false)} style={{ marginTop: 14 }} />
+      </Sheet>
+
+      {/* شیت خروجی و اشتراک‌گذاری */}
       <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} title="اشتراک‌گذاری و ذخیره">
+        {cls ? <T size={12} color={theme.muted} style={{ marginBottom: 8 }}>برنامهٔ کلاس {cls.name}</T> : null}
         <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>کدام بازه؟</T>
-        <SelectRow
-          options={[{ label: 'کل هفته (شنبه تا پنجشنبه)', value: 'week' }, { label: `همان روز (${DAYS[day]})`, value: 'day' }]}
-          value={range}
-          onChange={(v) => setRange(v as 'week' | 'day')}
-        />
+        <Row style={{ marginBottom: 10 }}>
+          {[{ k: 'week', l: 'کل هفته (شنبه تا پنجشنبه)' }, { k: 'day', l: 'یک روز' }].map((o) => (
+            <Pressable
+              key={o.k}
+              onPress={() => setRange(o.k as 'week' | 'day')}
+              style={{ flex: 1, marginHorizontal: 3, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: range === o.k ? theme.primary : theme.card, borderWidth: 1, borderColor: range === o.k ? theme.primary : theme.border }}
+            >
+              <T size={12} weight="600" color={range === o.k ? '#fff' : theme.subtext} center>{o.l}</T>
+            </Pressable>
+          ))}
+        </Row>
+        {range === 'day' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }} contentContainerStyle={{ flexDirection: 'row-reverse', gap: 8 }}>
+            {DAYS.map((d, i) => (
+              <Pressable
+                key={d}
+                onPress={() => setDay(i)}
+                style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, backgroundColor: day === i ? theme.primary : theme.card, borderWidth: 1, borderColor: day === i ? theme.primary : theme.border }}
+              >
+                <T size={12.5} weight="600" color={day === i ? '#fff' : theme.subtext}>{d}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
 
-        <T size={13} weight="800" color={theme.text} style={{ marginTop: 6, marginBottom: 6 }}>ذخیره در دستگاه</T>
-        <ListRow icon="document-text-outline" iconColor="#DC2626" title="ذخیرهٔ PDF" subtitle="فایل PDF در پوشهٔ انتخابی ذخیره می‌شود" onPress={() => runExport('pdf', 'save')} />
-        <ListRow icon="image-outline" iconColor="#2563EB" title="ذخیرهٔ تصویر PNG" subtitle="عکس برنامه در گالری/پوشهٔ دستگاه" onPress={() => runExport('png', 'save')} />
+        <T size={13} weight="800" face="body" color={theme.text} style={{ marginTop: 4, marginBottom: 6 }}>ذخیره در دستگاه</T>
+        <LeafRow icon="document-text-outline" color="#DC2626" title="ذخیرهٔ PDF" subtitle="فایل PDF در پوشهٔ انتخابی ذخیره می‌شود" onPress={() => runExport('pdf', 'save')} />
+        <LeafRow icon="image-outline" color="#2563EB" title="ذخیرهٔ تصویر PNG" subtitle="عکس برنامه در گالری/پوشهٔ دستگاه" onPress={() => runExport('png', 'save')} />
 
-        <T size={13} weight="800" color={theme.text} style={{ marginTop: 14, marginBottom: 6 }}>اشتراک‌گذاری</T>
-        <ListRow icon="share-social-outline" iconColor="#7C3AED" title="ارسال PDF در پیام‌رسان‌ها" subtitle="واتساپ، تلگرام، ایتا، بله، شاد و…" onPress={() => runExport('pdf', 'share')} />
-        <ListRow icon="share-outline" iconColor="#0E9F6E" title="ارسال تصویر PNG" subtitle="ارسال عکس برنامه در شبکه‌های اجتماعی" onPress={() => runExport('png', 'share')} />
-        <ListRow icon="chatbubble-ellipses-outline" iconColor="#0891B2" title="ارسال متن برنامه" subtitle={`متن فارسی برنامهٔ ${DAYS[day]}`} onPress={() => runExport('text')} />
+        <T size={13} weight="800" face="body" color={theme.text} style={{ marginTop: 14, marginBottom: 6 }}>اشتراک‌گذاری</T>
+        <LeafRow icon="share-social-outline" color="#7C3AED" title="ارسال PDF در پیام‌رسان‌ها" subtitle="واتساپ، تلگرام، ایتا، بله، شاد و…" onPress={() => runExport('pdf', 'share')} />
+        <LeafRow icon="share-outline" color="#0E9F6E" title="ارسال تصویر PNG" subtitle="ارسال عکس برنامه در شبکه‌های اجتماعی" onPress={() => runExport('png', 'share')} />
+        <LeafRow icon="chatbubble-ellipses-outline" color="#0891B2" title="ارسال متن برنامه" subtitle="متن فارسی برنامه" onPress={() => runExport('text')} />
 
         {busy ? <T size={12} color={theme.muted} center style={{ marginTop: 12 }}>در حال ساخت خروجی…</T> : null}
         {Platform.OS === 'web' ? (
@@ -235,5 +531,20 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** یک ردیف سادهٔ فهرستی با آیکون رنگی (بدون وابستگی به ListRow برای کنترل ارتفاع) */
+function LeafRow({ icon, color, title, subtitle, onPress }: { icon: any; color: string; title: string; subtitle?: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+      <IconCircle name={icon} color={color} bg={theme.primarySoft} size={17} />
+      <View style={{ flex: 1 }}>
+        <T size={13.5} weight="600">{title}</T>
+        {subtitle ? <T size={11} color={theme.muted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
+      </View>
+      <Ionicons name="chevron-back" size={17} color={theme.muted} />
+    </Pressable>
   );
 }

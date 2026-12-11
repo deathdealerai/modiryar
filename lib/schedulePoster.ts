@@ -24,9 +24,17 @@ export function buildPosterData(args: {
   school: string;
   manager: string;
   onlyDay?: number;
+  /** محدودکردن پوستر به یک کلاس (جدول هفتگی هر کلاس) */
+  onlyClass?: { classId?: string; className?: string };
 }): PosterData {
-  const { schedule, year, school, manager, onlyDay } = args;
-  const items = schedule.filter((s) => (s.year || year) === year);
+  const { schedule, year, school, manager, onlyDay, onlyClass } = args;
+  const items = schedule
+    .filter((s) => (s.year || year) === year)
+    .filter((s) => {
+      if (!onlyClass) return true;
+      if (s.classId && onlyClass.classId) return s.classId === onlyClass.classId;
+      return !!onlyClass.className && s.className === onlyClass.className;
+    });
   const days = typeof onlyDay === 'number' ? [onlyDay] : WEEK_DAYS.map((_, i) => i);
 
   const columns: PosterColumn[] = days.map((d) => ({
@@ -44,7 +52,7 @@ export function buildPosterData(args: {
 
   return {
     title: 'برنامهٔ کلاسی',
-    subtitle: typeof onlyDay === 'number' ? `روز ${WEEK_DAYS[onlyDay]}` : 'هفتگی',
+    subtitle: `${onlyClass?.className ? `${onlyClass.className} — ` : ''}${typeof onlyDay === 'number' ? `روز ${WEEK_DAYS[onlyDay]}` : 'هفتگی'}`,
     school: school || '',
     manager: manager || '',
     year,
