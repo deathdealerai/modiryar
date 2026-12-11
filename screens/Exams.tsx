@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField, Dropdown } from '../components/ui';
 import { DatePickerJalali } from '../components/DatePickerJalali';
-import { useStore, uid, Exam } from '../lib/store';
+import { useStore, uid, Exam, filterYear } from '../lib/store';
 import { toFa, weekDayNameOfKey, shortDateLabel, todayKeyJ } from '../lib/persian';
 import { shareText } from '../lib/share';
 
@@ -26,9 +26,11 @@ export function Exams({ onBack, embedded = false }: { onBack?: () => void; embed
 
   const filtered = useMemo(() => {
     const s = q.trim();
-    const list = s ? data.exams.filter((e) => `${e.subject} ${e.className} ${e.type}`.includes(s)) : data.exams;
+    // فقط امتحان‌های سال تحصیلی فعال (رفع باگ: امتحان‌های سال قبل در لیست می‌ماندند)
+    const mine = filterYear(data.exams, data.academicYear);
+    const list = s ? mine.filter((e) => `${e.subject} ${e.className} ${e.type}`.includes(s)) : mine;
     return [...list].sort((a, b) => (a.done === b.done ? a.date.localeCompare(b.date) : a.done ? 1 : -1));
-  }, [data.exams, q]);
+  }, [data.exams, data.academicYear, q]);
   const upcoming = filtered.filter((e) => !e.done);
   const doneList = filtered.filter((e) => e.done);
 
@@ -36,7 +38,7 @@ export function Exams({ onBack, embedded = false }: { onBack?: () => void; embed
     if (!form.subject.trim()) return;
     update((d) => {
       const exists = d.exams.some((e) => e.id === form.id);
-      return { ...d, exams: exists ? d.exams.map((e) => (e.id === form.id ? form : e)) : [...d.exams, { ...form, id: uid() }] };
+      return { ...d, exams: exists ? d.exams.map((e) => (e.id === form.id ? { ...form, year: form.year || d.academicYear } : e)) : [...d.exams, { ...form, id: uid(), year: form.year || d.academicYear }] };
     });
     setOpen(false);
   };

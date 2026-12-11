@@ -3,7 +3,7 @@
     "name": "مدیریار",
     "slug": "modiryar",
     "scheme": "modiryar",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "description": "مدیریار — دستیار مدیریت مدرسه؛ حضور و غیاب، برنامه کلاسی، تقویم رسمی، شوراها، جلسات اولیا و ارتباط با اولیا. طراحی و توسعه: مهدی همتی علمدارلو",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,7 +12,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ir.moallemaneha.modiryar",
-      "buildNumber": "3",
+      "buildNumber": "4",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIViewControllerBasedStatusBarAppearance": true,
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "ir.moallemaneha.modiryar",
-      "versionCode": 9,
+      "versionCode": 10,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B2559",
@@ -37,7 +37,12 @@
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
         "android.permission.READ_MEDIA_AUDIO",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK"
       ],
       "softwareKeyboardLayoutMode": "resize"
     },
@@ -85,6 +90,16 @@
         "expo-audio",
         {
           "microphonePermission": "مدیریار برای ضبط یادداشت صوتی جلسات با اولیا به میکروفن نیاز دارد."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/alarm.wav"
+          ],
+          "color": "#6C5CD0",
+          "defaultChannel": "modiryar-alarm-v2"
         }
       ]
     ],

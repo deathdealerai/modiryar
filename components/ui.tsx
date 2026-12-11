@@ -131,7 +131,7 @@ export function StatTile({ label, value, valueNode, icon, color, foot, footColor
       {foot ? (
         <Row gap={5} style={{ marginTop: 8 }}>
           <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: footColor || color }} />
-          <T size={10.5} color={theme.muted} numberOfLines={1} style={{ flex: 1 }}>{foot}</T>
+          <T size={11.5} color={theme.muted} numberOfLines={1} style={{ flex: 1 }}>{foot}</T>
         </Row>
       ) : null}
     </View>
@@ -154,12 +154,12 @@ export function ListRow({ icon, iconColor, title, subtitle, right, onPress, styl
           <T size={13.5} weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</T>
           {badge}
         </Row>
-        {subtitle ? <T size={11} color={theme.muted} numberOfLines={1}>{subtitle}</T> : null}
+        {subtitle ? <T size={12} color={theme.muted} numberOfLines={1}>{subtitle}</T> : null}
       </View>
       {right}
     </Row>
   );
-  if (onPress) return <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>{body}</Pressable>;
+  if (onPress) return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>{body}</Pressable>;
   return body;
 }
 
@@ -224,6 +224,9 @@ export function Button({ label, onPress, icon, variant = 'primary', style, disab
   );
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPressIn={() => to(0.97)}
       onPressOut={() => to(1)}
@@ -257,7 +260,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline, keyb
     <View style={{ gap: 7, marginBottom: 14 }}>
       <Row gap={5}>
         <T size={12.5} weight="600" color={focused ? theme.primary : theme.subtext}>{label}</T>
-        {hint ? <T size={10.5} color={theme.muted}>({hint})</T> : null}
+        {hint ? <T size={11.5} color={theme.muted}>({hint})</T> : null}
       </Row>
       <TextInput
         value={value}

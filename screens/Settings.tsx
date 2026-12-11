@@ -4,22 +4,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
-import { useStore, academicYearOptions } from '../lib/store';
+import { useStore, academicYearOptions, migrate } from '../lib/store';
 import { AVATARS } from '../lib/avatars';
 import { THEME_BY_AVATAR } from '../lib/theme';
 import { downloadBackup, pickBackupFile, shareApp, shareBackup, permissionsReport, platformLabel } from '../lib/backup';
+import { loadJSON, saveJSONStrict, removeKey } from '../lib/storage';
+import { syncAlarms, alarmPermissionStatus, ensureAlarmPermission, fireTestAlarm, scheduledAlarmCount, alarmsSupported, AlarmPermission } from '../lib/alarms';
 import { toFa, todayJalali } from '../lib/persian';
 
 const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg==';
 const TELE = 'http://T.me/moallemaneha_edu';
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.0.10';
 
 export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update, themeMode, setThemeMode, resetData } = useStore();
+  const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError } = useStore();
   const { contentWidth } = useLayout();
   const [calOpen, setCalOpen] = useState(false);
   const [editManager, setEditManager] = useState(false);
@@ -52,6 +54,33 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreText, setRestoreText] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
+  const [restoreConfirm, setRestoreConfirm] = useState<Record<string, any> | null>(null);
+  const [hasPre, setHasPre] = useState(false);
+  const [alarmPerm, setAlarmPerm] = useState<AlarmPermission>('unsupported');
+  const [alarmCount, setAlarmCount] = useState(0);
+  const [alarmsMsg, setAlarmsMsg] = useState('');
+
+  React.useEffect(() => {
+    alarmPermissionStatus().then(setAlarmPerm).catch(() => undefined);
+    scheduledAlarmCount().then(setAlarmCount).catch(() => undefined);
+    loadJSON<any>('modiryar.prerestore.v1', null).then((v) => setHasPre(!!v)).catch(() => undefined);
+  }, [data]);
+
+  const resyncAlarms = async () => {
+    const res = await syncAlarms(data.events || [], {
+      vibrate: data.calendarSettings?.alarmVibrate !== false,
+      sound: data.calendarSettings?.alarmSound !== false,
+      requestPermission: true,
+    });
+    setAlarmPerm(res.permission);
+    setAlarmCount(await scheduledAlarmCount());
+    setAlarmsMsg(res.message);
+  };
+  const testAlarm = async () => {
+    const ok = await fireTestAlarm(8);
+    setAlarmsMsg(ok ? 'آلارم آزمایشی ۸ ثانیهٔ دیگر زنگ می‌زند؛ می‌توانی برنامه را هم ببندی.' : 'برای اعلان آزمایشی، اجازهٔ اعلان را بده یا از نسخهٔ نصب‌شده روی گوشی استفاده کن.');
+    setAlarmPerm(await alarmPermissionStatus());
+  };
 
   const open = (url: string) => Linking.openURL(url).catch(() => {});
   const [busy, setBusy] = useState('');
@@ -81,15 +110,36 @@ export function Settings({ onBack }: { onBack: () => void }) {
     try {
       const parsed = JSON.parse(restoreText);
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.classes)) { setBackupMsg('فایل پشتیبان نامعتبر است.'); setTimeout(() => setBackupMsg(''), 3500); return; }
-      const { _app, _savedAt, ...clean } = parsed;
-      update(() => clean);
-      setRestoreOpen(false); setRestoreText('');
-      setBackupMsg('اطلاعات با موفقیت بازیابی شد.');
-      setTimeout(() => setBackupMsg(''), 3500);
+      // مرحلهٔ تأیید: بازیابی بدون پرسش، کل اطلاعات فعلی را جایگزین می‌کرد
+      setRestoreConfirm(parsed);
     } catch {
       setBackupMsg('خطا در خواندن فایل پشتیبان.');
       setTimeout(() => setBackupMsg(''), 3500);
     }
+  };
+
+  /** بازیابی پس از تأیید — با گرفتن نسخهٔ پشتیبان خودکار از وضعیت فعلی */
+  const applyRestore = async () => {
+    if (!restoreConfirm) return;
+    const { _app, _savedAt, ...clean } = restoreConfirm as any;
+    // ۱) وضعیت فعلی به‌عنوان «پیش از بازیابی» نگه داشته می‌شود تا قابل بازگشت باشد
+    await saveJSONStrict('modiryar.prerestore.v1', { ...data, _savedAt: new Date().toISOString() });
+    setHasPre(true);
+    // ۲) اعمال نسخهٔ بازیابی‌شده با مهاجرت (نه ریختن خام)
+    update(() => migrate(clean));
+    setRestoreConfirm(null); setRestoreOpen(false); setRestoreText('');
+    setBackupMsg('اطلاعات بازیابی شد. در صورت نیاز می‌توانی به «وضعیت پیش از بازیابی» برگردی.');
+    setTimeout(() => setBackupMsg(''), 6000);
+  };
+
+  const undoRestore = async () => {
+    const snap = await loadJSON<any>('modiryar.prerestore.v1', null);
+    if (!snap) return;
+    update(() => migrate(snap));
+    await removeKey('modiryar.prerestore.v1');
+    setHasPre(false);
+    setBackupMsg('به وضعیت پیش از بازیابی برگشت.');
+    setTimeout(() => setBackupMsg(''), 4000);
   };
   const saveManager = () => { update((d) => ({ ...d, profile: { ...d.profile, manager, personnelCode, degreeLevel, degreeField, degreeOrientation, officialYears, managementYears, phone } })); setEditManager(false); };
   const saveSchool = () => { update((d) => ({ ...d, profile: { ...d.profile, school, level, dorah, schoolCode, schoolPhone, spaceCode, nationalId, bankAccount, address, postalCode, electricBill, waterBill, gasBill, phoneBill } })); setEditSchool(false); };
@@ -266,7 +316,52 @@ export function Settings({ onBack }: { onBack: () => void }) {
           style={{ marginBottom: 8 }}
         />
 
-        <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()}`} />
+        <SectionHeader
+          icon="alarm-outline"
+          title="آلارم و اعلان"
+          subtitle={
+            alarmsSupported()
+              ? `آلارم‌ها در گوشی زمان‌بندی می‌شوند و حتی با بسته بودن برنامه زنگ می‌زنند — ${toFa(alarmCount)} آلارم در انتظار`
+              : 'در مرورگر، آلارم فقط تا وقتی این تب باز است کار می‌کند؛ برای آلارم واقعی از نسخهٔ نصب‌شده روی گوشی استفاده کنید'
+          }
+        />
+        <ListRow
+          icon={alarmPerm === 'granted' ? 'notifications' : 'notifications-off-outline'}
+          iconColor={alarmPerm === 'granted' ? theme.success : theme.warning}
+          title={alarmPerm === 'granted' ? 'اجازهٔ اعلان: داده شده' : 'اجازهٔ اعلان: داده نشده'}
+          subtitle={alarmPerm === 'granted' ? 'اعلان متنی + صدا + ویبره روی دستگاه فعال است' : 'برای دریافت آلارم، اجازهٔ اعلان لازم است'}
+          onPress={() => { void ensureAlarmPermission().then(setAlarmPerm); }}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="sync-outline"
+          iconColor={theme.primary}
+          title="همگام‌سازی آلارم‌ها با گوشی"
+          subtitle="همهٔ آلارم‌های آیندهٔ تقویم از نو زمان‌بندی می‌شوند"
+          onPress={() => void resyncAlarms()}
+          right={<Ionicons name="refresh-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="play-circle-outline"
+          iconColor={theme.accent}
+          title="آلارم آزمایشی (۸ ثانیه بعد)"
+          subtitle="برای اطمینان از کارکرد صدا و ویبره؛ می‌توانی برنامه را ببندی"
+          onPress={() => void testAlarm()}
+          right={<Ionicons name="alarm-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        {!!alarmsMsg && (
+          <Card style={{ marginBottom: 10, backgroundColor: theme.primarySoft, borderColor: theme.primary + '40' }}>
+            <Row gap={8} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="alarm-outline" size={18} color={theme.primary} style={{ marginTop: 2 }} />
+              <T size={12.5} color={theme.subtext} style={{ flex: 1, lineHeight: 22 }}>{alarmsMsg}</T>
+            </Row>
+          </Card>
+        )}
+
+        <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت`} />
 
         <ListRow
           icon="cloud-download-outline"
@@ -311,6 +406,29 @@ export function Settings({ onBack }: { onBack: () => void }) {
           right={<Ionicons name="paper-plane-outline" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
+        {hasPre && (
+          <ListRow
+            icon="time-outline"
+            iconColor={theme.warning}
+            title="بازگشت به وضعیت پیش از بازیابی"
+            subtitle="اگر بازیابی اشتباه بود، اطلاعات قبلی برمی‌گردد"
+            onPress={() => void undoRestore()}
+            right={<Ionicons name="arrow-undo-outline" size={20} color={theme.muted} />}
+            style={{ marginBottom: 8 }}
+          />
+        )}
+        {!!saveError && (
+          <Card style={{ marginBottom: 10, backgroundColor: theme.danger + '14', borderColor: theme.danger + '40' }}>
+            <Row gap={8} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="warning-outline" size={18} color={theme.danger} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T size={12.5} weight="800" color={theme.danger} style={{ lineHeight: 20 }}>آخرین تغییرات ذخیره نشد</T>
+                <T size={12} color={theme.subtext} style={{ lineHeight: 20 }}>حافظهٔ دستگاه پر شده است؛ ابتدا از اطلاعات پشتیبان بگیرید.</T>
+              </View>
+              <Pressable onPress={clearSaveError} hitSlop={10} accessibilityLabel="بستن هشدار"><Ionicons name="close" size={18} color={theme.muted} /></Pressable>
+            </Row>
+          </Card>
+        )}
         {!!backupMsg && (
           <Card style={{ marginBottom: 10, backgroundColor: theme.primarySoft, borderColor: theme.primary + '40' }}>
             <Row gap={8} style={{ alignItems: 'flex-start' }}>
@@ -420,6 +538,19 @@ export function Settings({ onBack }: { onBack: () => void }) {
         <Button label="انتخاب فایل پشتیبان از دستگاه" icon="document-attach-outline" variant="soft" onPress={pickRestore} style={{ marginBottom: 12 }} />
         <Field label="محتوای فایل پشتیبان" value={restoreText} onChangeText={setRestoreText} placeholder={'{ "classes": [...], ... }'} multiline />
         <Button label="بازیابی اطلاعات" icon="cloud-upload-outline" variant="danger" onPress={doRestore} />
+      </Sheet>
+
+      <Sheet visible={!!restoreConfirm} onClose={() => setRestoreConfirm(null)} title="تأیید بازیابی اطلاعات">
+        <Card style={{ marginBottom: 12, backgroundColor: theme.warning + '14', borderColor: theme.warning + '40' }}>
+          <Row gap={8} style={{ alignItems: 'flex-start' }}>
+            <Ionicons name="alert-circle-outline" size={18} color={theme.warning} style={{ marginTop: 2 }} />
+            <T size={12.5} color={theme.subtext} style={{ flex: 1, lineHeight: 22 }}>
+              اطلاعات فعلی با محتوای فایل پشتیبان جایگزین می‌شود. پیش از جایگزینی، یک نسخهٔ خودکار از وضعیت فعلی نگه داشته می‌شود تا در صورت اشتباه بتوانی برگردی.
+            </T>
+          </Row>
+        </Card>
+        <Button label="بله، بازیابی کن" icon="cloud-upload-outline" variant="danger" onPress={() => void applyRestore()} style={{ marginBottom: 8 }} />
+        <Button label="انصراف" icon="close" variant="soft" onPress={() => setRestoreConfirm(null)} />
       </Sheet>
     </View>
   );

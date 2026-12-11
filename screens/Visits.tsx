@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
-import { useStore, uid, Visit } from '../lib/store';
+import { useStore, uid, Visit, filterYear } from '../lib/store';
 import { toFa } from '../lib/persian';
 
 export function Visits({ onBack, embedded = false }: { onBack?: () => void; embedded?: boolean }) {
@@ -18,12 +18,13 @@ export function Visits({ onBack, embedded = false }: { onBack?: () => void; embe
 
   const filtered = useMemo(() => {
     const s = q.trim();
-    return s ? data.visits.filter((v) => `${v.name} ${v.reason} ${v.date}`.includes(s)) : data.visits;
-  }, [data.visits, q]);
+    const mine = filterYear(data.visits, data.academicYear);
+    return s ? mine.filter((v) => `${v.name} ${v.reason} ${v.date}`.includes(s)) : mine;
+  }, [data.visits, data.academicYear, q]);
   const pending = filtered.filter((v) => v.status !== 'done');
   const handled = filtered.filter((v) => v.status === 'done');
 
-  const save = () => { if (!form.name.trim()) return; update((d) => ({ ...d, visits: [{ ...form, id: uid() }, ...d.visits] })); setOpen(false); };
+  const save = () => { if (!form.name.trim()) return; update((d) => ({ ...d, visits: [{ ...form, id: uid(), year: d.academicYear }, ...d.visits] })); setOpen(false); };
   const remove = (id: string) => update((d) => ({ ...d, visits: d.visits.filter((e) => e.id !== id) }));
   const toggle = (id: string) => update((d) => ({ ...d, visits: d.visits.map((e) => (e.id === id ? { ...e, status: e.status === 'done' ? 'pending' : 'done' } : e)) }));
 

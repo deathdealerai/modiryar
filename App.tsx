@@ -4,7 +4,7 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Pressable, Platform, Animated } from 'react-native';
+import { View, Pressable, Platform, Animated, BackHandler } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +41,8 @@ import { FadeSlide, PressableScale, useHaptics } from './components/motion';
 import { InstallBanner } from './components/InstallBanner';
 import { Splash } from './components/Splash';
 import { AlarmWatcher } from './components/AlarmWatcher';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { describeStorageError } from './lib/storage';
 
 const TABS = [
   { label: 'داشبورد', icon: 'grid', iconOff: 'grid-outline' },
@@ -53,7 +55,7 @@ const TABS = [
 type StackEntry = { name: string; params?: any };
 
 function Shell() {
-  const { theme, ready } = useStore();
+  const { theme, ready, saveError, clearSaveError } = useStore();
   const insets = useSafeAreaInsets();
   const { barWidth, isDesktop } = useLayout();
   const [tab, setTab] = useState(0);
@@ -66,6 +68,17 @@ function Shell() {
   const goTab = useCallback((i: number) => { setStack([]); setTab(i); }, []);
   const openMenu = useCallback(() => setMenuOpen(true), []);
   const navFromMenu = useCallback((name: string) => { setStack([{ name }]); }, []);
+
+  // دکمهٔ بازگشت سخت‌افزاری اندروید: از صفحهٔ باز، به صفحهٔ قبل برگردد (نه بستن برنامه)
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (menuOpen) { setMenuOpen(false); return true; }
+      if (stack.length > 0) { setStack((st) => st.slice(0, -1)); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [menuOpen, stack.length]);
 
   if (!ready) {
     return (
@@ -160,6 +173,22 @@ function Shell() {
           </View>
           </View>
         )}
+        {!!saveError && (
+          <View style={{ position: 'absolute', left: 12, right: 12, top: (insets.top || 8) + 6 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="هشدار ذخیره‌سازی"
+              onPress={() => { navigate('Settings'); clearSaveError(); }}
+              style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, backgroundColor: theme.danger, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10 }}
+            >
+              <Ionicons name="warning-outline" size={18} color="#fff" />
+              <T size={12} weight="700" color="#fff" style={{ flex: 1, lineHeight: 19 }} numberOfLines={3}>
+                {describeStorageError(saveError)}
+              </T>
+              <Ionicons name="close" size={16} color="#fff" onPress={clearSaveError as any} />
+            </Pressable>
+          </View>
+        )}
         <AlarmWatcher />
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
@@ -192,7 +221,9 @@ export default function App() {
         <GestureHandlerRootView style={{ flex: 1 }}>
           <SafeAreaProvider>
             <StoreProvider>
-              <Shell />
+              <ErrorBoundary>
+                <Shell />
+              </ErrorBoundary>
             </StoreProvider>
           </SafeAreaProvider>
         </GestureHandlerRootView>

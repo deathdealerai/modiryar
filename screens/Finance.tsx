@@ -7,7 +7,7 @@ import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
 import { SortableList } from '../components/SortableList';
-import { useStore, uid, MoneyCategory, Receipt, Payment } from '../lib/store';
+import { useStore, uid, MoneyCategory, Receipt, Payment, filterYear } from '../lib/store';
 import { toFa, toEn, todayJalali, jalaliKey, jMonths } from '../lib/persian';
 import { faToman, parseMoney, shortMoney } from '../lib/money';
 import { pickPhoto, dataUriKB, savePhotoToDevice } from '../lib/photo';
@@ -48,6 +48,8 @@ export function Finance() {
   const haptics = useHaptics();
 
   // view: home → (income|expense) → category
+  // رندر تدریجی اسناد (نسخهٔ ۱٫۰٫۱۰): دفتر مالی با هزار سند هم روان بماند
+  const [shownDocs, setShownDocs] = useState(40);
   const [kind, setKind] = useState<Kind | null>(null);
   const [catId, setCatId] = useState<string | null>(null);
 
@@ -73,18 +75,21 @@ export function Finance() {
   const setCats = (list: MoneyCategory[]) =>
     update((d) => (kind === 'income' ? { ...d, incomeCategories: list } : { ...d, expenseCategories: list }));
 
-  const receipts = data.receipts || [];
-  const payments = data.payments || [];
+  // فقط اسناد سال تحصیلی فعال (رفع باگ: اسناد سال‌های قبل در جمع‌ها می‌آمدند)
+  const receipts = filterYear(data.receipts, data.academicYear);
+  const payments = filterYear(data.payments, data.academicYear);
+  const contributions = filterYear(data.contributions, data.academicYear);
+  const legacy = filterYear<any>(data.finance || [], data.academicYear);
 
   const totals = useMemo(() => {
-    const legacyContrib = (data.contributions || []).reduce((a, c) => a + c.amount, 0);
-    const legacyIncome = (data.finance || []).filter((f) => f.kind === 'income').reduce((a, f) => a + f.amount, 0);
-    const legacyExpense = (data.finance || []).filter((f) => f.kind === 'expense').reduce((a, f) => a + f.amount, 0);
+    const legacyContrib = contributions.reduce((a, c) => a + c.amount, 0);
+    const legacyIncome = legacy.filter((f) => f.kind === 'income').reduce((a, f) => a + f.amount, 0);
+    const legacyExpense = legacy.filter((f) => f.kind === 'expense').reduce((a, f) => a + f.amount, 0);
     const income = receipts.reduce((a, r) => a + r.amount, 0) + legacyContrib + legacyIncome;
     const expense = payments.reduce((a, p) => a + p.amount, 0) + legacyExpense;
-    const photoKB = [...payments, ...(data.finance || [])].reduce((a, f: any) => a + dataUriKB(f.photo), 0);
+    const photoKB = [...payments, ...legacy].reduce((a, f: any) => a + dataUriKB(f.photo), 0);
     return { income, expense, balance: income - expense, legacyContrib, photoKB };
-  }, [receipts, payments, data.contributions, data.finance]);
+  }, [receipts, payments, contributions, legacy]);
 
   const catTotal = (id: string) =>
     kind === 'income'
@@ -157,7 +162,7 @@ export function Finance() {
     if (kind === 'income') {
       const item: Receipt = {
         id: docId || uid(), categoryId: catId, title: dTitle.trim(), amount,
-        dateKey: normDate(dDate), note: dNote.trim() || undefined,
+        dateKey: normDate(dDate), note: dNote.trim() || undefined, year: data.academicYear,
       };
       update((d) => ({
         ...d,
@@ -167,7 +172,7 @@ export function Finance() {
       const item: Payment = {
         id: docId || uid(), categoryId: catId, title: dTitle.trim(), amount,
         dateKey: normDate(dDate), invoiceNo: dInvoice.trim() || undefined,
-        photo: dPhoto, note: dNote.trim() || undefined,
+        photo: dPhoto, note: dNote.trim() || undefined, year: data.academicYear,
       };
       update((d) => ({
         ...d,
@@ -390,7 +395,7 @@ export function Finance() {
         </View>
       ) : (
         <View style={{ marginTop: 12 }}>
-          {docs.map((doc, i) => (
+          {docs.slice(0, shownDocs).map((doc, i) => (
             <Stagger key={doc.id} index={Math.min(i, 8)} step={35}>
               <Card style={{ borderRadius: 16, padding: 12, marginBottom: 9 }} onPress={() => openEditDoc(doc)}>
                 <Row gap={10} style={{ alignItems: 'center' }}>
@@ -416,6 +421,16 @@ export function Finance() {
               </Card>
             </Stagger>
           ))}
+          {docs.length > shownDocs && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="نمایش اسناد بیشتر"
+              onPress={() => setShownDocs((n) => n + 60)}
+              style={{ marginTop: 4, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.border, alignItems: 'center' }}
+            >
+              <T size={13} weight="700" color={theme.primary}>نمایش بیشتر ({toFa(String(docs.length - shownDocs))} سند دیگر)</T>
+            </Pressable>
+          )}
         </View>
       )}
     </>

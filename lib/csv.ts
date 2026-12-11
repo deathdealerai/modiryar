@@ -1,5 +1,4 @@
 import { Platform } from 'react-native';
-import * as XLSX from 'xlsx';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import { extractPdfRows } from './pdfx';
@@ -33,14 +32,25 @@ function splitCsvLine(line: string): string[] {
   return out;
 }
 
+/**
+ * بارگذاری تنبل xlsx — نسخهٔ ۱٫۰٫۱۰
+ * قبلاً xlsx به‌صورت ایمپورت ایستا در باندل اصلی بود و حجم اولیهٔ وب را
+ * بالا می‌برد؛ حالا فقط هنگام خواندن فایل اکسل دانلود می‌شود.
+ */
+async function loadXLSX(): Promise<any> {
+  const mod: any = await import('xlsx');
+  return (mod as any).default || mod;
+}
+
 /** خواندن همهٔ شیت‌ها به‌صورت شبکهٔ متنی (برای تشخیص هوشمند ستون‌ها) */
-function workbookToGrid(data: any, type: 'array' | 'base64' | 'string'): string[][] {
+async function workbookToGrid(data: any, type: 'array' | 'base64' | 'string'): Promise<string[][]> {
+  const XLSX = await loadXLSX();
   const wb = XLSX.read(data, { type, cellDates: false, raw: false });
   const grid: string[][] = [];
   for (const name of wb.SheetNames) {
     const ws = wb.Sheets[name];
     if (!ws) continue;
-    const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, blankrows: false, defval: '' });
+    const rows: any[][] = (XLSX.utils as any).sheet_to_json(ws, { header: 1, blankrows: false, defval: '' });
     for (const r of rows) grid.push((r || []).map((c: any) => (c == null ? '' : String(c))));
   }
   return grid;
@@ -120,9 +130,13 @@ export async function pickStudentsFile(): Promise<PickResult> {
                 .catch(() => finish({ students: [], grid: [], error: 'pdf-unsupported' }));
               return;
             }
-            const grid = workbookToGrid(new Uint8Array(buf), 'array');
-            const students = rowsToStudents(grid);
-            finish({ students, grid, fileName: f.name, error: students.length ? undefined : 'empty' });
+            workbookToGrid(new Uint8Array(buf), 'array')
+              .then((grid) => {
+                const students = rowsToStudents(grid);
+                finish({ students, grid, fileName: f.name, error: students.length ? undefined : 'empty' });
+              })
+              .catch(() => finish({ students: [], grid: [], error: 'read' }));
+            return;
           } catch {
             finish({ students: [], grid: [], error: 'read' });
           }
@@ -163,7 +177,7 @@ export async function pickStudentsFile(): Promise<PickResult> {
         return { students: [], grid: [], fileName: name, error: msg.includes('pdf-unsupported') ? 'pdf-unsupported' : 'unsupported' };
       }
     }
-    const grid = workbookToGrid(base64, 'base64');
+    const grid = await workbookToGrid(base64, 'base64');
     const students = rowsToStudents(grid);
     return { students, grid, fileName: name, error: students.length ? undefined : 'empty' };
   } catch {

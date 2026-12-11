@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
-import { View, ScrollView, Pressable, Platform, Linking } from 'react-native';
+import { View, ScrollView, Pressable, Platform, Linking, FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
@@ -142,41 +142,53 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable onPress={openVoice} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-          <Pressable onPress={() => setOffset((o) => o - 1)} style={{ padding: 8 }}><Ionicons name="chevron-forward" size={22} color={theme.primary} /></Pressable>
-          <Pressable onPress={() => setOffset(0)}><T weight="700" color={offset === 0 ? theme.primary : theme.text}>{offset === 0 ? 'امروز' : label}</T></Pressable>
-          <Pressable onPress={() => setOffset((o) => o + 1)} style={{ padding: 8 }}><Ionicons name="chevron-back" size={22} color={theme.primary} /></Pressable>
-        </Row>
+      {/* فهرست دانش‌آموزان با FlatList — نسخهٔ ۱٫۰٫۱۰:
+          قبلاً همهٔ ردیف‌ها یک‌جا رندر می‌شدند و در کلاس‌های پرجمعیت کند می‌شد */}
+      <FlatList
+        data={cls?.students || []}
+        keyExtractor={(st) => st.id}
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
+        ListHeaderComponent={
+          <>
+            <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="روز قبل" onPress={() => setOffset((o) => o - 1)} style={{ padding: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-forward" size={22} color={theme.primary} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="رفتن به امروز" onPress={() => setOffset(0)}><T weight="700" color={offset === 0 ? theme.primary : theme.text}>{offset === 0 ? 'امروز' : label}</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="روز بعد" onPress={() => setOffset((o) => o + 1)} style={{ padding: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={22} color={theme.primary} /></Pressable>
+            </Row>
 
-        <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />
+            <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />
 
-        <Pressable onPress={openVoice} style={{ marginBottom: 12 }}>
-          <Row gap={10} style={{ backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></View>
-            <View style={{ flex: 1 }}><T weight="700" color={theme.primary}>ثبت غیبت با صدا</T><T size={12} color={theme.subtext}>نام دانش‌آموز را بگویید تا بدون جستجو ثبت شود</T></View>
-            <Ionicons name="chevron-back" size={20} color={theme.primary} />
-          </Row>
-        </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="ثبت غیبت با صدا" onPress={openVoice} style={{ marginBottom: 12 }}>
+              <Row gap={10} style={{ backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12 }}>
+                <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></View>
+                <View style={{ flex: 1 }}><T weight="700" color={theme.primary}>ثبت غیبت با صدا</T><T size={12} color={theme.subtext}>نام دانش‌آموز را بگویید تا بدون جستجو ثبت شود</T></View>
+                <Ionicons name="chevron-back" size={20} color={theme.primary} />
+              </Row>
+            </Pressable>
 
-        <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
-          {STATUSES.map((s) => (
-            <View key={s.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, alignItems: 'center' }}>
-              <T weight="800" size={18} color={s.color}>{toFa(counts[s.key])}</T>
-              <T size={11} color={theme.muted}>{s.label}</T>
+            <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
+              {STATUSES.map((s) => (
+                <View key={s.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, alignItems: 'center' }}>
+                  <T weight="800" size={18} color={s.color}>{toFa(counts[s.key])}</T>
+                  <T size={11} color={theme.muted}>{s.label}</T>
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
 
-        <Row style={{ marginBottom: 12 }} gap={8}>
-          <Pressable onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
-          <Pressable onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>پاک‌سازی غایب</T></Pressable>
-        </Row>
-
-        {cls?.students.map((st, i) => {
+            <Row style={{ marginBottom: 12 }} gap={8}>
+              <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="پاک‌سازی غایب‌ها" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>پاک‌سازی غایب</T></Pressable>
+            </Row>
+          </>
+        }
+        renderItem={({ item: st, index: i }) => {
           const cur = dayData[st.id];
           return (
-            <Card key={st.id} style={{ marginBottom: 10, paddingVertical: 12 }}>
+            <Card style={{ marginBottom: 10, paddingVertical: 12 }}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={10} style={{ flex: 1 }}>
                   <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}><T size={13} weight="700" color={theme.subtext}>{toFa(i + 1)}</T></View>
@@ -186,8 +198,15 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
                   {STATUSES.map((s) => {
                     const active = cur === s.key;
                     return (
-                      <Pressable key={s.key} onPress={() => setStatus(st.id, s.key)} style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: active ? s.color : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={s.icon as any} size={18} color={active ? '#fff' : theme.muted} />
+                      <Pressable
+                        key={s.key}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${s.label} — ${st.name}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => setStatus(st.id, s.key)}
+                        style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: active ? s.color : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Ionicons name={s.icon as any} size={19} color={active ? '#fff' : theme.muted} />
                       </Pressable>
                     );
                   })}
@@ -195,8 +214,13 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               </Row>
             </Card>
           );
-        })}
-      </ScrollView>
+        }}
+        ListEmptyComponent={
+          <Card style={{ paddingVertical: 22, alignItems: 'center' }}>
+            <T size={13} color={theme.muted}>کلاسی انتخاب نشده یا دانش‌آموزی ندارد.</T>
+          </Card>
+        }
+      />
 
       <Sheet visible={voiceOpen} onClose={closeVoice} title="ثبت حضور با صدا">
         <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>وضعیت مورد نظر را انتخاب و سپس نام دانش‌آموز را به فارسی بگویید.</T>

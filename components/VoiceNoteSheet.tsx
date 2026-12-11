@@ -10,7 +10,7 @@ import {
   setAudioModeAsync,
 } from 'expo-audio';
 import { T, Card, Row, Sheet, Field, Button, useTheme } from './ui';
-import { audioToDataUri, clockLabel } from '../lib/audio';
+import { saveAudioNote, resolveAudioRef, clockLabel } from '../lib/audio';
 import { toFa } from '../lib/persian';
 
 export type SavedAudio = { uri: string; durationSec: number; title?: string };
@@ -94,11 +94,16 @@ export function VoiceNoteSheet({
     setBusy(true);
     setErr('');
     try {
-      const dataUri = await audioToDataUri(uri);
-      onSave({ uri: dataUri, durationSec: duration, title: title.trim() || undefined });
+      const ref = await saveAudioNote(uri);
+      onSave({ uri: ref, durationSec: duration, title: title.trim() || undefined });
       onClose();
-    } catch {
-      setErr('ذخیرهٔ فایل صوتی ناموفق بود.');
+    } catch (e: any) {
+      const full = String(e?.message || '').includes('storage-full');
+      setErr(
+        full
+          ? 'حافظهٔ دستگاه برای ذخیرهٔ صدا کافی نیست. چند یادداشت قدیمی را حذف کنید یا از اطلاعات پشتیبان بگیرید.'
+          : 'ذخیرهٔ فایل صوتی ناموفق بود.'
+      );
     } finally {
       setBusy(false);
     }
@@ -177,7 +182,17 @@ export function AudioNoteRow({
   onRemove?: () => void;
 }) {
   const theme = useTheme();
-  const player = useAudioPlayer(uri);
+  // ارجاع ذخیره‌شده (audio:… یا مسیر فایل) به منبع قابل‌پخش تبدیل می‌شود
+  const [src, setSrc] = useState<string | null>(uri && uri.startsWith('data:') ? uri : null);
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    resolveAudioRef(uri)
+      .then((r) => { if (alive) { setSrc(r); setMissing(!r); } })
+      .catch(() => alive && setMissing(true));
+    return () => { alive = false; };
+  }, [uri]);
+  const player = useAudioPlayer(src as any);
   const status = useAudioPlayerStatus(player);
   const done = status.didJustFinish;
 
@@ -189,6 +204,8 @@ export function AudioNoteRow({
         <Row gap={10} style={{ flex: 1 }}>
           <Pressable
             accessibilityLabel="پخش یادداشت صوتی"
+            accessibilityRole="button"
+            disabled={!src}
             onPress={() => { try { if (status.playing) player.pause(); else player.play(); } catch {} }}
             style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}
           >
@@ -197,6 +214,7 @@ export function AudioNoteRow({
           <View style={{ flex: 1 }}>
             <T size={13} weight="700" numberOfLines={1}>{label}</T>
             {!!meta && <T size={11} color={theme.muted} numberOfLines={1}>{meta}</T>}
+            {missing && <T size={11} color={theme.danger} numberOfLines={1}>فایل صوتی در دسترس نیست</T>}
             {status.playing && (
               <View style={{ height: 3, backgroundColor: theme.cardAlt, borderRadius: 9, marginTop: 6, overflow: 'hidden' }}>
                 <View style={{ height: 3, borderRadius: 9, backgroundColor: theme.primary, width: `${Math.min(100, Math.max(0, (status.currentTime / Math.max(1, status.duration || 1)) * 100))}%` }} />

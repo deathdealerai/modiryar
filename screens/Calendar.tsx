@@ -6,7 +6,7 @@ import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useStore, uid, CalEvent } from '../lib/store';
 import { todayJalali, jMonths, jWeekShort, jMonthLength, toGregorian, toJalali, jalaliWeekDay, jalaliKey, toFa, formatJalali, jWeekDays } from '../lib/persian';
-import { ensurePermission, scheduleAt, cancel as cancelNotif, notificationsSupported } from '../lib/notify';
+import { syncAlarms, alarmsSupported } from '../lib/alarms';
 
 const HOLIDAYS: Record<string, string> = {
   '01-01': 'عید نوروز', '01-02': 'عید نوروز', '01-03': 'عید نوروز', '01-04': 'عید نوروز',
@@ -45,6 +45,8 @@ export function Calendar() {
   const [selected, setSelected] = useState(td);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<CalEvent>({ id: '', dateKey: '', title: '', type: 'event', time: '' });
+  const [toast, setToast] = useState('');
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 4200); };
 
   const len = jMonthLength(view.y, view.m);
   const [gy, gmo, gd] = toGregorian(view.y, view.m, 1);
@@ -67,20 +69,24 @@ export function Calendar() {
   const save = async () => {
     if (!form.title.trim()) return;
     const id = uid();
-    update((d) => ({ ...d, events: [...d.events, { ...form, id, dateKey: selKey }] }));
-    // آلارم: زمان‌بندی اعلان در گوشی
+    const nextEvents = [...data.events, { ...form, id, dateKey: selKey }];
+    update((d) => ({ ...d, events: nextEvents }));
+    // آلارم: زمان‌بندی در سیستم‌عامل تا حتی با بسته بودن برنامه هم زنگ بخورد
     if (form.type === 'alarm') {
-      const granted = await ensurePermission();
-      if (granted) {
-        const [gy, gm, gd] = toGregorian(view.y, view.m, selected);
-        const [hh, mm] = (form.time || '08:00').split(':').map((x) => parseInt(x, 10) || 0);
-        const when = new Date(gy, gm - 1, gd, hh, mm, 0);
-        scheduleAt(id, when, 'یادآوری مدیر یار', form.title);
-      }
+      const res = await syncAlarms(nextEvents, {
+        vibrate: data.calendarSettings?.alarmVibrate !== false,
+        sound: data.calendarSettings?.alarmSound !== false,
+        requestPermission: true,
+      });
+      flash(res.supported ? `آلارم ثبت شد — ${res.message}` : 'آلارم ثبت شد؛ اعلان پس‌زمینه فقط در نسخهٔ نصب‌شده روی گوشی کار می‌کند.');
     }
     setOpen(false);
   };
-  const remove = (id: string) => { cancelNotif(id); update((d) => ({ ...d, events: d.events.filter((e) => e.id !== id) })); };
+  const remove = (id: string) => {
+    const nextEvents = data.events.filter((e) => e.id !== id);
+    update((d) => ({ ...d, events: nextEvents }));
+    void syncAlarms(nextEvents, { vibrate: true, sound: true });
+  };
   const add = () => { setForm({ id: '', dateKey: selKey, title: '', type: 'event', time: '' }); setOpen(true); };
 
   const typeMeta: Record<string, { label: string; icon: string; color: string }> = {
@@ -108,6 +114,14 @@ export function Calendar() {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        {!!toast && (
+          <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>
+            <Row gap={8} style={{ alignItems: 'center' }}>
+              <Ionicons name={alarmsSupported() ? 'alarm-outline' : 'information-circle-outline'} size={18} color={theme.primary} />
+              <T size={12.5} weight="700" color={theme.primary} style={{ flex: 1, lineHeight: 20 }}>{toast}</T>
+            </Row>
+          </Card>
+        )}
         <Card>
           <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <Pressable onPress={prevMonth} style={{ padding: 6 }}><Ionicons name="chevron-forward" size={22} color={theme.primary} /></Pressable>
@@ -198,7 +212,7 @@ export function Calendar() {
         <Field label="ساعت (اختیاری)" value={form.time || ''} onChangeText={(t) => setForm({ ...form, time: t })} placeholder="08:00" />
         {form.type === 'alarm' && (
           <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft, borderColor: theme.primary + '30' }}>
-            <Row gap={8}><Ionicons name="notifications-outline" size={18} color={theme.primary} /><T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>برای این آلارم در زمان تعیین‌شده، اعلان روی گوشی نمایش داده می‌شود{notificationsSupported() ? '' : ' (در صورت پشتیبانی دستگاه و فعال بودن برنامه)'}.</T></Row>
+            <Row gap={8}><Ionicons name="notifications-outline" size={18} color={theme.primary} /><T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>آلارم در زمان تعیین‌شده با اعلان، صدا و ویبره روی دستگاه اجرا می‌شود{alarmsSupported() ? ' — حتی اگر برنامه بسته باشد' : ' (در مرورگر فقط تا وقتی این صفحه باز است)'}.</T></Row>
           </Card>
         )}
         <Button label="ذخیره" icon="save-outline" onPress={save} />

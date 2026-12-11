@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { useColorScheme } from 'react-native';
-import { loadJSON, saveJSON } from './storage';
+import { AppState, useColorScheme } from 'react-native';
+import { loadJSON, saveJSON, loadRaw, saveJSONStrict, onStorageError, storageUsage, flushWrites, StorageError } from './storage';
 import { todayKeyJ, tomorrowKeyJ, shiftKey } from './persian';
 import { Theme, themeForAvatar } from './theme';
 
@@ -86,16 +86,20 @@ export type AttendStatus = 'present' | 'absent' | 'late' | 'excused';
 export type AttendanceDay = Record<string, Record<string, AttendStatus>>; // classId -> studentId -> status, per dateKey
 
 export type ScheduleItem = { id: string; day: number; period: number; subject: string; className: string; room: string; teacher?: string; year: string };
-export type Exam = { id: string; subject: string; className: string; date: string; time: string; type: string; done: boolean };
+export type Exam = {
+  id: string; subject: string; className: string; date: string; time: string; type: string; done: boolean;
+  /** سال تحصیلی (برای جداکردن امتحان‌های سال‌های گذشته) */
+  year?: string;
+};
 export type ParentMeeting = {
-  id: string; parent: string; student: string; className?: string;
+  id: string; parent: string; student: string; className?: string; year?: string;
   scope: 'student' | 'class'; date: string; time: string; topic: string; done: boolean;
   /** یادداشت‌های صوتی جلسه (به نام دانش‌آموز) */
   audioNotes?: AudioNote[];
   /** متن یادداشت جلسه */
   notes?: string;
 };
-export type Visit = { id: string; name: string; reason: string; date: string; status: 'pending' | 'done' };
+export type Visit = { id: string; name: string; reason: string; date: string; status: 'pending' | 'done'; year?: string };
 export type MinuteItem = { id: string; text: string };
 export type Council = {
   id: string;
@@ -122,7 +126,7 @@ export type Checklist = { id: string; name: string; icon: string; items: CheckIt
 
 // ---------- امور مالی ----------
 export type MoneyCategory = { id: string; name: string; color: string };
-export type Receipt = { id: string; categoryId: string; title: string; amount: number; dateKey: string; note?: string };
+export type Receipt = { id: string; categoryId: string; title: string; amount: number; dateKey: string; note?: string; year?: string };
 export type Payment = {
   id: string;
   categoryId: string;
@@ -132,8 +136,9 @@ export type Payment = {
   invoiceNo?: string;
   photo?: string;
   note?: string;
+  year?: string;
 };
-export type Contribution = { id: string; studentId: string; classId: string; amount: number; dateKey: string; note?: string };
+export type Contribution = { id: string; studentId: string; classId: string; amount: number; dateKey: string; note?: string; year?: string };
 export type FinanceKind = 'expense' | 'income';
 export type FinanceEntry = {
   id: string;
@@ -144,6 +149,7 @@ export type FinanceEntry = {
   invoiceNo?: string;   // شمارهٔ فاکتور
   photo?: string;       // data-URI فشردهٔ تصویر فاکتور
   note?: string;
+  year?: string;        // سال تحصیلی
 };
 
 export type VisitScale = 0 | 1 | 2 | 3 | 4; // عالی، خوب، متوسط، ضعیف، نیازمند تذکر
@@ -152,6 +158,7 @@ export type VisitExtraItem = { id: string; label: string };
 export type ClassVisit = {
   id: string;
   dateKey: string;          // تاریخ بازدید (شمسی)
+  year?: string;            // سال تحصیلی
   classId: string;
   className: string;
   teacherId: string;
@@ -239,7 +246,20 @@ export type DataShape = {
   profile: { school: string; manager: string; level?: string; gender?: 'male' | 'female'; avatarId?: string; degreeLevel?: string; degreeField?: string; degreeOrientation?: string; officialYears?: string; managementYears?: string; phone?: string; personnelCode?: string; dorah?: string; schoolCode?: string; schoolPhone?: string; spaceCode?: string; nationalId?: string; bankAccount?: string; address?: string; postalCode?: string; electricBill?: string; waterBill?: string; gasBill?: string; phoneBill?: string };
 };
 
-const uid = () => Math.random().toString(36).slice(2, 10);
+const uid = (): string => {
+  try {
+    const c: any = (globalThis as any).crypto;
+    if (c?.randomUUID) return c.randomUUID().replace(/-/g, '').slice(0, 12);
+    if (c?.getRandomValues) {
+      const b = new Uint8Array(8);
+      c.getRandomValues(b);
+      return Array.from(b, (x: number) => x.toString(16).padStart(2, '0')).join('').slice(0, 12);
+    }
+  } catch {
+    // ادامه با روش قدیمی
+  }
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+};
 
 export const RECORD_META: Record<StudentRecordType, { label: string; icon: string }> = {
   absence: { label: 'غیبت', icon: 'close-circle-outline' },
@@ -463,11 +483,46 @@ const REQUIRED_CHECKLIST_ITEMS: Record<string, string[]> = {
 
 const AVATAR_ID_SET = ['male-serious', 'male-thoughtful', 'male-happy', 'female-serious', 'female-thoughtful', 'female-happy'];
 
-/** ارتقای داده‌های ذخیره‌شدهٔ کاربر به ساختار نسخهٔ جاری (بدون از دست رفتن اطلاعات) */
-export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataShape {
-  const base: DataShape = { ...seed(), ...loaded } as DataShape;
+/** بخش‌هایی که «پیکربندی»اند و اگر نبودند، مقدار پیش‌فرض می‌گیرند */
+const CONFIG_KEYS = ['calendarSettings', 'incomeCategories', 'expenseCategories', 'academicYears', 'profile'] as const;
+/** بخش‌هایی که «رکورد کاربر»اند؛ برای کاربر قدیمی هرگز با داده‌ی نمونه پر نمی‌شوند */
+const RECORD_KEYS = [
+  'classes', 'teachers', 'attendance', 'schedule', 'exams', 'meetings', 'visits', 'councils',
+  'events', 'links', 'sms', 'documents', 'checklists', 'contributions', 'finance', 'receipts',
+  'payments', 'classVisits', 'plans', 'moduleOrder',
+] as const;
 
-  // ۱) آیتم‌های تازهٔ چک‌لیست‌ها
+/**
+ * ارتقای داده‌های ذخیره‌شدهٔ کاربر به ساختار نسخهٔ جاری (بدون از دست رفتن اطلاعات)
+ *
+ * نکتهٔ مهم (رفع باگ): پایهٔ مهاجرت دیگر «داده‌های نمونه» نیست؛
+ * اگر بخشی از داده نزد کاربر نبود، خالی می‌ماند تا داده‌ی نمونه با
+ * اطلاعات واقعی مدرسه قاطی نشود. داده‌های نمونه فقط در نصب تازه می‌آید.
+ */
+export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataShape {
+  const defaults = seed();
+  const base = { ...defaults } as DataShape & Record<string, any>;
+
+  // رکوردهای کاربر: فقط همان چیزی که داشت، وگرنه خالی
+  RECORD_KEYS.forEach((k) => {
+    const v = (loaded as any)[k];
+    (base as any)[k] = Array.isArray(v) ? v : [];
+  });
+  // پیکربندی‌ها: اگر نبود، پیش‌فرض
+  CONFIG_KEYS.forEach((k) => {
+    const v = (loaded as any)[k];
+    (base as any)[k] = v != null ? v : (defaults as any)[k];
+  });
+  // سایر کلیدهای ناشناخته (سازگاری به‌جلو)
+  Object.keys(loaded || {}).forEach((k) => {
+    if (!(k in (base as any))) (base as any)[k] = (loaded as any)[k];
+  });
+
+  base.academicYear = typeof loaded.academicYear === 'string' && loaded.academicYear
+    ? loaded.academicYear
+    : defaults.academicYear;
+
+  // ۱) آیتم‌های تازهٔ چک‌لیست‌ها (فقط افزودن، بدون تغییر وضعیت موجود)
   if (Array.isArray(base.checklists)) {
     base.checklists = base.checklists.map((c) => {
       const required = REQUIRED_CHECKLIST_ITEMS[c.id];
@@ -479,17 +534,30 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
     });
   }
 
-  // ۲) کارهای پلنر — کاربر قدیمی با پلنر خالی شروع می‌کند (نمونه‌ها فقط برای نصب تازه است)
+  // ۲) پلنر: کاربر قدیمی با پلنر خالی شروع می‌کند
   if (!Array.isArray((loaded as any).plans)) base.plans = [];
 
-  // ۳) آواتار معتبر — مقدار نامعتبر به «آواتار سوم» همان جنس (ظاهر فعلی) بازمی‌گردد
+  // ۳) سال تحصیلی روی رکوردهای تاریخ‌دار (امتحان، جلسه، بازدید، مالی، بازدید کلاس)
+  const Y = base.academicYear;
+  const stamp = <T extends { year?: string }>(list: T[] | undefined): T[] =>
+    (list || []).map((r) => (r && !r.year ? { ...r, year: Y } : r));
+  base.exams = stamp(base.exams);
+  base.meetings = stamp(base.meetings);
+  base.visits = stamp(base.visits);
+  base.receipts = stamp(base.receipts);
+  base.payments = stamp(base.payments);
+  base.contributions = stamp(base.contributions);
+  base.finance = stamp(base.finance);
+  base.classVisits = stamp(base.classVisits);
+
+  // ۴) آواتار معتبر
   const gender: 'male' | 'female' = base.profile?.gender === 'female' ? 'female' : 'male';
   const avatar = base.profile?.avatarId;
   if (!avatar || !AVATAR_ID_SET.includes(avatar)) {
     base.profile = { ...(base.profile as any), gender, avatarId: gender === 'female' ? 'female-happy' : 'male-happy' };
   }
 
-  return base;
+  return base as DataShape;
 }
 
 // ---------- Context ----------
@@ -501,57 +569,138 @@ type StoreCtx = {
   ready: boolean;
   update: (fn: (d: DataShape) => DataShape) => void;
   resetData: () => void;
+  /** آخرین خطای ذخیره‌سازی (برای نمایش نوار هشدار) */
+  saveError: StorageError | null;
+  clearSaveError: () => void;
+  /** حجم تقریبی دادهٔ ذخیره‌شده روی دستگاه (کیلوبایت) */
+  storageKB: number;
 };
 
 const Ctx = createContext<StoreCtx | null>(null);
-const DATA_KEY = 'modiryar.data.v2';
+
+/**
+ * ذخیره‌سازی بخش‌بخشی (نسخهٔ ۱٫۰٫۱۰):
+ * هر بخش داده کلید جدا دارد؛ یک بخش بزرگ (مثل یادداشت‌های صوتی یا مالی)
+ * دیگر ذخیرهٔ بقیهٔ داده‌ها را گروگان نمی‌گیرد و حجم هر نوشتن کوچک است.
+ */
+const DATA_PREFIX = 'modiryar.v3.';
+const LEGACY_KEY = 'modiryar.data.v2';
 const THEME_KEY = 'modiryar.theme.v1';
+/** کلیدهایی که جدا ذخیره می‌شوند (بقیهٔ کلیدهای DataShape خودکار پوشش داده می‌شوند) */
+const SECTION_KEYS = [
+  'classes', 'teachers', 'attendance', 'schedule', 'academicYears', 'academicYear',
+  'exams', 'meetings', 'visits', 'councils', 'events', 'links', 'sms', 'documents',
+  'checklists', 'contributions', 'finance', 'incomeCategories', 'expenseCategories',
+  'receipts', 'payments', 'calendarSettings', 'classVisits', 'plans', 'moduleOrder', 'profile',
+] as const;
+
+const sectionKey = (k: string) => DATA_PREFIX + k;
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const sys = useColorScheme();
   const [data, setData] = useState<DataShape>(seed());
   const [ready, setReady] = useState(false);
   const [themeMode, setThemeModeState] = useState<'system' | 'light' | 'dark'>('system');
+  const [saveError, setSaveError] = useState<StorageError | null>(null);
+  const [storageKB, setStorageKB] = useState(0);
+
+  // هر خطای ذخیره‌سازی به کاربر نشان داده می‌شود (قبلاً بی‌صدا نادیده گرفته می‌شد)
+  useEffect(() => onStorageError((e) => setSaveError(e)), []);
 
   useEffect(() => {
     (async () => {
-      const d = await loadJSON<DataShape | null>(DATA_KEY, null);
-      if (d) {
-        const m = migrate(d);
-        setData(m);
-        saveJSON(DATA_KEY, m); // نسخهٔ ارتقایافته را ذخیره کن تا مهاجرت دوباره انجام نشود
+      try {
+        const pairs = await Promise.all(
+          SECTION_KEYS.map(async (k) => [k, await loadJSON<any>(sectionKey(k), undefined)] as const)
+        );
+        const found = pairs.filter(([, v]) => v !== undefined);
+        if (found.length) {
+          const loaded: Record<string, any> = {};
+          found.forEach(([k, v]) => { loaded[k] = v; });
+          setData(migrate(loaded as any));
+        } else {
+          // مهاجرت از نسخهٔ قدیمی: یک blob بزرگ
+          const raw = await loadRaw(LEGACY_KEY);
+          if (raw) {
+            try {
+              const legacy = JSON.parse(raw) as Partial<DataShape>;
+              const migrated = migrate(legacy);
+              setData(migrated);
+              // همان لحظه به ساختار بخش‌بخشی منتقل کن
+              await Promise.all(
+                SECTION_KEYS.map((k) => saveJSONStrict(sectionKey(k), (migrated as any)[k]))
+              );
+            } catch {
+              setData(seed());
+            }
+          } else {
+            setData(seed()); // نصب تازه: داده‌های نمونهٔ آموزشی
+            await Promise.all(
+              SECTION_KEYS.map((k) => saveJSONStrict(sectionKey(k), (seed() as any)[k]))
+            );
+          }
+        }
+        const tm = await loadJSON<'system' | 'light' | 'dark'>(THEME_KEY, 'system');
+        setThemeModeState(tm);
+      } finally {
+        setReady(true);
       }
-      const tm = await loadJSON<'system' | 'light' | 'dark'>(THEME_KEY, 'system');
-      setThemeModeState(tm);
-      setReady(true);
     })();
   }, []);
 
   const update = useCallback((fn: (d: DataShape) => DataShape) => {
     setData((prev) => {
       const next = fn(prev);
-      saveJSON(DATA_KEY, next);
+      // فقط بخش‌هایی که واقعاً تغییر کرده‌اند نوشته می‌شوند
+      SECTION_KEYS.forEach((k) => {
+        if ((next as any)[k] !== (prev as any)[k]) {
+          void saveJSON(sectionKey(k), (next as any)[k]);
+        }
+      });
       return next;
     });
   }, []);
 
   const setThemeMode = useCallback((m: 'system' | 'light' | 'dark') => {
     setThemeModeState(m);
-    saveJSON(THEME_KEY, m);
+    void saveJSON(THEME_KEY, m, 0);
   }, []);
 
   const resetData = useCallback(() => {
     const s = seed();
     setData(s);
-    saveJSON(DATA_KEY, s);
+    SECTION_KEYS.forEach((k) => void saveJSON(sectionKey(k), (s as any)[k], 0));
   }, []);
+
+  const clearSaveError = useCallback(() => setSaveError(null), []);
+
+  // هنگام رفتن برنامه به پس‌زمینه، نوشتن‌های معلق فوراً انجام شوند (جلوگیری از گم‌شدن آخرین تغییر)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') void flushWrites();
+    });
+    return () => sub.remove();
+  }, []);
+
+  // سنجش دوره‌ای حجم داده (برای هشدار نزدیک‌شدن به سهمیه)
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    const calc = async () => {
+      const kb = await storageUsage();
+      if (alive) setStorageKB(kb);
+    };
+    void calc();
+    const id = setInterval(calc, 120000);
+    return () => { alive = false; clearInterval(id); };
+  }, [ready, data]);
 
   const effectiveDark = themeMode === 'system' ? sys === 'dark' : themeMode === 'dark';
   // هر آواتار تم رنگی خودش را دارد (آواتار سوم هر جنس = ظاهر فعلی برنامه)
   const theme = themeForAvatar(data.profile.avatarId, data.profile.gender, effectiveDark);
 
   return (
-    <Ctx.Provider value={{ theme, themeMode, setThemeMode, data, ready, update, resetData }}>
+    <Ctx.Provider value={{ theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB }}>
       {children}
     </Ctx.Provider>
   );
@@ -563,4 +712,9 @@ export function useStore() {
   return c;
 }
 
-export { uid };
+export { uid, sectionKey, SECTION_KEYS };
+
+/* ------------------------------------------------------------------ */
+/* ابزار سال تحصیلی — پیاده‌سازی خالص در lib/yearFilter.ts                */
+/* ------------------------------------------------------------------ */
+export { inYear, filterYear } from './yearFilter';

@@ -5,7 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField, Dropdown } from '../components/ui';
 import { Segmented } from '../components/Segmented';
-import { useStore, uid, ParentMeeting, AudioNote } from '../lib/store';
+import { useStore, uid, ParentMeeting, AudioNote, filterYear } from '../lib/store';
+import { deleteAudioRef } from '../lib/audio';
 import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { VoiceNoteSheet, AudioNoteRow } from '../components/VoiceNoteSheet';
 import { Visits } from './Visits';
@@ -34,20 +35,25 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
 
   const filtered = useMemo(() => {
     const s = q.trim();
-    const list = s ? data.meetings.filter((m) => `${m.parent} ${m.student} ${m.className || ''} ${m.topic}`.includes(s)) : data.meetings;
+    const mine = filterYear(data.meetings, data.academicYear);
+    const list = s ? mine.filter((m) => `${m.parent} ${m.student} ${m.className || ''} ${m.topic}`.includes(s)) : mine;
     return [...list].sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
-  }, [data.meetings, q]);
+  }, [data.meetings, data.academicYear, q]);
   const pending = filtered.filter((m) => !m.done);
   const doneList = filtered.filter((m) => m.done);
 
-  const save = () => { if (form.scope === 'student' ? !form.parent.trim() : !form.className?.trim()) return; update((d) => { const exists = d.meetings.some((e) => e.id === form.id); return { ...d, meetings: exists ? d.meetings.map((e) => (e.id === form.id ? { ...e, ...form } : e)) : [...d.meetings, { ...form, id: uid() }] }; }); setOpen(false); };
+  const save = () => { if (form.scope === 'student' ? !form.parent.trim() : !form.className?.trim()) return; update((d) => { const exists = d.meetings.some((e) => e.id === form.id); return { ...d, meetings: exists ? d.meetings.map((e) => (e.id === form.id ? { ...e, ...form, year: form.year || d.academicYear } : e)) : [...d.meetings, { ...form, id: uid(), year: form.year || d.academicYear }] }; }); setOpen(false); };
   const remove = (id: string) => update((d) => ({ ...d, meetings: d.meetings.filter((e) => e.id !== id) }));
   const toggle = (id: string) => update((d) => ({ ...d, meetings: d.meetings.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) }));
 
   const addAudio = (meetingId: string, audio: AudioNote) =>
     update((d) => ({ ...d, meetings: d.meetings.map((e) => (e.id === meetingId ? { ...e, audioNotes: [...(e.audioNotes || []), audio] } : e)) }));
-  const removeAudio = (meetingId: string, audioId: string) =>
+  const removeAudio = (meetingId: string, audioId: string) => {
+    // فایل صوتی هم پاک شود تا حافظهٔ دستگاه پر نشود
+    const target = data.meetings.find((e) => e.id === meetingId)?.audioNotes?.find((a) => a.id === audioId);
+    if (target?.uri) void deleteAudioRef(target.uri);
     update((d) => ({ ...d, meetings: d.meetings.map((e) => (e.id === meetingId ? { ...e, audioNotes: (e.audioNotes || []).filter((a) => a.id !== audioId) } : e)) }));
+  };
 
   const nameOf = (m: ParentMeeting) => (m.scope === 'class' ? m.className || 'کلاس' : m.student || m.parent);
 
