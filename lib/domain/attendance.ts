@@ -1,0 +1,75 @@
+/**
+ * مدیریار — دستیار مدیریت مدرسه
+ * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
+ * © ۱۴۰۵ — کلیه حقوق محفوظ است.
+ */
+/**
+ * منطق تجاری «حضور و غیاب» — خالص و مستقل از رابط کاربری.
+ *
+ * ساختار داده:  attendance[dateKey][classId][studentId] = status
+ * توابع زیر همان تغییرات قبلیِ داخل صفحه را انجام می‌دهند، با این تفاوت که
+ * شیء ورودی را تغییر نمی‌دهند و قابل تست‌اند.
+ */
+import type { AttendStatus, AttendanceDay } from '../model/types';
+
+export type AttendanceState = Record<string, AttendanceDay>;
+
+export type AttendanceCounts = { present: number; absent: number; late: number; excused: number };
+
+/** کلید روزِ یک کلاس (در صورت نبود، شیء خالی) */
+export function classDay(state: AttendanceState, dateKey: string, classId: string): Record<string, AttendStatus> {
+  return state[dateKey]?.[classId] || {};
+}
+
+/**
+ * ثبت/تغییر وضعیت یک دانش‌آموز.
+ * با toggle=true اگر وضعیت فعلی همان باشد، پاک می‌شود (رفتار دکمه‌های صفحه).
+ */
+export function setStatus(
+  state: AttendanceState,
+  dateKey: string,
+  classId: string,
+  studentId: string,
+  status: AttendStatus,
+  toggle = false,
+): AttendanceState {
+  const next: AttendanceState = { ...state };
+  const day: AttendanceDay = { ...(next[dateKey] || {}) };
+  const clsRec: Record<string, AttendStatus> = { ...(day[classId] || {}) };
+  if (toggle && clsRec[studentId] === status) delete clsRec[studentId];
+  else clsRec[studentId] = status;
+  day[classId] = clsRec;
+  next[dateKey] = day;
+  return next;
+}
+
+/** ثبت یک وضعیت برای همهٔ دانش‌آموزان کلاس (دکمه‌های «همه حاضر» و مانند آن) */
+export function markAll(
+  state: AttendanceState,
+  dateKey: string,
+  classId: string,
+  studentIds: string[],
+  status: AttendStatus,
+): AttendanceState {
+  const next: AttendanceState = { ...state };
+  const day: AttendanceDay = { ...(next[dateKey] || {}) };
+  const clsRec: Record<string, AttendStatus> = {};
+  studentIds.forEach((id) => (clsRec[id] = status));
+  day[classId] = clsRec;
+  next[dateKey] = day;
+  return next;
+}
+
+/** شمارش وضعیت‌های ثبت‌شدهٔ یک کلاس در یک روز */
+export function countStatuses(record: Record<string, AttendStatus>): AttendanceCounts {
+  const counts: AttendanceCounts = { present: 0, absent: 0, late: 0, excused: 0 };
+  Object.values(record).forEach((s) => { counts[s]++; });
+  return counts;
+}
+
+/** درصد حضور بر پایهٔ تعداد دانش‌آموزان کلاس (بدون تغییر در مبنا) */
+export function presencePercent(record: Record<string, AttendStatus>, studentCount: number): number {
+  if (!studentCount) return 0;
+  const { present } = countStatuses(record);
+  return Math.round((present / studentCount) * 100);
+}

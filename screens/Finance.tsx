@@ -8,24 +8,24 @@ import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayou
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
 import { SortableList } from '../components/SortableList';
 import { useStore, uid, MoneyCategory, Receipt, Payment, filterYear } from '../lib/store';
-import { toFa, toEn, todayJalali, jalaliKey, jMonths } from '../lib/persian';
+import { toFa } from '../lib/persian';
 import { faToman, parseMoney, shortMoney } from '../lib/money';
 import { pickPhoto, dataUriKB, savePhotoToDevice } from '../lib/photo';
+import { todayDateKey, normalizeDateKey, prettyDateKey } from '../lib/domain/dateKey';
+import {
+  financeTotals,
+  totalsByCategory,
+  countsByCategory,
+  documentsOfCategory,
+  latestDocuments,
+  removeCategory,
+  reorderCategories,
+} from '../lib/domain/finance';
 
-const todayKey = () => {
-  const [y, m, d] = todayJalali();
-  return jalaliKey(y, m, d);
-};
-
+const todayKey = todayDateKey;
 const faDate = (k: string) => toFa(String(k || ''));
-const normDate = (k: string) => toEn(String(k || '')).replace(/[^\d-]/g, '') || todayKey();
-
-/** «۱۴۰۵-۰۹-۱۸» → «۱۸ آذر ۱۴۰۵» */
-function prettyKey(k: string): string {
-  const [y, m, d] = String(k || '').split('-').map((x) => Number(x));
-  if (!y || !m || !d) return k || '—';
-  return `${toFa(String(d))} ${jMonths[m - 1] ?? ''} ${toFa(String(y))}`;
-}
+const normDate = normalizeDateKey;
+const prettyKey = prettyDateKey;
 
 /** طیف رنگی پاستیلی دسته‌بندی‌ها */
 const PASTELS = [
@@ -82,21 +82,19 @@ export function Finance() {
   const legacy = filterYear<any>(data.finance || [], data.academicYear);
 
   const totals = useMemo(() => {
-    const legacyContrib = contributions.reduce((a, c) => a + c.amount, 0);
-    const legacyIncome = legacy.filter((f) => f.kind === 'income').reduce((a, f) => a + f.amount, 0);
-    const legacyExpense = legacy.filter((f) => f.kind === 'expense').reduce((a, f) => a + f.amount, 0);
-    const income = receipts.reduce((a, r) => a + r.amount, 0) + legacyContrib + legacyIncome;
-    const expense = payments.reduce((a, p) => a + p.amount, 0) + legacyExpense;
+    const base = financeTotals({ receipts, payments, contributions, legacy });
+    // حجم تصاویر فاکتور (فقط برای نمایش) — جدا از محاسبهٔ مبالغ
     const photoKB = [...payments, ...legacy].reduce((a, f: any) => a + dataUriKB(f.photo), 0);
-    return { income, expense, balance: income - expense, legacyContrib, photoKB };
+    return { ...base, photoKB };
   }, [receipts, payments, contributions, legacy]);
 
-  const catTotal = (id: string) =>
-    kind === 'income'
-      ? receipts.filter((r) => r.categoryId === id).reduce((a, r) => a + r.amount, 0)
-      : payments.filter((p) => p.categoryId === id).reduce((a, p) => a + p.amount, 0);
-  const catCount = (id: string) =>
-    kind === 'income' ? receipts.filter((r) => r.categoryId === id).length : payments.filter((p) => p.categoryId === id).length;
+  // جمع و شمارش هر دسته در یک گذر محاسبه می‌شود (قبلاً برای هر دسته یک فیلتر کامل اجرا می‌شد)
+  const catAggregates = useMemo(() => {
+    const docs = kind === 'income' ? receipts : payments;
+    return { totals: totalsByCategory(docs), counts: countsByCategory(docs) };
+  }, [kind, receipts, payments]);
+  const catTotal = (id: string) => catAggregates.totals.get(id) ?? 0;
+  const catCount = (id: string) => catAggregates.counts.get(id) ?? 0;
 
   // ---------------- دسته‌بندی ----------------
   const openNewCat = () => {
@@ -118,33 +116,19 @@ export function Finance() {
   };
   const deleteCat = () => {
     if (!catEdit) return;
-    if (kind === 'income') {
-      update((d) => ({
-        ...d,
-        incomeCategories: d.incomeCategories.filter((c) => c.id !== catEdit.id),
-        receipts: d.receipts.filter((r) => r.categoryId !== catEdit.id),
-      }));
-    } else {
-      update((d) => ({
-        ...d,
-        expenseCategories: d.expenseCategories.filter((c) => c.id !== catEdit.id),
-        payments: d.payments.filter((p) => p.categoryId !== catEdit.id),
-      }));
-    }
+    const cleared = removeCategory(data, kind === 'income' ? 'income' : 'expense', catEdit.id);
+    update((d) => kind === 'income'
+      ? { ...d, incomeCategories: d.incomeCategories.filter((c) => c.id !== catEdit.id), receipts: cleared.receipts }
+      : { ...d, expenseCategories: d.expenseCategories.filter((c) => c.id !== catEdit.id), payments: cleared.payments });
     setCatOpen(false);
   };
-  const reorderCats = (ids: string[]) => {
-    const map = new Map(cats.map((c) => [c.id, c]));
-    setCats(ids.map((id) => map.get(id)).filter(Boolean) as MoneyCategory[]);
-  };
+  const reorderCats = (ids: string[]) => setCats(reorderCategories(cats, ids));
 
   // ---------------- سند ----------------
-  const docs = useMemo(() => {
-    if (!catId) return [];
-    const list: { id: string; title: string; amount: number; dateKey: string; note?: string; invoiceNo?: string; photo?: string }[] =
-      kind === 'income' ? receipts.filter((r) => r.categoryId === catId) : payments.filter((p) => p.categoryId === catId);
-    return [...list].sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0));
-  }, [catId, kind, receipts, payments]);
+  const docs = useMemo(
+    () => (catId && kind ? documentsOfCategory(kind, catId, receipts, payments) : []),
+    [catId, kind, receipts, payments],
+  );
 
   const openNewDoc = () => {
     setDocId(null); setDTitle(''); setDAmount(''); setDDate(faDate(todayKey())); setDNote(''); setDInvoice(''); setDPhoto(undefined); setSavedTo('');
@@ -291,17 +275,12 @@ export function Finance() {
           </Card>
         ) : (
           <Card style={{ padding: 0, borderRadius: 20 }}>
-            {[
-              ...receipts.map((r) => ({ ...r, k: 'income' as Kind })),
-              ...payments.map((p) => ({ ...p, k: 'expense' as Kind })),
-            ]
-              .sort((a, b) => (a.dateKey < b.dateKey ? 1 : a.dateKey > b.dateKey ? -1 : 0))
-              .slice(0, 6)
-              .map((d, i) => {
-                const m = KIND_META[d.k];
-                const cat = (d.k === 'income' ? data.incomeCategories : data.expenseCategories).find((c) => c.id === (d as any).categoryId);
+            {latestDocuments(receipts, payments, 6)
+              .map(({ kind: k, doc: d }, i) => {
+                const m = KIND_META[k];
+                const cat = (k === 'income' ? data.incomeCategories : data.expenseCategories).find((c) => c.id === d.categoryId);
                 return (
-                  <View key={`${d.k}-${d.id}`} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                  <View key={`${k}-${d.id}`} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, padding: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
                     <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: m.color + '16', alignItems: 'center', justifyContent: 'center' }}>
                       <Ionicons name={m.icon} size={18} color={m.color} />
                     </View>

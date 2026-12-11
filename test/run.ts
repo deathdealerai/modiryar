@@ -6,6 +6,18 @@ import assert from 'node:assert/strict';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
+import { toDateKeyDigits, normalizeDateKey, prettyDateKey } from '../lib/domain/dateKey';
+import {
+  financeTotals,
+  totalsByCategory,
+  countsByCategory,
+  documentsOfCategory,
+  latestDocuments,
+  removeCategory,
+  reorderCategories,
+} from '../lib/domain/finance';
+import { classDay, setStatus, markAll, countStatuses, presencePercent } from '../lib/domain/attendance';
+import { examsOnDate } from '../lib/domain/exams';
 
 type Test = { name: string; fn: () => void };
 const tests: Test[] = [];
@@ -86,6 +98,114 @@ test('filterYear داده‌های سال قبل را کنار می‌گذارد
   const list = [{ id: 'a', year: '1404-1405' }, { id: 'b', year: '1405-1406' }, { id: 'c' }];
   const out = filterYear<any>(list, '1405-1406');
   assert.deepEqual(out.map((x) => x.id), ['b', 'c']);
+});
+
+/* ------------------------- منطق دامنه: تاریخ ------------------------- */
+test('کلید تاریخ ورودی کاربر یکسان‌سازی می‌شود', () => {
+  // ارقام فارسی با جداکنندهٔ «-» (رفتار فعلی برنامه — بدون تغییر)
+  assert.equal(toDateKeyDigits('۱۴۰۵-۰۹-۱۸'), '1405-09-18');
+  assert.equal(toDateKeyDigits('1405-09-18'), '1405-09-18');
+  assert.equal(toDateKeyDigits(''), '');
+  assert.equal(normalizeDateKey('', '1405-09-18'), '1405-09-18');
+});
+
+test('نمایش تاریخ شمسی با ارقام فارسی', () => {
+  assert.equal(prettyDateKey('1405-09-18'), '۱۸ آذر ۱۴۰۵');
+  assert.equal(prettyDateKey(''), '—');
+});
+
+/* ------------------------- منطق دامنه: مالی ------------------------- */
+const receipts: any[] = [
+  { id: 'r1', categoryId: 'ic1', title: 'مشارکت', amount: 1000, dateKey: '1405-09-10' },
+  { id: 'r2', categoryId: 'ic1', title: 'مشارکت ۲', amount: 500, dateKey: '1405-09-12' },
+  { id: 'r3', categoryId: 'ic2', title: 'سرانه', amount: 250, dateKey: '1405-09-11' },
+];
+const payments: any[] = [
+  { id: 'p1', categoryId: 'ec1', title: 'خرید', amount: 300, dateKey: '1405-09-11' },
+];
+
+test('جمع مالی مانند نسخهٔ قبل محاسبه می‌شود', () => {
+  const t = financeTotals({
+    receipts,
+    payments,
+    contributions: [{ id: 'c1', studentId: 's', classId: 'c', amount: 200, dateKey: '1405-09-01' }],
+    legacy: [{ id: 'f1', kind: 'income', title: 'قدیمی', amount: 50, dateKey: '1405-09-02' },
+             { id: 'f2', kind: 'expense', title: 'قدیمی', amount: 20, dateKey: '1405-09-02' }],
+  });
+  assert.equal(t.income, 1000 + 500 + 250 + 200 + 50);
+  assert.equal(t.expense, 300 + 20);
+  assert.equal(t.balance, t.income - t.expense);
+  assert.equal(t.legacyContrib, 200);
+});
+
+test('جمع و شمارش دسته‌بندی در یک گذر درست است', () => {
+  assert.equal(totalsByCategory(receipts).get('ic1'), 1500);
+  assert.equal(totalsByCategory(receipts).get('ic2'), 250);
+  assert.equal(totalsByCategory(receipts).get('ناموجود'), undefined);
+  assert.equal(countsByCategory(receipts).get('ic1'), 2);
+});
+
+test('اسناد هر دسته از تازه به قدیم مرتب می‌شوند و آرایهٔ ورودی تغییر نمی‌کند', () => {
+  const before = receipts.map((r) => r.id);
+  const docs = documentsOfCategory('income', 'ic1', receipts, payments);
+  assert.deepEqual(docs.map((d) => d.id), ['r2', 'r1']);
+  assert.deepEqual(receipts.map((r) => r.id), before);
+});
+
+test('آخرین اسناد ترکیب دریافتی و پرداختی را محدود می‌کند', () => {
+  const latest = latestDocuments(receipts, payments, 2);
+  assert.equal(latest.length, 2);
+  assert.equal(latest[0].doc.dateKey, '1405-09-12');
+  assert.equal(latest[1].doc.dateKey, '1405-09-11');
+});
+
+test('حذف دسته فقط اسناد همان دسته را پاک می‌کند', () => {
+  const out = removeCategory({ receipts, payments }, 'income', 'ic1');
+  assert.deepEqual(out.receipts.map((r) => r.id), ['r3']);
+  assert.equal(out.payments.length, 1);
+});
+
+test('جابه‌جایی ترتیب دسته‌ها شناسه‌های ناشناخته را نادیده می‌گیرد', () => {
+  const cats = [{ id: 'a', name: 'A', color: '#000' }, { id: 'b', name: 'B', color: '#111' }];
+  assert.deepEqual(reorderCategories(cats, ['b', 'x', 'a']).map((c) => c.id), ['b', 'a']);
+});
+
+/* --------------------- منطق دامنه: حضور و غیاب --------------------- */
+test('ثبت وضعیت حضور، تغییرناپذیر است و کلید روز را می‌سازد', () => {
+  const base = {};
+  const s1 = setStatus(base, '1405-09-18', 'c1', 's1', 'absent');
+  assert.equal(classDay(base, '1405-09-18', 'c1').s1, undefined);
+  assert.equal(classDay(s1, '1405-09-18', 'c1').s1, 'absent');
+  assert.ok(!('1405-09-18' in base));
+});
+
+test('کلیک دوباره روی همان وضعیت آن را پاک می‌کند (رفتار دکمه‌ها)', () => {
+  const s1 = setStatus({}, '1405-09-18', 'c1', 's1', 'late', true);
+  const s2 = setStatus(s1, '1405-09-18', 'c1', 's1', 'late', true);
+  assert.equal(classDay(s2, '1405-09-18', 'c1').s1, undefined);
+});
+
+test('«همه حاضر» وضعیت همهٔ دانش‌آموزان کلاس را می‌نویسد', () => {
+  const s1 = markAll({}, '1405-09-18', 'c1', ['a', 'b', 'c'], 'present');
+  assert.deepEqual(classDay(s1, '1405-09-18', 'c1'), { a: 'present', b: 'present', c: 'present' });
+});
+
+test('شمارش وضعیت‌ها و درصد حضور درست است', () => {
+  const rec = { a: 'present', b: 'absent', c: 'present', d: 'late' } as any;
+  assert.deepEqual(countStatuses(rec), { present: 2, absent: 1, late: 1, excused: 0 });
+  assert.equal(presencePercent(rec, 4), 50);
+  assert.equal(presencePercent(rec, 0), 0);
+});
+
+/* ----------------------- منطق دامنه: امتحان‌ها ----------------------- */
+test('امتحان‌های یک روز با تاریخ فارسی هم پیدا و بر اساس ساعت مرتب می‌شوند', () => {
+  const exams: any[] = [
+    { id: 'e1', date: '۱۴۰۵-۰۹-۱۸', time: '10:00' },
+    { id: 'e2', date: '1405-09-18', time: '08:00' },
+    { id: 'e3', date: '1405-09-19', time: '09:00' },
+  ];
+  assert.deepEqual(examsOnDate(exams, '1405-09-18').map((e) => e.id), ['e2', 'e1']);
+  assert.equal(examsOnDate(undefined, '1405-09-18').length, 0);
 });
 
 /* -------------------------------- اجرا -------------------------------- */

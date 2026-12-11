@@ -7,6 +7,7 @@ import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../
 import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
 import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa } from '../lib/voice';
+import { classDay, setStatus as setStatusPure, markAll as markAllPure, countStatuses } from '../lib/domain/attendance';
 
 const STATUSES: { key: AttendStatus; label: string; icon: string; color: string }[] = [
   { key: 'present', label: 'حاضر', icon: 'checkmark', color: '#16A34A' },
@@ -32,50 +33,23 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   }, [offset]);
 
   const cls = data.classes.find((c) => c.id === classId);
-  const dayData = data.attendance[key]?.[classId] || {};
+  const dayData = classDay(data.attendance, key, classId);
 
   const setStatus = (studentId: string, status: AttendStatus) => {
-    update((d) => {
-      const att = { ...d.attendance };
-      const day = { ...(att[key] || {}) };
-      const clsRec = { ...(day[classId] || {}) };
-      if (clsRec[studentId] === status) delete clsRec[studentId]; else clsRec[studentId] = status;
-      day[classId] = clsRec;
-      att[key] = day;
-      return { ...d, attendance: att };
-    });
+    update((d) => ({ ...d, attendance: setStatusPure(d.attendance, key, classId, studentId, status, true) }));
   };
 
   const setStatusForce = (studentId: string, status: AttendStatus) => {
-    update((d) => {
-      const att = { ...d.attendance };
-      const day = { ...(att[key] || {}) };
-      const clsRec = { ...(day[classId] || {}) };
-      clsRec[studentId] = status;
-      day[classId] = clsRec;
-      att[key] = day;
-      return { ...d, attendance: att };
-    });
+    update((d) => ({ ...d, attendance: setStatusPure(d.attendance, key, classId, studentId, status) }));
   };
 
   const markAll = (status: AttendStatus) => {
     if (!cls) return;
-    update((d) => {
-      const att = { ...d.attendance };
-      const day = { ...(att[key] || {}) };
-      const clsRec: Record<string, AttendStatus> = {};
-      cls.students.forEach((s) => (clsRec[s.id] = status));
-      day[classId] = clsRec;
-      att[key] = day;
-      return { ...d, attendance: att };
-    });
+    const studentIds = cls.students.map((s) => s.id);
+    update((d) => ({ ...d, attendance: markAllPure(d.attendance, key, classId, studentIds, status) }));
   };
 
-  const counts = useMemo(() => {
-    const c = { present: 0, absent: 0, late: 0, excused: 0 };
-    Object.values(dayData).forEach((s) => { c[s]++; });
-    return c;
-  }, [dayData]);
+  const counts = useMemo(() => countStatuses(dayData), [dayData]);
 
   // ---------- Voice ----------
   const [voiceOpen, setVoiceOpen] = useState(false);

@@ -10,6 +10,7 @@ import { useStore } from '../lib/store';
 import { useNav } from '../lib/nav';
 import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
 import { birthdaysOn, BirthdayPerson, ageLabel } from '../lib/birthday';
+import { examsOnDate } from '../lib/domain/exams';
 import { OCCASIONS } from './Calendar';
 
 const MGMT_QUOTES = [
@@ -61,10 +62,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
   const tomorrowEvents = useMemo(() => data.events.filter((e) => e.dateKey === tomorrowKey), [data.events, tomorrowKey]);
 
   /** امتحان‌های یک روز (تاریخ امتحان به‌صورت شمسی ذخیره می‌شود) */
-  const examsOn = (key: string) =>
-    (data.exams || [])
-      .filter((e) => toEn(String(e.date || '')).replace(/[^\d-]/g, '') === key)
-      .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const examsOn = (key: string) => examsOnDate(data.exams, key);
 
   const todayExams = useMemo(() => examsOn(todayKey), [data.exams, todayKey]);
   const tomorrowExams = useMemo(() => examsOn(tomorrowKey), [data.exams, tomorrowKey]);

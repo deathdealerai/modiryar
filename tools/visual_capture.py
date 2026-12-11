@@ -65,6 +65,8 @@ with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx = browser.new_context(viewport={'width': 430, 'height': 920}, device_scale_factor=1, locale='fa-IR')
     ctx.add_init_script("try{localStorage.setItem('modiryar.install.dismissed','1')}catch(e){}")
+    # تصادفی‌سازی را ثابت می‌کنیم تا «جملهٔ مدیریت» و انتخاب‌های تصادفی در هر اجرا یکی باشند
+    ctx.add_init_script("(()=>{let s=0.42;Math.random=()=>{s=(s*9301+49297)%233280;return s/233280;};})()")
     ctx.add_init_script(
         "document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');"
         f"s.textContent='{FREEZE_CSS}';document.head.appendChild(s);}})"
