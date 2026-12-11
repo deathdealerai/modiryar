@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
-import { toDateKeyDigits, normalizeDateKey, prettyDateKey } from '../lib/domain/dateKey';
+import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
+import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
 import {
   financeTotals,
   totalsByCategory,
@@ -417,6 +418,62 @@ test('ساعت پیش‌فرض انتخابگر: مقدار خالی ⇒ اکن�
   assert.deepEqual(resolveTime('abc', [9, 45]), [9, 45]);
   assert.deepEqual(resolveTime('14:30', [9, 45]), [14, 30]);
   assert.equal(formatTime(...resolveTime('14:30', [9, 45])), '14:30');
+});
+
+/* --------------------- انتخاب سال/ماه در تقویم (۱٫۰٫۱۲) --------------------- */
+test('سال‌های تقویم در بازهٔ ۱۳۳۰ تا ۱۴۳۳ نگه داشته می‌شوند', () => {
+  assert.equal(JALALI_YEAR_MIN, 1330);
+  assert.equal(JALALI_YEAR_MAX, 1433);
+  assert.equal(clampJalaliYear(1200), 1330);
+  assert.equal(clampJalaliYear(1500), 1433);
+  assert.equal(clampJalaliYear(1405), 1405);
+  const opts = jalaliYearOptions();
+  assert.equal(opts.length, 1433 - 1330 + 1);
+  assert.equal(opts[0], 1433);
+  assert.equal(opts[opts.length - 1], 1330);
+});
+
+/* ------------------------ گزارش حضور و غیاب (۱٫۰٫۱۲) ------------------------ */
+test('بازهٔ گزارش روز/هفته/ماه درست ساخته می‌شود', () => {
+  // ۱۴۰۵-۰۹-۱۸ چهارشنبه است؛ هفتهٔ شمسی از شنبه ۱۴ آذر شروع می‌شود
+  assert.deepEqual(rangeFor('day', '1405-09-18'), { from: '1405-09-18', to: '1405-09-18' });
+  assert.equal(weekIndex('1405-09-18'), 4);
+  assert.deepEqual(rangeFor('week', '1405-09-18'), { from: '1405-09-14', to: '1405-09-20' });
+  assert.deepEqual(rangeFor('month', '1405-09-18'), { from: '1405-09-01', to: '1405-09-30' });
+  assert.deepEqual(rangeFor('custom', '1405-09-01', '1405-09-10'), { from: '1405-09-01', to: '1405-09-10' });
+  // بازهٔ وارونه به یک روز تبدیل می‌شود
+  assert.deepEqual(rangeFor('custom', '1405-09-10', '1405-09-01'), { from: '1405-09-10', to: '1405-09-10' });
+  assert.equal(dateKeysBetween('1405-09-14', '1405-09-20').length, 7);
+  assert.equal(addDaysToKey('1405-09-30', 1), '1405-10-01');
+});
+
+test('گزارش حضور و غیاب آمار را درست جمع می‌زند', () => {
+  const state: any = {
+    '1405-09-18': { c1: { s1: 'present', s2: 'absent' } },
+    '1405-09-19': { c1: { s1: 'late', s2: 'present' }, c2: { s3: 'excused' } },
+  };
+  const classes = [
+    { id: 'c1', name: '۸ الف', studentIds: ['s1', 's2', 's3'] },
+    { id: 'c2', name: '۸ ب', studentIds: ['s3'] },
+  ];
+  const sum = summarizeAttendance(state, { from: '1405-09-14', to: '1405-09-20' }, classes);
+  assert.equal(sum.days, 7);
+  assert.equal(sum.recordedDays, 2);
+  assert.equal(sum.totals.present, 2);
+  assert.equal(sum.totals.absent, 1);
+  assert.equal(sum.totals.late, 1);
+  assert.equal(sum.totals.excused, 1);
+  assert.equal(sum.totals.recorded, 5);
+  assert.equal(sum.totals.presentPercent, 40);
+  const c1 = sum.classes.find((c) => c.classId === 'c1')!;
+  assert.equal(c1.recorded, 4);
+  assert.equal(c1.presentPercent, 50);
+  const text = buildAttendanceReportText(sum, { school: 'دبستان نمونه', manager: 'مهدی همتی', mode: 'week' });
+  assert.equal(text.includes('دبستان نمونه'), true);
+  assert.equal(text.includes('۸ الف'), true);
+  assert.equal(text.includes('درصد حضور'), true);
+  // برچسب با نشانهٔ راست‌به‌چپ (RLM) شروع می‌شود تا ترتیب عدد/ماه به‌هم نریزد
+  assert.equal(rangeLabel({ from: '1405-09-01', to: '1405-09-30' }, 'month').replace(/\u200F/g, ''), 'آذر ۱۴۰۵');
 });
 
 /* -------------------------------- اجرا -------------------------------- */

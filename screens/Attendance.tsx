@@ -8,6 +8,15 @@ import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
 import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa } from '../lib/voice';
 import { classDay, setStatus as setStatusPure, markAll as markAllPure, countStatuses } from '../lib/domain/attendance';
+import { DateField } from '../components/Fields';
+import { shareText } from '../lib/share';
+import {
+  rangeFor,
+  rangeLabel,
+  summarizeAttendance,
+  buildAttendanceReportText,
+  type RangeMode,
+} from '../lib/domain/attendanceReport';
 
 const STATUSES: { key: AttendStatus; label: string; icon: string; color: string }[] = [
   { key: 'present', label: 'حاضر', icon: 'checkmark', color: '#16A34A' },
@@ -110,6 +119,43 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   const openVoice = () => { setVoiceOpen(true); setVoiceLog([]); setTranscript(''); setMatches([]); setVoiceError(''); };
+
+  // ---------- تهیهٔ گزارش حضور و غیاب (درخواست کاربر در ۱٫۰٫۱۲) ----------
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportMode, setReportMode] = useState<RangeMode>('day');
+  const [reportAnchor, setReportAnchor] = useState(key); // روز شروع (یا تک‌روز)
+  const [reportTo, setReportTo] = useState(key);
+  const [reportMsg, setReportMsg] = useState('');
+
+  const openReport = () => {
+    setReportAnchor(key);
+    setReportTo(key);
+    setReportMode('day');
+    setReportMsg('');
+    setReportOpen(true);
+  };
+
+  const reportRange = useMemo(() => rangeFor(reportMode, reportAnchor, reportTo), [reportMode, reportAnchor, reportTo]);
+
+  const reportSummary = useMemo(
+    () =>
+      summarizeAttendance(
+        data.attendance,
+        reportRange,
+        data.classes.map((c) => ({ id: c.id, name: c.name, studentIds: c.students.map((st) => st.id) })),
+      ),
+    [data.attendance, data.classes, reportRange],
+  );
+
+  const shareReport = async () => {
+    const text = buildAttendanceReportText(reportSummary, {
+      school: data.profile.school,
+      manager: data.profile.manager,
+      mode: reportMode,
+    });
+    const res = await shareText('گزارش حضور و غیاب', text);
+    setReportMsg(res === 'shared' ? 'گزارش برای اشتراک‌گذاری باز شد.' : res === 'copied' ? 'متن گزارش کپی شد؛ در پیام‌رسان بچسبانید.' : 'اشتراک‌گذاری ممکن نشد.');
+  };
   const closeVoice = () => { stopListen(); setVoiceOpen(false); };
 
   return (
@@ -156,6 +202,23 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
+
+            {/* تهیه گزارش: روز، هفته، ماه یا بازهٔ دلخواه */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="تهیه گزارش حضور و غیاب"
+              onPress={openReport}
+              style={{ marginBottom: 12, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}
+            >
+              <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="share-social-outline" size={18} color={theme.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T weight="700" size={13.5}>تهیه گزارش</T>
+                <T size={11.5} color={theme.muted}>آمار غیبت‌ها برای اشتراک‌گذاری در پیام‌رسان‌ها</T>
+              </View>
+              <Ionicons name="chevron-back" size={18} color={theme.primary} />
+            </Pressable>
           </>
         }
         renderItem={({ item: st, index: i }) => {
@@ -194,6 +257,89 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
           </Card>
         }
       />
+
+      <Sheet visible={reportOpen} onClose={() => setReportOpen(false)} title="تهیه گزارش حضور و غیاب">
+        <T size={12.5} color={theme.muted} style={{ marginBottom: 10, lineHeight: 20 }}>
+          بازهٔ گزارش را انتخاب کنید؛ آمار از ثبت‌های همین دستگاه محاسبه و به‌صورت متن آمادهٔ اشتراک می‌شود.
+        </T>
+
+        {/* انتخاب بازه */}
+        <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
+          {([['day', 'یک روز'], ['week', 'یک هفته'], ['month', 'ماهانه'], ['custom', 'بازهٔ دلخواه']] as [RangeMode, string][]).map(([m, label]) => {
+            const active = reportMode === m;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="button"
+                accessibilityLabel={`گزارش ${label}`}
+                accessibilityState={{ selected: active }}
+                onPress={() => setReportMode(m)}
+                style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+              >
+                <T size={12} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{label}</T>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <DateField
+          label={reportMode === 'custom' ? 'از تاریخ' : reportMode === 'month' ? 'ماهی که گزارش می‌خواهید' : reportMode === 'week' ? 'یکی از روزهای آن هفته' : 'روز مورد نظر'}
+          value={reportAnchor}
+          onChange={(k) => { setReportAnchor(k); if (reportMode === 'custom' && (!reportTo || reportTo < k)) setReportTo(k); }}
+          title="انتخاب تاریخ گزارش"
+        />
+        {reportMode === 'custom' && (
+          <DateField label="تا تاریخ" value={reportTo} onChange={setReportTo} title="انتخاب پایان بازه" />
+        )}
+
+        <Card style={{ backgroundColor: theme.cardAlt, marginBottom: 12 }}>
+          {/* face="body" لازم است: قلم BTitr ارقام را کنار واژه‌های فارسی درست نمی‌چیند */}
+          <T weight="800" size={13} face="body" style={{ marginBottom: 4 }}>{rangeLabel(reportRange, reportMode)}</T>
+          <T size={11.5} color={theme.muted} style={{ marginBottom: 8 }}>
+            {toFa(reportSummary.recordedDays)} روز از {toFa(reportSummary.days)} روزِ این بازه ثبت شده است
+          </T>
+          <View style={{ flexDirection: 'row-reverse', gap: 8 }}>
+            {STATUSES.map((st) => (
+              <View key={st.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 10, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: theme.border }}>
+                <T weight="800" size={16} color={st.color}>{toFa(reportSummary.totals[st.key])}</T>
+                <T size={11} color={theme.muted}>{st.label}</T>
+              </View>
+            ))}
+          </View>
+          <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
+            <T size={12} color={theme.subtext}>درصد حضور مدرسه</T>
+            <T size={12} weight="800" color={theme.primary}>{toFa(reportSummary.totals.presentPercent)}٪</T>
+          </Row>
+        </Card>
+
+        {reportSummary.classes.filter((c) => c.recorded > 0).length === 0 ? (
+          <Card style={{ marginBottom: 12, backgroundColor: theme.warning + '12', borderColor: theme.warning + '33' }}>
+            <Row gap={8}>
+              <Ionicons name="information-circle-outline" size={18} color={theme.warning} />
+              <T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>
+                در این بازه هیچ حضوری ثبت نشده است. بازهٔ دیگری انتخاب کنید یا ابتدا حضور روز را ثبت کنید.
+              </T>
+            </Row>
+          </Card>
+        ) : (
+          reportSummary.classes.filter((c) => c.recorded > 0).map((c) => (
+            <Row key={c.classId} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+              <View style={{ flex: 1 }}>
+                <T weight="700" size={12.5}>{c.className}</T>
+                <T size={11} color={theme.muted}>حاضر {toFa(c.present)} · غایب {toFa(c.absent)} · تأخیر {toFa(c.late)} · موجه {toFa(c.excused)}</T>
+              </View>
+              <T size={12} weight="800" color={theme.primary}>{toFa(c.presentPercent)}٪</T>
+            </Row>
+          ))
+        )}
+
+        {!!reportMsg && (
+          <T size={12} color={theme.primary} style={{ textAlign: 'center', marginBottom: 8 }}>{reportMsg}</T>
+        )}
+
+        <Button label="اشتراک‌گذاری گزارش" icon="share-social-outline" onPress={shareReport} style={{ marginTop: 4 }} />
+        <Button label="بستن" variant="soft" onPress={() => setReportOpen(false)} style={{ marginTop: 8 }} />
+      </Sheet>
 
       <Sheet visible={voiceOpen} onClose={closeVoice} title="ثبت حضور با صدا">
         <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>وضعیت مورد نظر را انتخاب و سپس نام دانش‌آموز را به فارسی بگویید.</T>
