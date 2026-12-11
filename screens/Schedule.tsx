@@ -10,6 +10,7 @@ import { toFa } from '../lib/persian';
 import { buildPosterData, buildPosterText, WEEK_DAYS } from '../lib/schedulePoster';
 import { exportSchedulePdf, exportSchedulePng, ExportMode } from '../lib/scheduleExport';
 import { shareText } from '../lib/share';
+import { classOptions, findClass, scheduleItemsFor } from '../lib/domain/classes';
 
 const DAYS = WEEK_DAYS;
 
@@ -23,6 +24,8 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
   const [day, setDay] = useState(0);
+  /** کلاس انتخاب‌شده در منوی کشویی بالای صفحه ('all' = همهٔ کلاس‌ها) */
+  const [classFilterId, setClassFilterId] = useState<string>('all');
   const year = data.academicYear;
   const [open, setOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -32,7 +35,9 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
   const posterRef = useRef<any>(null);
   const [form, setForm] = useState<ScheduleItem>({ id: '', day: 0, period: 1, subject: '', className: '', room: '', teacher: '', year });
 
-  const items = data.schedule.filter((s) => s.day === day && (s.year || data.academicYear) === year).sort((a, b) => a.period - b.period);
+  const selectedClass = findClass(data.classes, classFilterId);
+  const classChoices = classOptions(data.classes);
+  const items = scheduleItemsFor(data.schedule, { day, year, className: selectedClass?.name });
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 3200); };
 
@@ -84,7 +89,14 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
     setOpen(false);
   };
   const remove = (id: string) => update((d) => ({ ...d, schedule: d.schedule.filter((s) => s.id !== id) }));
-  const add = () => { setForm({ id: '', day, period: (items.length + 1), subject: '', className: '', room: '', teacher: '', year }); setOpen(true); };
+  const add = () => {
+    setForm({
+      id: '', day, period: (items.length + 1), subject: '',
+      className: selectedClass?.name || '',
+      room: '', teacher: '', year,
+    });
+    setOpen(true);
+  };
   const edit = (it: ScheduleItem) => { setForm({ ...it, year: it.year || data.academicYear }); setOpen(true); };
 
   const exportButton = (
@@ -106,6 +118,13 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <View style={{ flex: 1 }}>
             <Dropdown options={DAYS.map((d, i) => ({ label: d, value: String(i) }))} value={String(day)} onChange={(v) => setDay(Number(v))} title="انتخاب روز هفته" placeholder="انتخاب روز هفته" />
+            <Dropdown
+              options={[{ label: 'همهٔ کلاس‌ها', value: 'all' }, ...classChoices]}
+              value={classFilterId}
+              onChange={setClassFilterId}
+              title="انتخاب کلاس"
+              placeholder="انتخاب کلاس"
+            />
           </View>
           {embedded && (
             <Pressable
@@ -120,7 +139,11 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + (embedded ? 120 : 122), alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {items.length === 0 ? (
-          <EmptyState icon="calendar-outline" title="برنامه‌ای ثبت نشده" subtitle={`برای ${DAYS[day]} در سال ${toFa(year)} زنگی اضافه کنید`} />
+          <EmptyState
+            icon="calendar-outline"
+            title="برنامه‌ای ثبت نشده"
+            subtitle={`برای ${DAYS[day]}${selectedClass ? ` — ${selectedClass.name}` : ''} در سال ${toFa(year)} زنگی اضافه کنید`}
+          />
         ) : items.map((it) => (
           <Card key={it.id} style={{ marginBottom: 10 }} onPress={() => edit(it)}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -145,26 +168,40 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
       {msg ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 74, alignItems: 'center' }} pointerEvents="none">
           <View style={{ backgroundColor: theme.dark ? theme.card : '#1B2559', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
-            <T size={12.5} weight="600" color="#fff" center>{msg}</T>
+            <T size={12.5} weight={'600'} color="#fff" center>{msg}</T>
           </View>
         </View>
       ) : null}
 
       <Sheet visible={open} onClose={() => setOpen(false)} title={form.id ? 'ویرایش زنگ' : 'افزودن زنگ'}>
         <Field label="نام درس" value={form.subject} onChangeText={(t) => setForm({ ...form, subject: t })} placeholder="مثلاً ریاضی" />
-        <Field label="کلاس" value={form.className} onChangeText={(t) => setForm({ ...form, className: t })} placeholder="۷ٰ١ الف" />
+        <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>کلاس</T>
+        <Dropdown
+          options={[
+            { label: 'بدون کلاس', value: '' },
+            ...classChoices,
+            // اگر زنگ با نامی ذخیره شده که در فهرست کلاس‌ها نیست، همان نام حفظ می‌شود
+            ...(form.className && !data.classes.some((c) => c.name === form.className)
+              ? [{ label: `${form.className} (نام دلخواه)`, value: form.className }]
+              : []),
+          ]}
+          value={form.className}
+          onChange={(v) => setForm({ ...form, className: v })}
+          title="انتخاب کلاس"
+          placeholder="انتخاب کلاس"
+        />
         <Field label="دبیر (اختیاری)" value={form.teacher || ''} onChangeText={(t) => setForm({ ...form, teacher: t })} placeholder="نام دبیر" />
         <Row gap={12}>
           <View style={{ flex: 1 }}><Field label="شماره زنگ" value={String(form.period)} onChangeText={(t) => setForm({ ...form, period: Number(t.replace(/[^0-9]/g, '')) || 1 })} keyboardType="number-pad" /></View>
           <View style={{ flex: 1 }}><Field label="شماره کلاس" value={form.room} onChangeText={(t) => setForm({ ...form, room: t })} placeholder="۱۰۲" /></View>
         </Row>
-        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>روز هفته</T>
+        <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>روز هفته</T>
         <SelectRow options={DAYS.map((d, i) => ({ label: d, value: String(i) }))} value={String(form.day)} onChange={(v) => setForm({ ...form, day: Number(v) })} />
         <Button label="ذخیره" icon="save-outline" onPress={save} style={{ marginTop: 8 }} />
       </Sheet>
 
       <Sheet visible={exportOpen} onClose={() => setExportOpen(false)} title="اشتراک‌گذاری و ذخیره">
-        <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>کدام بازه؟</T>
+        <T size={13} weight={'600'} color={theme.subtext} style={{ marginBottom: 6 }}>کدام بازه؟</T>
         <SelectRow
           options={[{ label: 'کل هفته (شنبه تا پنجشنبه)', value: 'week' }, { label: `همان روز (${DAYS[day]})`, value: 'day' }]}
           value={range}

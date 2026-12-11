@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField, Dropdown } from '../components/ui';
+import { TimeField } from '../components/Fields';
 import { DatePickerJalali } from '../components/DatePickerJalali';
 import { useStore, uid, Exam, filterYear } from '../lib/store';
 import { toFa, weekDayNameOfKey, shortDateLabel, todayKeyJ } from '../lib/persian';
@@ -156,7 +157,7 @@ export function Exams({ onBack, embedded = false }: { onBack?: () => void; embed
         </Pressable>
 
         <Row gap={12}>
-          <View style={{ flex: 1 }}><Field label="ساعت" value={form.time} onChangeText={(t) => setForm({ ...form, time: t })} placeholder="10:00" hint="مثال: 10:00" /></View>
+          <View style={{ flex: 1 }}><TimeField label="ساعت" value={form.time} onChange={(t) => setForm({ ...form, time: t })} /></View>
           <View style={{ flex: 1 }}>
             <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>وضعیت</T>
             <Pressable

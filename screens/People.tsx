@@ -4,11 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
+import { DateField } from '../components/Fields';
 import { openExternalUrl } from '../lib/security/urls';
-import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote } from '../lib/store';
+import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote, SchoolClass } from '../lib/store';
 import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
 import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
+import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
 
 function openSms(phone: string, body?: string) {
   const sep = Platform.OS === 'ios' ? '&' : '?';
@@ -28,6 +30,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
   const [sOpen, setSOpen] = useState(false);
   const [sForm, setSForm] = useState<Student>({ id: '', name: '', parentPhone: '', nationalId: '' });
   const [cOpen, setCOpen] = useState(false);
+  const [cEditId, setCEditId] = useState<string | null>(null);
   const [cName, setCName] = useState('');
   const [cGrade, setCGrade] = useState('');
   const [tOpen, setTOpen] = useState(false);
@@ -128,10 +131,32 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
   };
 
   // ---- class ----
+  /** بازکردن شیت «کلاس جدید» */
+  const openNewClass = () => { setCEditId(null); setCName(''); setCGrade(''); setCOpen(true); };
+  /** بازکردن شیت «ویرایش کلاس» */
+  const openEditClass = (c: SchoolClass) => { setCEditId(c.id); setCName(c.name); setCGrade(c.grade || ''); setCOpen(true); };
+
+  /**
+   * ذخیرهٔ کلاس (نو یا ویرایش‌شده).
+   * در ویرایش، نام جدید در برنامهٔ کلاسی، امتحان‌ها و جلسات هم اعمال می‌شود
+   * تا نام قدیمی در هیچ بخشی از برنامه باقی نماند.
+   */
   const saveClass = () => {
-    if (!cName.trim()) return;
+    const name = cName.trim();
+    if (!name) return;
+    if (cEditId) {
+      const old = data.classes.find((c) => c.id === cEditId);
+      const oldName = old?.name || '';
+      update((d) => ({
+        ...d,
+        classes: updateClass(d.classes, cEditId, { name, grade: cGrade }),
+        ...renameClassReferences(oldName, name, d),
+      }));
+      setCName(''); setCGrade(''); setCEditId(null); setCOpen(false);
+      return;
+    }
     const id = uid();
-    update((d) => ({ ...d, classes: [...d.classes, { id, name: cName, grade: cGrade, students: [] }] }));
+    update((d) => ({ ...d, classes: addClass(d.classes, { id, name, grade: cGrade, students: [] }) }));
     setClassId(id); setCName(''); setCGrade(''); setCOpen(false);
   };
   const removeClass = (id: string) => update((d) => ({ ...d, classes: d.classes.filter((c) => c.id !== id) }));
@@ -208,7 +233,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
             <View style={{ flex: 1 }}><SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} /></View>
           </Row>
           <Row gap={8} style={{ marginBottom: 12 }}>
-            <Pressable onPress={() => { setCName(''); setCGrade(''); setCOpen(true); }} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="add" size={18} color={theme.primary} /><T weight="700" color={theme.primary} size={13}>کلاس جدید</T></Pressable>
+            <Pressable onPress={openNewClass} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="add" size={18} color={theme.primary} /><T weight="700" color={theme.primary} size={13}>کلاس جدید</T></Pressable>
             <Pressable accessibilityLabel="وارد کردن اطلاعات" onPress={openExcelImport} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="cloud-upload-outline" size={18} color={theme.subtext} /><T weight="700" color={theme.subtext} size={13}>{iBusy ? 'در حال خواندن…' : 'وارد کردن اطلاعات'}</T></Pressable>
           </Row>
 
@@ -217,7 +242,14 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
             <Card style={{ marginBottom: 12 }}>
               <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
                 <Row gap={10}><View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="easel-outline" size={22} color={theme.primary} /></View><View><T weight="800" size={16}>{cls.name}</T><T size={12} color={theme.muted}>{cls.grade ? `پایه ${cls.grade}` : 'کلاس'}</T></View></Row>
-                {data.classes.length > 1 && <Pressable onPress={() => removeClass(classId)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>}
+                <Row gap={10} style={{ alignItems: 'center' }}>
+                  {cls ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel="ویرایش کلاس" onPress={() => openEditClass(cls)} hitSlop={8}>
+                      <Ionicons name="create-outline" size={20} color={theme.primary} />
+                    </Pressable>
+                  ) : null}
+                  {data.classes.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel="حذف کلاس" onPress={() => removeClass(classId)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>}
+                </Row>
               </Row>
               <Row gap={8}>
                 <StatBox theme={theme} label="دانش‌آموز" value={cls.students.length} color={theme.primary} />
@@ -352,7 +384,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         <Field label="نام پدر" value={sForm.fatherName || ''} onChangeText={(t) => setSForm({ ...sForm, fatherName: t })} placeholder="مثلاً حسن" />
         <Field label="شماره تماس اولیا" value={sForm.parentPhone || ''} onChangeText={(t) => setSForm({ ...sForm, parentPhone: t })} placeholder="09120000000" keyboardType="phone-pad" />
         <Field label="کد ملی (اختیاری)" value={sForm.nationalId || ''} onChangeText={(t) => setSForm({ ...sForm, nationalId: t })} keyboardType="number-pad" />
-        <Field label="تاریخ تولد (شمسی، اختیاری)" value={sForm.birthDate || ''} onChangeText={(t) => setSForm({ ...sForm, birthDate: t })} placeholder="1390-02-15" />
+        <DateField label="تاریخ تولد (شمسی، اختیاری)" value={sForm.birthDate || ''} onChange={(k) => setSForm({ ...sForm, birthDate: k })} />
 
         <T size={12.5} weight="600" color={theme.subtext} style={{ marginBottom: 8 }}>وضعیت‌های خاص (چند مورد را می‌توانی انتخاب کنی)</T>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
@@ -375,10 +407,15 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         <Button label="ذخیره" icon="save-outline" onPress={saveStudent} />
       </Sheet>
 
-      <Sheet visible={cOpen} onClose={() => setCOpen(false)} title="کلاس جدید">
+      <Sheet visible={cOpen} onClose={() => setCOpen(false)} title={cEditId ? 'ویرایش کلاس' : 'کلاس جدید'}>
         <Field label="نام کلاس" value={cName} onChangeText={setCName} placeholder="۷ٰ١ الف" />
         <Field label="پایه (اختیاری)" value={cGrade} onChangeText={setCGrade} placeholder="هفتم" />
-        <Button label="افزودن کلاس" icon="add" onPress={saveClass} />
+        {cEditId ? (
+          <T size={11.5} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
+            با تغییر نام کلاس، همین نام در برنامهٔ کلاسی، برنامهٔ امتحانی و جلسات با اولیا هم به‌روز می‌شود.
+          </T>
+        ) : null}
+        <Button label={cEditId ? 'ذخیرهٔ تغییرات' : 'افزودن کلاس'} icon={cEditId ? 'save-outline' : 'add'} onPress={saveClass} />
       </Sheet>
 
       <Sheet visible={tOpen} onClose={() => setTOpen(false)} title={tForm.id ? 'ویرایش پرسنل' : 'پرسنل جدید'}>
@@ -399,7 +436,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         </Row>
         <Row gap={10}>
           <View style={{ flex: 1 }}><Field label="نام پدر" value={tForm.fatherName || ''} onChangeText={(t) => setTForm({ ...tForm, fatherName: t })} placeholder="مثلاً حسن" /></View>
-          <View style={{ flex: 1 }}><Field label="تاریخ تولد (شمسی)" value={tForm.birthDate || ''} onChangeText={(t) => setTForm({ ...tForm, birthDate: t })} placeholder="1360-05-12" /></View>
+          <View style={{ flex: 1 }}><DateField label="تاریخ تولد (شمسی)" value={tForm.birthDate || ''} onChange={(k) => setTForm({ ...tForm, birthDate: k })} /></View>
         </Row>
         <Field label="درس تخصصی" value={tForm.subject} onChangeText={(t) => setTForm({ ...tForm, subject: t })} placeholder="مثلاً ریاضی (برای مدیر و معاونین اختیاری)" />
         <Field label="شمارهٔ تماس" value={tForm.phone} onChangeText={(t) => setTForm({ ...tForm, phone: t })} placeholder="09130000000" keyboardType="phone-pad" />
@@ -410,7 +447,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
         {editingTeacher && (
           <>
             <T size={14} weight="800" style={{ marginBottom: 8 }}>یادداشت‌های تاریخ‌دار</T>
-            <Field label="تاریخ یادداشت (شمسی)" value={noteDate} onChangeText={setNoteDate} placeholder="1405-09-18" />
+            <DateField label="تاریخ یادداشت (شمسی)" value={noteDate} onChange={setNoteDate} />
             <Field label="متن یادداشت" value={noteText} onChangeText={setNoteText} placeholder="مثلاً جلسهٔ آموزشی، مأموریت، تذکر" multiline />
             <Button label="ثبت یادداشت" icon="create-outline" variant="soft" onPress={() => addTeacherNote(editingTeacher)} />
             <View style={{ height: 10 }} />
@@ -602,7 +639,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
 
             <View style={{ height: 6 }} />
             <T size={14} weight="800" style={{ marginBottom: 8 }}>یادداشت‌های تاریخ‌دار</T>
-            <Field label="تاریخ یادداشت (شمسی)" value={noteDate} onChangeText={setNoteDate} placeholder="1405-09-18" />
+            <DateField label="تاریخ یادداشت (شمسی)" value={noteDate} onChange={setNoteDate} />
             <Field label="متن یادداشت" value={noteText} onChangeText={setNoteText} placeholder="مثلاً پیگیری وضعیت درسی" multiline />
             <Button label="ثبت یادداشت" icon="create-outline" variant="soft" onPress={() => addStudentNote(liveDetail)} />
             <View style={{ height: 10 }} />
