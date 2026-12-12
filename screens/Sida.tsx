@@ -17,22 +17,25 @@ export function Sida({ onBack }: { onBack: () => void }) {
   const cls = data.classes.find((c) => c.id === classId);
 
   const rows = useMemo(() => {
-    if (!cls) return [] as { name: string; present: number; absent: number; late: number; excused: number }[];
+    if (!cls) return [] as { name: string; present: number; absent: number; late: number }[];
     return cls.students.map((st) => {
-      const r = { name: st.name, present: 0, absent: 0, late: 0, excused: 0 };
+      const r = { name: st.name, present: 0, absent: 0, late: 0 };
       Object.values(data.attendance).forEach((day) => {
         const s = day[classId]?.[st.id] as AttendStatus | undefined;
-        if (s) r[s]++;
+        if (!s) return;
+        if (s === 'present') r.present += 1;
+        else if (s === 'late') r.late += 1;
+        else r.absent += 1; // «غایب» و رکوردهای قدیمیِ «موجه»
       });
       return r;
     });
   }, [cls, classId, data.attendance]);
 
-  const totals = rows.reduce((a, r) => ({ present: a.present + r.present, absent: a.absent + r.absent, late: a.late + r.late, excused: a.excused + r.excused }), { present: 0, absent: 0, late: 0, excused: 0 });
+  const totals = rows.reduce((a, r) => ({ present: a.present + r.present, absent: a.absent + r.absent, late: a.late + r.late }), { present: 0, absent: 0, late: 0 });
 
   const csv = useMemo(() => {
-    const header = 'ردیف,نام دانش‌آموز,حاضر,غایب,تأخیر,موجه';
-    const body = rows.map((r, i) => `${i + 1},${r.name},${r.present},${r.absent},${r.late},${r.excused}`);
+    const header = 'ردیف,نام دانش‌آموز,حاضر,غایب,تأخیر';
+    const body = rows.map((r, i) => `${i + 1},${r.name},${r.present},${r.absent},${r.late}`);
     return [header, ...body].join('\n');
   }, [rows]);
 
@@ -58,7 +61,6 @@ export function Sida({ onBack }: { onBack: () => void }) {
                 <Col w={60} header>حاضر</Col>
                 <Col w={60} header>غایب</Col>
                 <Col w={60} header>تأخیر</Col>
-                <Col w={60} header>موجه</Col>
               </View>
               {rows.map((r, i) => (
                 <View key={i} style={{ flexDirection: 'row-reverse', backgroundColor: i % 2 ? theme.cardAlt : theme.card, borderTopWidth: 1, borderTopColor: theme.border }}>
@@ -67,7 +69,6 @@ export function Sida({ onBack }: { onBack: () => void }) {
                   <Col w={60}>{toFa(r.present)}</Col>
                   <Col w={60}>{toFa(r.absent)}</Col>
                   <Col w={60}>{toFa(r.late)}</Col>
-                  <Col w={60}>{toFa(r.excused)}</Col>
                 </View>
               ))}
               <View style={{ flexDirection: 'row-reverse', backgroundColor: theme.primarySoft, borderTopWidth: 2, borderTopColor: theme.primary }}>
@@ -75,7 +76,6 @@ export function Sida({ onBack }: { onBack: () => void }) {
                 <Col w={60}><T weight="800" color={theme.primary}>{toFa(totals.present)}</T></Col>
                 <Col w={60}><T weight="800" color={theme.primary}>{toFa(totals.absent)}</T></Col>
                 <Col w={60}><T weight="800" color={theme.primary}>{toFa(totals.late)}</T></Col>
-                <Col w={60}><T weight="800" color={theme.primary}>{toFa(totals.excused)}</T></Col>
               </View>
             </View>
           </ScrollView>

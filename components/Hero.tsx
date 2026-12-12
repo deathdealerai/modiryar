@@ -48,11 +48,11 @@ function AttChip({ color, value, soft }: { color: string; value: number; soft: s
   );
 }
 
-/** نوار نسبت‌دار حضور: سبز (حاضر) · خاکستری (تأخیر) · قرمز (غایب) · بنفش روشن (ثبت‌نشده) */
+/** نوار نسبت‌دار حضور: سبز (حاضر) · زرد (تأخیر) · قرمز (غایب) · بنفش روشن (ثبت‌نشده) */
 function PresenceBar({ a }: { a: HeroAttendance }) {
   const segs: { k: string; n: number; c: string }[] = [
     { k: 'present', n: a.present, c: '#16A34A' },
-    { k: 'late', n: a.late, c: '#98A0AE' },
+    { k: 'late', n: a.late, c: '#F2B01E' },
     { k: 'absent', n: a.absent, c: '#E5484D' },
     { k: 'unmarked', n: a.unmarked, c: '#D6CDF6' },
   ].filter((x) => x.n > 0);
@@ -210,7 +210,7 @@ export function Hero({
                 ) : (
                   <Row gap={5} style={{ alignItems: 'center' }}>
                     <AttChip color="#0B7A4B" soft="#E8F7EE" value={attendance.present} />
-                    <AttChip color="#5A6070" soft="#F1F2F6" value={attendance.late} />
+                    <AttChip color="#8A5A00" soft="#FEF1CF" value={attendance.late} />
                     {attendance.absent > 0 && <AttChip color="#B4262A" soft="#FDECEC" value={attendance.absent} />}
                   </Row>
                 )

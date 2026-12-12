@@ -17,6 +17,8 @@
 | ۷ | دکمهٔ بازگشت مرورگر + deep-link بدون روتر | `lib/router.ts` (hash) + اتصال `pushState/popstate` در `App.tsx` | ۲ تست واحد + دودتست (`#/People`، back، `#/tab/3`) |
 | ۸ | بندهای ۶، ۸، ۹، ۱۰ نقد | CI (`.github/workflows/ci.yml`) · کنتراست AA (`lib/theme.ts`) · Undo (بند ۴) · جست‌وجوی سراسری + `Ctrl/⌘+K` (`components/GlobalSearch.tsx`) | دودتست ۹/۹ |
 
+**دو اصلاح پس از پیش‌نمایش:** ① رنگ «تأخیر» از خاکستری به زرد (`#F2B01E` در نوار، `#E5A50A` در دکمه، چیپ `#FEF1CF`) ② «موجه» کامل حذف شد (دکمه، ستون گزارش، ستون خروجی اکسل سیدا، نوع `AttendStatus`)؛ رکوردهای قدیمیِ `excused` در `migrate` به `absent` تبدیل می‌شوند تا داده گم نشود.
+
 **منتشر نشده:** هیچ push/deploy/آپلود APK انجام نشده است؛ پیش‌نمایش `poster/modiryar-v2-features-preview.png` برای تأیید ارائه شده است.
 
 

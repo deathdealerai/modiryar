@@ -102,6 +102,26 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
   base.finance = stamp(base.finance);
   base.classVisits = stamp(base.classVisits);
 
+  // ۳٫۵) «موجه» از برنامه حذف شد؛ رکوردهای قدیمی به «غایب» تبدیل می‌شوند
+  //      (بدون حذف داده: حضور و تأخیر دست‌نخورده می‌مانند)
+  if (base.attendance && typeof base.attendance === 'object') {
+    const fixed: Record<string, any> = {};
+    Object.keys(base.attendance as any).forEach((dateKey) => {
+      const day = (base.attendance as any)[dateKey] || {};
+      const dayOut: Record<string, any> = {};
+      Object.keys(day).forEach((classId) => {
+        const rec = day[classId] || {};
+        const recOut: Record<string, any> = {};
+        Object.keys(rec).forEach((studentId) => {
+          recOut[studentId] = rec[studentId] === 'excused' ? 'absent' : rec[studentId];
+        });
+        dayOut[classId] = recOut;
+      });
+      fixed[dateKey] = dayOut;
+    });
+    base.attendance = fixed as any;
+  }
+
   // ۴) آواتار معتبر
   const gender: 'male' | 'female' = base.profile?.gender === 'female' ? 'female' : 'male';
   const avatar = base.profile?.avatarId;

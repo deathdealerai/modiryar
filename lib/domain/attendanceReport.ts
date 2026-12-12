@@ -19,7 +19,7 @@ export type ReportRange = { from: string; to: string };
 
 export type ClassLike = { id: string; name: string; studentIds: string[] };
 
-export type StatusCounts = { present: number; absent: number; late: number; excused: number };
+export type StatusCounts = { present: number; absent: number; late: number };
 
 export type ClassSummary = StatusCounts & {
   classId: string;
@@ -113,7 +113,7 @@ export function rangeLabel(range: ReportRange, mode?: RangeMode): string {
 
 /* ------------------------------ محاسبه ------------------------------ */
 
-const EMPTY: StatusCounts = { present: 0, absent: 0, late: 0, excused: 0 };
+const EMPTY: StatusCounts = { present: 0, absent: 0, late: 0 };
 
 function percent(part: number, whole: number): number {
   if (!whole) return 0;
@@ -139,7 +139,7 @@ export function summarizeAttendance(state: AttendanceState, range: ReportRange, 
       if (values.length === 0) return;
       daysWithRecord++;
       values.forEach(([, st]) => {
-        if (st === 'present' || st === 'absent' || st === 'late' || st === 'excused') {
+        if (st === 'present' || st === 'absent' || st === 'late') {
           counts[st]++;
           recorded++;
         }
@@ -160,7 +160,6 @@ export function summarizeAttendance(state: AttendanceState, range: ReportRange, 
       present: acc.present + r.present,
       absent: acc.absent + r.absent,
       late: acc.late + r.late,
-      excused: acc.excused + r.excused,
       recorded: acc.recorded + r.recorded,
     }),
     { ...EMPTY, recorded: 0 },
@@ -192,13 +191,13 @@ export function buildAttendanceReportText(summary: AttendanceSummary, opts: { sc
       return;
     }
     lines.push(`▪️ ${c.className} — ثبت‌شده ${p(c.recorded)}`);
-    lines.push(`   ✅ حاضر ${p(c.present)} · ⛔️ غایب ${p(c.absent)} · ⏰ تأخیر ${p(c.late)} · 📝 موجه ${p(c.excused)}`);
+    lines.push(`   ✅ حاضر ${p(c.present)} · ⛔️ غایب ${p(c.absent)} · ⏰ تأخیر ${p(c.late)}`);
     lines.push(`   📊 حضور ${p(c.presentPercent)}٪`);
   });
   const t = summary.totals;
   lines.push('———————————————');
   lines.push('🏫 مجموع مدرسه');
-  lines.push(`✅ حاضر ${p(t.present)} · ⛔️ غایب ${p(t.absent)} · ⏰ تأخیر ${p(t.late)} · 📝 موجه ${p(t.excused)}`);
+  lines.push(`✅ حاضر ${p(t.present)} · ⛔️ غایب ${p(t.absent)} · ⏰ تأخیر ${p(t.late)}`);
   lines.push(`📊 درصد حضور: ${p(t.presentPercent)}٪`);
   if (t.recorded === 0) lines.push('⚠️ در این بازه هیچ حضوری ثبت نشده است.');
   lines.push('');

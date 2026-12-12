@@ -84,7 +84,7 @@ export const PERSONNEL_ROLES: { key: PersonnelRole; label: string; icon: string 
 
 export const roleMeta = (r?: PersonnelRole) =>
   PERSONNEL_ROLES.find((x) => x.key === r) || PERSONNEL_ROLES.find((x) => x.key === 'teacher')!;
-export type AttendStatus = 'present' | 'absent' | 'late' | 'excused';
+export type AttendStatus = 'present' | 'absent' | 'late';
 export type AttendanceDay = Record<string, Record<string, AttendStatus>>; // classId -> studentId -> status, per dateKey
 
 export type ScheduleItem = {

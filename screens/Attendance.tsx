@@ -21,8 +21,7 @@ import {
 const STATUSES: { key: AttendStatus; label: string; icon: string; color: string }[] = [
   { key: 'present', label: 'حاضر', icon: 'checkmark', color: '#16A34A' },
   { key: 'absent', label: 'غایب', icon: 'close', color: '#DC2626' },
-  { key: 'late', label: 'تأخیر', icon: 'time', color: '#D97706' },
-  { key: 'excused', label: 'موجه', icon: 'medkit', color: '#2563EB' },
+  { key: 'late', label: 'تأخیر', icon: 'time', color: '#E5A50A' },
 ];
 
 export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
@@ -326,7 +325,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
             <Row key={c.classId} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
               <View style={{ flex: 1 }}>
                 <T weight="700" size={12.5}>{c.className}</T>
-                <T size={11} color={theme.muted}>حاضر {toFa(c.present)} · غایب {toFa(c.absent)} · تأخیر {toFa(c.late)} · موجه {toFa(c.excused)}</T>
+                <T size={11} color={theme.muted}>حاضر {toFa(c.present)} · غایب {toFa(c.absent)} · تأخیر {toFa(c.late)}</T>
               </View>
               <T size={12} weight="800" color={theme.primary}>{toFa(c.presentPercent)}٪</T>
             </Row>

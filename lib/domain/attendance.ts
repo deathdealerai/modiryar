@@ -14,7 +14,7 @@ import type { AttendStatus, AttendanceDay } from '../model/types';
 
 export type AttendanceState = Record<string, AttendanceDay>;
 
-export type AttendanceCounts = { present: number; absent: number; late: number; excused: number };
+export type AttendanceCounts = { present: number; absent: number; late: number };
 
 /** کلید روزِ یک کلاس (در صورت نبود، شیء خالی) */
 export function classDay(state: AttendanceState, dateKey: string, classId: string): Record<string, AttendStatus> {
@@ -61,9 +61,14 @@ export function markAll(
 }
 
 /** شمارش وضعیت‌های ثبت‌شدهٔ یک کلاس در یک روز */
+/** شمارش وضعیت‌ها — هر مقدار ناشناخته (مثل «موجه» در دادهٔ قدیمی) غایب شمرده می‌شود */
 export function countStatuses(record: Record<string, AttendStatus>): AttendanceCounts {
-  const counts: AttendanceCounts = { present: 0, absent: 0, late: 0, excused: 0 };
-  Object.values(record).forEach((s) => { counts[s]++; });
+  const counts: AttendanceCounts = { present: 0, absent: 0, late: 0 };
+  Object.values(record).forEach((s) => {
+    if (s === 'present') counts.present += 1;
+    else if (s === 'late') counts.late += 1;
+    else counts.absent += 1;
+  });
   return counts;
 }
 
@@ -80,8 +85,7 @@ export function presencePercent(record: Record<string, AttendStatus>, studentCou
 export type SchoolDaySummary = {
   present: number;
   late: number;
-  absent: number;   // غایب + مرخصی (هر دو «حاضر نیست»)
-  excused: number;
+  absent: number;   // غایب (شامل رکوردهای قدیمیِ «موجه»)
   unmarked: number; // دانش‌آموزانی که وضعیتشان ثبت نشده
   total: number;
   percent: number;  // درصد حضور از کل دانش‌آموزان مدرسه
@@ -98,7 +102,7 @@ export function schoolDaySummary(
   dateKey: string,
 ): SchoolDaySummary {
   const day = state[dateKey] || {};
-  let present = 0, late = 0, absent = 0, excused = 0, unmarked = 0, total = 0;
+  let present = 0, late = 0, absent = 0, unmarked = 0, total = 0;
   const classIds = new Set([...Object.keys(studentsByClass), ...Object.keys(day)]);
   classIds.forEach((cid) => {
     const size = studentsByClass[cid] ?? 0;
@@ -108,12 +112,11 @@ export function schoolDaySummary(
       marked += 1;
       if (st === 'present') present += 1;
       else if (st === 'late') late += 1;
-      else if (st === 'excused') excused += 1;
-      else if (st === 'absent') absent += 1;
+      else absent += 1; // «غایب» و هر مقدار قدیمی
     });
     total += size;
     unmarked += Math.max(0, size - marked);
   });
   const percent = total ? Math.round((present / total) * 100) : 0;
-  return { present, late, absent: absent + excused, excused, unmarked, total, percent };
+  return { present, late, absent, unmarked, total, percent };
 }

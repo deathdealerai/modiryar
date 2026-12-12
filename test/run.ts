@@ -214,7 +214,7 @@ test('«همه حاضر» وضعیت همهٔ دانش‌آموزان کلاس �
 
 test('شمارش وضعیت‌ها و درصد حضور درست است', () => {
   const rec = { a: 'present', b: 'absent', c: 'present', d: 'late' } as any;
-  assert.deepEqual(countStatuses(rec), { present: 2, absent: 1, late: 1, excused: 0 });
+  assert.deepEqual(countStatuses(rec), { present: 2, absent: 1, late: 1 });
   assert.equal(presencePercent(rec, 4), 50);
   assert.equal(presencePercent(rec, 0), 0);
 });
@@ -234,13 +234,13 @@ test('خلاصهٔ حضور کل مدرسه: جمع وضعیت‌ها با تع�
   assert.equal(sum.percent, 20); // ۱ حاضر از ۵ دانش‌آموز کل مدرسه
 });
 
-test('خلاصهٔ حضور: مرخصی در ستون غایب شمرده می‌شود و روز خالی درصد صفر دارد', () => {
+test('خلاصهٔ حضور: رکورد قدیمیِ «موجه» غایب شمرده می‌شود و روز خالی درصد صفر دارد', () => {
   let st: any = {};
   st = setStatus(st, '1405-09-22', 'c1', 'a', 'present');
-  st = setStatus(st, '1405-09-22', 'c1', 'b', 'excused');
+  // «موجه» از برنامه حذف شده؛ دادهٔ قدیمی باید مثل غایب شمرده شود
+  st = { '1405-09-22': { c1: { a: 'present', b: 'excused' } } };
   const sum = schoolDaySummary(st, { c1: 2 }, '1405-09-22');
   assert.equal(sum.absent, 1);
-  assert.equal(sum.excused, 1);
   assert.equal(sum.percent, 50);
   const empty = schoolDaySummary({}, { c1: 2 }, '1405-09-23');
   assert.deepEqual({ p: empty.present, a: empty.absent, u: empty.unmarked, pct: empty.percent }, { p: 0, a: 0, u: 2, pct: 0 });
@@ -483,7 +483,7 @@ test('بازهٔ گزارش روز/هفته/ماه درست ساخته می‌ش
 test('گزارش حضور و غیاب آمار را درست جمع می‌زند', () => {
   const state: any = {
     '1405-09-18': { c1: { s1: 'present', s2: 'absent' } },
-    '1405-09-19': { c1: { s1: 'late', s2: 'present' }, c2: { s3: 'excused' } },
+    '1405-09-19': { c1: { s1: 'late', s2: 'present' }, c2: { s3: 'absent' } },
   };
   const classes = [
     { id: 'c1', name: '۸ الف', studentIds: ['s1', 's2', 's3'] },
@@ -493,9 +493,8 @@ test('گزارش حضور و غیاب آمار را درست جمع می‌زن�
   assert.equal(sum.days, 7);
   assert.equal(sum.recordedDays, 2);
   assert.equal(sum.totals.present, 2);
-  assert.equal(sum.totals.absent, 1);
+  assert.equal(sum.totals.absent, 2); // شامل دانش‌آموز کلاس دوم
   assert.equal(sum.totals.late, 1);
-  assert.equal(sum.totals.excused, 1);
   assert.equal(sum.totals.recorded, 5);
   assert.equal(sum.totals.presentPercent, 40);
   const c1 = sum.classes.find((c) => c.classId === 'c1')!;
