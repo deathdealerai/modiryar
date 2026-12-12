@@ -16,6 +16,7 @@ import { syncAlarms, alarmPermissionStatus, ensureAlarmPermission, fireTestAlarm
 import { toFa, todayJalali } from '../lib/persian';
 // نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
 import { APP_VERSION } from '../lib/updates';
+import { useUndo } from '../components/kit/snackbar';
 
 const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg==';
 const TELE = 'http://T.me/moallemaneha_edu';
@@ -26,7 +27,8 @@ const APP_URL = 'https://modiryar-app.vercel.app/';
 export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError } = useStore();
+  const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData } = useStore();
+  const snack = useUndo();
   const fontScaleMode = useFontScaleMode();
   const setFontScaleMode = useFontScaleSetter();
   const { contentWidth } = useLayout();
@@ -58,6 +60,7 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
   const [gasBill, setGasBill] = useState(data.profile.gasBill || '');
   const [phoneBill, setPhoneBill] = useState(data.profile.phoneBill || '');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmSample, setConfirmSample] = useState(false);
   const [restoreOpen, setRestoreOpen] = useState(false);
   const [restoreText, setRestoreText] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
@@ -578,7 +581,11 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
           </T>
         </Card>
 
-        <Card onPress={() => setConfirmReset(true)}>
+        <Card accessibilityLabel="پاک کردن داده‌های نمونه" onPress={() => setConfirmSample(true)} style={{ marginBottom: 10 }}>
+          <Row gap={12}><Ionicons name="layers-outline" size={22} color={theme.primary} /><View style={{ flex: 1 }}><T weight="700">پاک کردن داده‌های نمونه</T><T size={12} color={theme.muted}>فقط کلاس/دانش‌آموز/جلسه/کارهای نمونه حذف می‌شود — اطلاعات خودت می‌ماند</T></View></Row>
+        </Card>
+
+        <Card accessibilityLabel="بازنشانی داده‌ها" onPress={() => setConfirmReset(true)}>
           <Row gap={12}><Ionicons name="refresh-outline" size={22} color={theme.danger} /><View style={{ flex: 1 }}><T weight="700" color={theme.danger}>بازنشانی داده‌ها</T><T size={12} color={theme.muted}>حذف اطلاعات و بازگرداندن به حالت اولیه</T></View></Row>
         </Card>
 
@@ -619,6 +626,32 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
         <Field label="شناسه قبض تلفن" value={phoneBill} onChangeText={setPhoneBill} keyboardType="number-pad" />
         <Button label="ذخیره" icon="save-outline" onPress={saveSchool} />
       </Sheet>
+      <Sheet visible={confirmSample} onClose={() => setConfirmSample(false)} title="پاک کردن داده‌های نمونه">
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10, backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12 }}>
+          <Ionicons name="information-circle-outline" size={18} color={theme.primary} />
+          <T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>
+            فقط کلاس‌ها، دانش‌آموزان، پرسنل، برنامه‌ها، جلسات، مراجعات، اسناد و کارهایی که مدیریار به‌عنوان نمونه ساخته است حذف می‌شوند.
+            {' '}<T size={12} weight="800" color={theme.primary}>هر چیزی که خودت اضافه کرده یا از فایل وارد کرده‌ای می‌ماند.</T>
+            {' '}پنج شورا، چک‌لیست‌های راهنما، دسته‌های مالی، تقویم، تنظیمات و مشخصات مدرسه هم دست‌نخورده می‌مانند.
+          </T>
+        </View>
+        <Button
+          label="پاک کردن داده‌های نمونه"
+          icon="layers-outline"
+          variant="danger"
+          onPress={() => {
+            clearSampleData();
+            setConfirmSample(false);
+            snack.show('داده‌های نمونه پاک شد؛ اطلاعات خودت دست‌نخورده مانده', undefined, { icon: 'checkmark-circle-outline', ms: 3500, actionLabel: 'باشه' });
+          }}
+          style={{ marginBottom: 8 }}
+        />
+        <Button label="بی‌خیال" icon="close-outline" variant="soft" onPress={() => setConfirmSample(false)} />
+        <T size={10.5} color={theme.muted} style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>
+          برای اطمینان، پیش از این کار از «داده‌ها و پشتیبان‌گیری» یک فایل پشتیبان بگیر.
+        </T>
+      </Sheet>
+
       <Sheet visible={confirmReset} onClose={() => setConfirmReset(false)} title="بازنشانی داده‌ها">
         <T color={theme.subtext} style={{ marginBottom: 16, lineHeight: 24 }}>آیا مطمئن هستید؟ تمام داده‌های ثبت‌شده حذف و به داده‌های نمونه بازمی‌گردد.</T>
         <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { resetData(); setConfirmReset(false); }} />

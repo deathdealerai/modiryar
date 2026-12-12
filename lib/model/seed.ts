@@ -19,7 +19,7 @@ export function seed(): DataShape {
   const [, TM, TD] = TODAY.split('-');       // ماه و روزِ امروز برای تولد نمونه
   const bd = (year: number) => `${year}-${TM}-${TD}`;
   const shift = (n: number) => shiftKey(TODAY, n);
-  return {
+  const data: DataShape = {
     classes: [
       { id: 'c1', name: '۷ٰ١ الف', grade: 'هفتم', students: mkStudents([['علی رضایی','09120000001'],['محمد احمدی','09120000002'],['رضا کریمی','09120000003'],['امیر حسینی','09120000004'],['سعید مرادی','09120000005'],['مهدی نوری','09120000006'],['حسین رجبی','09120000007'],['ابوالفضل زارع','09120000008']], true) },
       { id: 'c2', name: '۷ٰ٢ ب', grade: 'هفتم', students: mkStudents([['یوسف سلیمی','09120000011'],['طاها موسوی','09120000012'],['آرمین دادی','09120000013'],['سام نجفی','09120000014'],['بنیامین راد','09120000015'],['کیان اسدی','09120000016']]) },
@@ -196,5 +196,29 @@ export function seed(): DataShape {
     ],
     profile: { school: 'مدیر یار', manager: 'مدیر مدرسه', level: 'دوره اول متوسطه', gender: 'male', avatarId: 'male-happy', degreeLevel: 'کارشناسی ارشد', degreeField: 'مدیریت آموزشی', degreeOrientation: '', officialYears: '', managementYears: '', phone: '', personnelCode: '', dorah: 'متوسطه اول', schoolCode: '', schoolPhone: '', spaceCode: '', nationalId: '', bankAccount: '', address: '', postalCode: '', electricBill: '', waterBill: '', gasBill: '', phoneBill: '' },
   };
+  // شناسنامهٔ دادهٔ نمونه — «حذف داده‌های نمونه» فقط همین‌ها را پاک می‌کند
+  // تا دانش‌آموزان/محتوایی که مدیر بعداً اضافه کرده از بین نرود.
+  const ids = (arr?: { id: string }[]) => (arr || []).map((x) => String(x.id));
+  data.sampleIds = {
+    classes: ids(data.classes),
+    students: data.classes.flatMap((c) => ids(c.students)),
+    teachers: ids(data.teachers),
+    schedule: ids(data.schedule),
+    exams: ids(data.exams),
+    meetings: ids(data.meetings),
+    visits: ids(data.visits),
+    sessions: data.councils.flatMap((c) => ids(c.sessions)),
+    events: ids(data.events),
+    documents: ids(data.documents),
+    links: ids(data.links),
+    sms: ids(data.sms),
+    plans: ids(data.plans),
+    receipts: ids(data.receipts),
+    payments: ids(data.payments),
+    contributions: ids(data.contributions),
+    finance: ids(data.finance),
+    classVisits: ids(data.classVisits),
+  };
+  return data;
 }
 

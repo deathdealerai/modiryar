@@ -32,7 +32,7 @@ import { Platform } from 'react-native';
  * بسته‌بندی می‌آید و ممکن است با app.json همگام نباشد؛ test/run.ts همگامی
  * این عدد با app.json را بررسی می‌کند.
  */
-export const APP_VERSION = '1.0.18';
+export const APP_VERSION = '1.0.19';
 
 /** نشانی پیش‌فرض فایل نسخه (نسخهٔ بومی: سایت رسمی) */
 export const DEFAULT_VERSION_URL = 'https://modiryar-app.vercel.app/version.json';

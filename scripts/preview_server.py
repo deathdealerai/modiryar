@@ -30,7 +30,7 @@ mimetypes.add_type('font/ttf', '.ttf')
 mimetypes.add_type('font/woff2', '.woff2')
 
 NO_STORE_TAIL = ('index.html', 'sw.js', 'manifest.webmanifest')
-IMMUTABLE = ('/icons/v3/', '/_expo/static/')
+IMMUTABLE = ('/icons/v4/', '/_expo/static/')
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

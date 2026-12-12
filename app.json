@@ -3,7 +3,7 @@
     "name": "مدیریار",
     "slug": "modiryar",
     "scheme": "modiryar",
-    "version": "1.0.18",
+    "version": "1.0.19",
     "description": "مدیریار — دستیار مدیریت مدرسه؛ حضور و غیاب، برنامه کلاسی، تقویم رسمی، شوراها، جلسات اولیا و ارتباط با اولیا. طراحی و توسعه: مهدی همتی علمدارلو",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -22,7 +22,7 @@
     },
     "android": {
       "package": "ir.moallemaneha.modiryar",
-      "versionCode": 18,
+      "versionCode": 19,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#48797D",
@@ -61,9 +61,9 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash.png",
-          "imageWidth": 320,
+          "imageWidth": 360,
           "resizeMode": "contain",
-          "backgroundColor": "#162A62"
+          "backgroundColor": "#48797D"
         }
       ],
       [

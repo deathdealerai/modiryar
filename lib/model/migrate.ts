@@ -161,6 +161,14 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
     base.attendance = fixed as any;
   }
 
+  // ۳.۵) شناسنامهٔ داده‌های نمونه: فقط اگر خودِ داده ذخیره کرده باشد؛
+  //      نصب قدیمی این کلید را ندارد و «حذف داده‌های نمونه» از اثر انگشت
+  //      شناسه‌ها/شماره‌ها استفاده می‌کند (legacySampleRegistry).
+  (base as any).sampleIds =
+    loaded && typeof (loaded as any).sampleIds === 'object' && !Array.isArray((loaded as any).sampleIds)
+      ? (loaded as any).sampleIds
+      : undefined;
+
   // ۴) آواتار معتبر
   const gender: 'male' | 'female' = base.profile?.gender === 'female' ? 'female' : 'male';
   const avatar = base.profile?.avatarId;

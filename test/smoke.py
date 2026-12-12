@@ -7,6 +7,7 @@
 """
 import json
 import sys
+import requests
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8101'
@@ -382,6 +383,81 @@ with sync_playwright() as p:
         fpage.close()
     except Exception as e:
         check('مسیر اصلاح‌های ۱٫۰٫۱۷', False, str(e)[:140])
+
+
+    # ── اصلاح‌های ۱٫۰٫۱۹: پاک‌کردن دادهٔ نمونه و آیکون تازه ────────────────
+    try:
+        cctx = browser.new_context(viewport={'width': 430, 'height': 940})
+        cpage = cctx.new_page()
+        cpage.add_init_script(
+            "try{localStorage.setItem('modiryar.install.dismissed','1');"
+            "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+            "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
+        )
+        cpage.on('pageerror', lambda e: errors.append(str(e)))
+        cpage.goto(BASE + '/#/People', wait_until='networkidle')
+        cpage.wait_for_timeout(2400)
+        sample_before = cpage.locator('[aria-label^="پروندهٔ"]').count()
+
+        # پرونده‌های تب: آیکون و پیش‌کش باید نسخهٔ تازه (v4) باشند
+        html = requests.get(BASE + '/', timeout=20).text
+        check('صفحه از آیکون تازهٔ v4 استفاده می‌کند', '/icons/v4/icon-192.png' in html and '/icons/v3/' not in html)
+        check('پردهٔ شروع وب لوگوی تازه را نشان می‌دهد', 'modiryar-boot' in html and '/icons/v4/icon-192.png' in html)
+        manifest = requests.get(BASE + '/manifest.webmanifest', timeout=20).json()
+        icons = ' '.join(i.get('src', '') for i in manifest.get('icons', []))
+        check('manifest فقط آیکون‌های v4 را معرفی می‌کند', '/icons/v4/' in icons and '/icons/v3/' not in icons)
+        sw = requests.get(BASE + '/sw.js', timeout=20).text
+        check('سرویس‌ورکر آیکون‌های تازه را پیش‌کش می‌کند', '/icons/v4/icon-192.png' in sw and '/icons/v3/' not in sw)
+        check('آیکون ۱۹۲ و maskable در دسترس‌اند',
+              requests.get(BASE + '/icons/v4/icon-192.png', timeout=20).status_code == 200
+              and requests.get(BASE + '/icons/v4/maskable-512.png', timeout=20).status_code == 200)
+
+        # افزودن یک دانش‌آموز واقعی، سپس «پاک کردن داده‌های نمونه»
+        with cpage.expect_file_chooser() as fc:
+            cpage.get_by_label('وارد کردن اطلاعات').click()
+        import tempfile, os
+        f = os.path.join(tempfile.mkdtemp(), 'real.csv')
+        with open(f, 'w', encoding='utf-8') as fh:
+            fh.write('نام,تلفن اولیا\nسارا محمدی,09121234567\nنیما کریمی,09351112233\n')
+        fc.value.set_files(f)
+        cpage.wait_for_timeout(3200)
+        for _ in range(6):
+            cpage.mouse.move(215, 600)
+            cpage.mouse.wheel(0, 800)
+            cpage.wait_for_timeout(200)
+        cpage.get_by_text('دانش‌آموز به کلاس', exact=False).first.click()
+        cpage.wait_for_timeout(2200)
+        after_import = cpage.locator('[aria-label^="پروندهٔ"]').count()
+        check('دانش‌آموز واردشده ثبت شد', after_import == sample_before + 2, f'{sample_before}→{after_import}')
+
+        cpage.goto(BASE + '/#/Settings', wait_until='networkidle')
+        cpage.wait_for_timeout(1800)
+        for _ in range(10):
+            cpage.mouse.wheel(0, 900)
+            cpage.wait_for_timeout(90)
+        cpage.get_by_label('پاک کردن داده‌های نمونه').first.click()
+        cpage.wait_for_timeout(900)
+        hint = cpage.locator('body').inner_text()
+        check('شیت تأیید توضیح می‌دهد که اطلاعات کاربر می‌ماند', 'هر چیزی که خودت اضافه کرده' in hint or 'اطلاعات خودت' in hint)
+        cpage.get_by_label('پاک کردن داده‌های نمونه').last.click()
+        cpage.wait_for_timeout(2400)
+        cpage.goto(BASE + '/#/People', wait_until='networkidle')
+        cpage.wait_for_timeout(2200)
+        left = cpage.locator('[aria-label^="پروندهٔ"]').count()
+        names = cpage.locator('body').inner_text()
+        check('پس از پاک‌کردن داده‌های نمونه، دانش‌آموزان خودِ کاربر می‌مانند', left == 2, f'{left} نفر مانده')
+        check('دانش‌آموزان نمونه پاک شده‌اند', 'علی رضایی' not in names and 'سارا محمدی' in names)
+
+        cpage.goto(BASE + '/#/Councils', wait_until='networkidle')
+        cpage.wait_for_timeout(1400)
+        c_text = cpage.locator('body').inner_text()
+        check('پس از پاک‌کردن، پنج شورا می‌مانند', all(x in c_text for x in ['شورای مدرسه', 'شورای دبیران', 'شورای دانش', 'انجمن اولیا', 'شورای مالی']))
+        cpage.goto(BASE + '/#/Checklist/cl1', wait_until='networkidle')
+        cpage.wait_for_timeout(1400)
+        check('چک‌لیست‌های راهنما دست‌نخورده می‌مانند', cpage.locator('[aria-label^="تغییر وضعیت"]').count() >= 5)
+        cpage.close()
+    except Exception as e:
+        check('مسیر اصلاح‌های ۱٫۰٫۱۹', False, str(e)[:140])
 
     check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
     browser.close()

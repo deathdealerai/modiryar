@@ -893,16 +893,84 @@ test('وارد کردن اطلاعات: نام هم‌نام ولی نویسه�
 
 
 // ─────────────── ایرادهای پیدا‌شده در تست کامل ۱٫۰٫۱۷ ───────────────
-test('حذف داده‌های نمونه: پنج شورا می‌مانند و فقط صورت‌جلسه/اعضا پاک می‌شوند', () => {
+test('حذف داده‌های نمونه: پنج شورا می‌مانند و فقط صورت‌جلسه‌های نمونه پاک می‌شوند', () => {
   const s = seed();
   const c = clearedSampleData(s);
   assert.equal(c.classes.length, 0);
-  assert.equal(c.teachers.length, 0);
+  // فقط رکورد «مدیر» می‌ماند (هویت مدرسه)، پرسنل نمونه پاک می‌شود
+  assert.deepEqual(c.teachers.map((t) => t.role), ['manager']);
   assert.equal(c.councils.length, 5, 'شوراها نباید پاک شوند');
   assert.deepEqual(c.councils.map((x) => x.sessions.length), [0, 0, 0, 0, 0]);
-  assert.ok(c.councils.every((x) => !x.members));
   // چک‌لیست‌ها و تقویم و تنظیمات دست‌نخورده می‌مانند
   assert.equal(c.checklists.length, s.checklists.length);
+});
+
+test('حذف داده‌های نمونه: محتوای خودِ کاربر (واردشده) پاک نمی‌شود', () => {
+  const s = seed();
+  // مدیر یک کلاس و دو دانش‌آموز واقعی اضافه کرده (مثل ورود از فایل PDF)
+  const mine = { id: 'user-cls-1', name: '۹ الف', grade: 'نهم', students: [
+    { id: 'user-st-1', name: 'سارا محمدی', parentPhone: '09121234567' },
+    { id: 'user-st-2', name: 'نیما کریمی', parentPhone: '09351112233' },
+  ] };
+  // و یک دانش‌آموز واقعی داخل همان کلاس نمونه ثبت کرده
+  const withMine = {
+    ...s,
+    classes: [...s.classes, mine as any].map((c) => (c.id === 'c1'
+      ? { ...c, students: [...c.students, { id: 'user-st-3', name: 'پویا احمدی', parentPhone: '09127778899' }] }
+      : c)),
+    teachers: [...s.teachers, { id: 'user-t-1', name: 'خانم رضایی', subject: 'ریاضی', phone: '09121230000', role: 'teacher' as const }],
+    exams: [...s.exams, { id: 'user-ex-1', subject: 'ریاضی', className: '۹ الف', date: '1405-10-01', time: '09:00', type: 'مستمر' as const, done: false }],
+    events: [...s.events, { id: 'user-ev-1', dateKey: '1405-10-02', title: 'جلسهٔ اولیا', type: 'event' as const, time: '17:00' }],
+    plans: [...(s.plans || []), { id: 'user-pl-1', title: 'خرید تجهیزات', priority: 'high' as const, status: 'todo' as const, startDate: '1405-10-02', dueDate: '1405-10-03', rating: 0 }],
+  };
+  const c = clearedSampleData(withMine as any);
+  const names = c.classes.flatMap((x) => x.students.map((st) => st.name));
+  assert.ok(names.includes('سارا محمدی'), 'دانش‌آموز واردشده باید بماند');
+  assert.ok(names.includes('نیما کریمی'));
+  assert.ok(names.includes('پویا احمدی'), 'دانش‌آموز اضافه‌شده به کلاس نمونه هم باید بماند');
+  assert.ok(!names.includes('علی رضایی'), 'دانش‌آموز نمونه باید پاک شود');
+  assert.equal(names.length, 3);
+  // کلاس نمونه‌ای که دانش‌آموز واقعی دارد می‌ماند، کلاس نمونهٔ خالی می‌رود
+  assert.deepEqual(c.classes.map((x) => x.name).sort(), ['۹ الف', '۷ٰ١ الف'].sort());
+  assert.ok(c.teachers.some((t) => t.id === 'user-t-1'));
+  assert.ok(!c.teachers.some((t) => t.name === 'آقای رحیمی'));
+  assert.ok(c.exams.some((x) => x.id === 'user-ex-1') && !c.exams.some((x) => x.id === s.exams[0].id));
+  assert.ok(c.events.some((x) => x.id === 'user-ev-1') && !c.events.some((x) => x.id === 'ev1'));
+  assert.ok((c.plans || []).some((x) => x.id === 'user-pl-1'));
+  assert.ok(!(c.plans || []).some((x) => x.id === (s.plans || [])[0].id));
+  // صورت‌جلسهٔ نمونه حذف، ساختار شوراها سالم
+  assert.equal(c.councils.length, 5);
+  assert.equal(c.councils.reduce((n, x) => n + x.sessions.length, 0), 0);
+  // دکمهٔ حذف دوباره نباید چیزی از کاربر بخورد
+  assert.deepEqual(c.sampleIds, {});
+});
+
+test('حذف داده‌های نمونه در نصب‌های قدیمی (بدون شناسنامه) هم دادهٔ کاربر را نگه می‌دارد', () => {
+  const s = seed();
+  const legacy = { ...s, sampleIds: undefined } as any;
+  legacy.classes = [
+    ...legacy.classes,
+    { id: 'u-cls', name: 'دهم ریاضی', students: [{ id: 'u-st', name: 'مهدی راد', parentPhone: '09129876543' }] },
+  ];
+  const c = clearedSampleData(legacy);
+  const names = c.classes.flatMap((x: any) => x.students.map((st: any) => st.name));
+  assert.deepEqual(names, ['مهدی راد']);
+  assert.equal(c.classes.length, 1);
+  assert.equal(c.councils.length, 5);
+});
+
+test('حذف داده‌های نمونه: حضور و غیاب دانش‌آموزان پاک‌شده حذف و بقیه می‌ماند', () => {
+  const s = seed();
+  const sampleStudent = s.classes[0].students[0];
+  const mine = { id: 'u-st-9', name: 'آرش', parentPhone: '09121110000' };
+  const data = {
+    ...s,
+    classes: s.classes.map((c, i) => (i === 0 ? { ...c, students: [...c.students, mine] } : c)),
+    attendance: { '1405-09-20': { [s.classes[0].id]: { [sampleStudent.id]: 'absent', 'u-st-9': 'present' } } },
+  } as any;
+  const c = clearedSampleData(data);
+  const day = c.attendance['1405-09-20'][s.classes[0].id];
+  assert.deepEqual(day, { 'u-st-9': 'present' });
 });
 
 test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخهٔ برنامه یکی است', () => {

@@ -265,6 +265,12 @@ export type DataShape = {
   plans?: PlannerTask[];
   /** ترتیب دلخواه بخش «سایر امکانات» در منوی همبرگری (برچسب‌ها) */
   moduleOrder?: string[];
+  /**
+   * شناسنامهٔ داده‌های نمونه: شناسهٔ رکوردهایی که `seed()` ساخته است.
+   * «حذف داده‌های نمونه» فقط همین شناسه‌ها را پاک می‌کند تا محتوای
+   * ساختهٔ کاربر (دانش‌آموزان واردشده، صورت‌جلسه‌ها، کارها…) از بین نرود.
+   */
+  sampleIds?: Partial<Record<'classes' | 'students' | 'teachers' | 'schedule' | 'exams' | 'meetings' | 'visits' | 'sessions' | 'events' | 'documents' | 'links' | 'sms' | 'plans' | 'receipts' | 'payments' | 'contributions' | 'finance' | 'classVisits', string[]>>;
   profile: { school: string; manager: string; level?: string; gender?: 'male' | 'female'; avatarId?: string; degreeLevel?: string; degreeField?: string; degreeOrientation?: string; officialYears?: string; managementYears?: string; phone?: string; personnelCode?: string; dorah?: string; schoolCode?: string; schoolPhone?: string; spaceCode?: string; nationalId?: string; bankAccount?: string; address?: string; postalCode?: string; electricBill?: string; waterBill?: string; gasBill?: string; phoneBill?: string };
 };
 

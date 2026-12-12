@@ -90,11 +90,26 @@ if grep -q 'MODIRYAR-PWA-START' "$HTML" 2>/dev/null; then
 fi
 
 echo "→ تزریق تگ‌های PWA در index.html"
-BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v3/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v3/icon-192.png" />\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <style>\n      /* فونت‌های برنامه — فایل کامل WOFF2 (بدون حذف گلیف) */\n      @font-face { font-family: 'Vazirmatn'; src: url('/fonts/Vazirmatn.woff2') format('woff2'); font-weight: 400; font-display: swap; }\n      @font-face { font-family: 'VazirmatnMedium'; src: url('/fonts/VazirmatnMedium.woff2') format('woff2'); font-weight: 500; font-display: swap; }\n      @font-face { font-family: 'VazirmatnBold'; src: url('/fonts/VazirmatnBold.woff2') format('woff2'); font-weight: 700 800; font-display: swap; }\n      @font-face { font-family: 'BTitr'; src: url('/fonts/BTitr.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n      @font-face { font-family: 'Lalezar'; src: url('/fonts/Lalezar.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n    </style>\n    <!-- MODIRYAR-PWA-END -->'
+BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v4/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v4/icon-192.png" />
+    <!-- پردهٔ شروع وب: تا وقتی React بالا بیاید، لوگوی تازه دیده می‌شود (نه صفحهٔ سفید) -->
+    <style>
+      #modiryar-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F5F4FB;z-index:9}
+      #modiryar-boot img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 30px rgba(72,121,125,.28);animation:modiryar-pop .5s ease-out both}
+      #modiryar-boot span{font-family:Vazirmatn,system-ui,sans-serif;font-size:15px;font-weight:700;color:#48797D}
+      @keyframes modiryar-pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+      #root:not(:empty) ~ #modiryar-boot{display:none}
+    </style>\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <style>\n      /* فونت‌های برنامه — فایل کامل WOFF2 (بدون حذف گلیف) */\n      @font-face { font-family: 'Vazirmatn'; src: url('/fonts/Vazirmatn.woff2') format('woff2'); font-weight: 400; font-display: swap; }\n      @font-face { font-family: 'VazirmatnMedium'; src: url('/fonts/VazirmatnMedium.woff2') format('woff2'); font-weight: 500; font-display: swap; }\n      @font-face { font-family: 'VazirmatnBold'; src: url('/fonts/VazirmatnBold.woff2') format('woff2'); font-weight: 700 800; font-display: swap; }\n      @font-face { font-family: 'BTitr'; src: url('/fonts/BTitr.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n      @font-face { font-family: 'Lalezar'; src: url('/fonts/Lalezar.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n    </style>\n    <!-- MODIRYAR-PWA-END -->'
 
 # درج بلوک پیش از </head>
 awk -v block="$BLOCK" '{ if ($0 ~ /<\/head>/) { print block } print }' "$HTML" > "$HTML.tmp"
 mv "$HTML.tmp" "$HTML"
+
+# پردهٔ شروع (لوگوی تازه) پیش از </body> — با بالا آمدن React خودش کنار می‌رود
+BOOT='    <div id="modiryar-boot"><img src="/icons/v4/icon-192.png" alt="مدیریار" /><span>مدیریار — دستیار مدیریت مدرسه</span></div>\n    <script>(function(){var b=document.getElementById("modiryar-boot");if(!b)return;var t=setInterval(function(){var r=document.getElementById("root");if(r&&r.childElementCount){b.parentNode&&b.parentNode.removeChild(b);clearInterval(t);}},60);setTimeout(function(){b&&b.parentNode&&b.parentNode.removeChild(b);clearInterval(t);},9000);})();</script>'
+if ! grep -q 'id="modiryar-boot"' "$HTML"; then
+  awk -v block="$BOOT" '{ if ($0 ~ /<\/body>/) { print block } print }' "$HTML" > "$HTML.tmp"
+  mv "$HTML.tmp" "$HTML"
+fi
 
 # زبان سند: فارسی
 # مهم: dir="rtl" را عمداً تنظیم نمی‌کنیم.
@@ -119,7 +134,7 @@ fi
 
 # سلامت‌سنجی
 ok=1
-for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/version.json" "$DIST/icons/v3/icon-192.png" "$DIST/icons/v3/icon-512.png" "$DIST/icons/v3/maskable-512.png"; do
+for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/version.json" "$DIST/icons/v4/icon-192.png" "$DIST/icons/v4/icon-512.png" "$DIST/icons/v4/maskable-512.png"; do
   [ -f "$f" ] || { echo "✗ نبود: $f"; ok=0; }
 done
 grep -q 'manifest.webmanifest' "$HTML" || { echo "✗ لینک manifest در index.html نیست"; ok=0; }

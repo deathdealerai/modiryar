@@ -19,7 +19,7 @@ const SECTION_KEYS = [
   'exams', 'meetings', 'visits', 'councils', 'events', 'links', 'sms', 'documents',
   'checklists', 'contributions', 'finance', 'incomeCategories', 'expenseCategories',
   'receipts', 'payments', 'calendarSettings', 'classVisits', 'plans', 'moduleOrder', 'profile',
-  'checklistDays',
+  'checklistDays', 'sampleIds',
 ] as const;
 
 const sectionKey = (k: string) => DATA_PREFIX + k;
