@@ -1,4 +1,24 @@
-# وضعیت مدیریار — نسخهٔ ۱٫۰٫۱۳ (نسخهٔ ۳۶)
+# وضعیت مدیریار — نسخهٔ ۱٫۰٫۱۴ (در دست اجرا) + ۱٫۰٫۱۳ منتشرشده
+
+آخرین به‌روزرسانی: ۱۸ آذر ۱۴۰۵ (شب)
+نسخهٔ منتشرشده: `1.0.13` · versionCode `13` · service worker `modiryar-v14`
+وضعیت شاخهٔ کاری: ۸ بند پیاده شد، `tsc` پاک، ۵۴/۵۴ تست، بیلد وب ۶٫۹MB — **منتظر تأیید پیش از انتشار**
+
+## ۸ بند درخواستی — وضعیت
+
+| # | خواسته | پیاده‌سازی | تست |
+|---|---|---|---|
+| ۱ | نوار درصد حضور روی کارت «ثبت حضور امروز» | `SchoolDaySummary` در `lib/domain/attendance.ts` + `PresenceBar`/`AttChip` در `components/Hero.tsx` (سبز/خاکستری تأخیر/قرمز/راه‌راه ثبت‌نشده، مبنای کل دانش‌آموزان مدرسه) | ۲ تست واحد + اسکرین‌شات زنده (`poster/shots/63-bar-after.png`: ۳۲٪ — ۶ حاضر · ۱ تأخیر · ۱ غایب از ۱۹) |
+| ۲ | اندازهٔ متن قابل تنظیم | `FontScale` در `lib/store/provider.tsx` (کلید `modiryar.fontScale.v1`) + مقیاس در `components/kit/typography.tsx` + ردیف کوچک/متوسط/بزرگ در تنظیمات | اسکرین‌شات تنظیمات + داشبورد با متن بزرگ |
+| ۳ | پشتیبان خودکار روزانه | `lib/autoBackup.ts` + اتصال به `AppState`/`visibilitychange`/`pagehide` + ردیف‌های «پشتیبان خودکار روزانه» و «بازگشت به پشتیبان خودکار» در تنظیمات؛ مُهر `_schema`/`_savedAt`/`_checksum` | تست عملی: `test/smoke.py` وجود `modiryar.autobackup.v1` در IndexedDB و ثبت متادیتا را تأیید می‌کند ✅ |
+| ۴ | بازگرداندن حذف ۵ ثانیه‌ای | `components/kit/snackbar.tsx` + اتصال در People/Planner/Meetings/Finance | اسکرین‌شات `poster/shots/72-undo-snackbar.png` |
+| ۵ | حجم از دید متخصص | ایمپورت مستقیم Ionicons، زیرمجموعهٔ گلیف فونت‌ها، فشرده‌سازی تصاویر ⇒ **۱۷MB → ۶٫۹MB (−۵۹٪)** | `du -sh dist` |
+| ۶ | معماری داده | IndexedDB در وب (`lib/storageBackend.web.ts`) با بازگشت به localStorage؛ نوشتن ناهمگام، سقف سقوط از ۵MB | `test/smoke.py` |
+| ۷ | دکمهٔ بازگشت مرورگر + deep-link بدون روتر | `lib/router.ts` (hash) + اتصال `pushState/popstate` در `App.tsx` | ۲ تست واحد + دودتست (`#/People`، back، `#/tab/3`) |
+| ۸ | بندهای ۶، ۸، ۹، ۱۰ نقد | CI (`.github/workflows/ci.yml`) · کنتراست AA (`lib/theme.ts`) · Undo (بند ۴) · جست‌وجوی سراسری + `Ctrl/⌘+K` (`components/GlobalSearch.tsx`) | دودتست ۹/۹ |
+
+**منتشر نشده:** هیچ push/deploy/آپلود APK انجام نشده است؛ پیش‌نمایش `poster/modiryar-v2-features-preview.png` برای تأیید ارائه شده است.
+
 
 آخرین به‌روزرسانی: ۱۸ آذر ۱۴۰۵
 نسخه: `1.0.13` · versionCode `13` · service worker `modiryar-v14`
