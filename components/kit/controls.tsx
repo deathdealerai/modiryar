@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { View, Pressable, TextInput, ScrollView, Modal, StyleSheet, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { R, cardShadow, primaryGradient } from '../../lib/theme';
 import { useTheme, useLayout } from './hooks';

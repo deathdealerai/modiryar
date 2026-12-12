@@ -13,7 +13,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { View, Pressable, Modal } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Button, useTheme } from './ui';
 import { notifyNow } from '../lib/alarms';
 import { openExternalUrl } from '../lib/security/urls';

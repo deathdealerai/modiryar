@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Row, useTheme } from './ui';
 import { PressableScale } from './motion';
 

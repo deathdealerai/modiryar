@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { View, Pressable, StyleSheet, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/icons';
 import { IconHorn, IconSchoolBuilding } from '../StickerIcons';
 import { R, SP, cardShadow } from '../../lib/theme';
 import { useTheme } from './hooks';

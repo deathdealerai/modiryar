@@ -10,7 +10,7 @@
  * رنگ تم را به همه می‌دهد تا با تغییر تم، همه با هم عوض شوند.
  */
 import React from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { useTheme } from './ui';
 import { IconHorn, IconSchoolBuilding } from './StickerIcons';
 

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { View, ScrollView, Pressable, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, IconCircle, EmptyState, useTheme, useLayout } from '../components/ui';
 import { useStore, DocItem } from '../lib/store';

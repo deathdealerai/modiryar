@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { View, Pressable, ScrollView, Modal, KeyboardAvoidingView, StyleSheet, Platform } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../../lib/icons';
 import { R } from '../../lib/theme';
 import { useTheme } from './hooks';
 import { T } from './typography';

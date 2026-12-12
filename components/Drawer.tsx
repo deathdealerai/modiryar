@@ -3,7 +3,7 @@ import { View, Pressable, Modal, ScrollView, StyleSheet, Animated, Platform } fr
 import { Image } from 'expo-image';
 import { Stagger } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, useTheme, Button, Card, Row } from './ui';
 import { SortableList } from './SortableList';
 import { useStore } from '../lib/store';

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Card, Row, useTheme } from './ui';
 import { IconGlyph } from './IconGlyph';
 import { CountUp, PressableScale, ProgressBar, ProgressRing } from './motion';

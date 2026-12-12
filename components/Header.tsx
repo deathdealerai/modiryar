@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Pressable, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, useTheme, Row } from './ui';
 import { useNav } from '../lib/nav';
 import { R, primaryGradient } from '../lib/theme';

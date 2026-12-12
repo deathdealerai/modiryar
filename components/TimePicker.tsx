@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Modal, TextInput } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, useTheme } from './ui';
 import { toFa } from '../lib/persian';
 import { parseTime, formatTime, resolveTime } from '../lib/domain/time';

@@ -6,7 +6,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Sheet, Field, Button, EmptyState, useTheme, useLayout, SearchField, IconCircle, Pill } from '../components/ui';
 import { SchedulePoster } from '../components/SchedulePoster';

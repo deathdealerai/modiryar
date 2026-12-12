@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { View, Pressable } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Card, Button } from './ui';
 import { saveJSONStrict, loadJSON } from '../lib/storage';
 

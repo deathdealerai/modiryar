@@ -12,7 +12,7 @@
  */
 import React, { useState } from 'react';
 import { View, Pressable, Keyboard } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, useTheme } from './ui';
 import { DatePickerJalali } from './DatePickerJalali';
 import { TimePicker, parseTime, formatTime } from './TimePicker';
