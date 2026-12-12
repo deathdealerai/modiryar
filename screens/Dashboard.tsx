@@ -136,7 +136,7 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
 
         {/* حلقهٔ پیشرفت کارهای امروز */}
         <View ref={todayTarget} collapsable={false}>
-          <TodayProgress checklists={data.checklists} onOpen={(id) => navigate('Checklist', { id })} />
+          <TodayProgress checklists={data.checklists} days={data.checklistDays} dateKey={todayKey} onOpen={(id) => navigate('Checklist', { id })} />
         </View>
 
         {/* جملهٔ روز */}
@@ -163,7 +163,8 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
         <SectionHeader icon="checkbox-outline" title="چک لیست امروز" subtitle="بررسی روزانهٔ وضعیت مدرسه" />
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 14 }}>
           {data.checklists.map((c) => {
-            const d = c.items.filter((i) => i.status === 'done').length;
+            const rec = data.checklistDays?.[todayKey]?.[c.id] || {};
+            const d = c.items.filter((i) => rec[i.id] === 'done').length;
             return (
               <PressableScale key={c.id} onPress={() => navigate('Checklist', { id: c.id })} style={{ width: isTablet ? '23.5%' : '47%', flexGrow: 1 }}>
                 <Card style={{ padding: 16, borderRadius: 22 }}>

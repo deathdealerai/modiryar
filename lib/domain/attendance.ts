@@ -120,3 +120,33 @@ export function schoolDaySummary(
   const percent = total ? Math.round((present / total) * 100) : 0;
   return { present, late, absent, unmarked, total, percent };
 }
+
+/* ------------------------------------------------------------------ */
+/* تاریخچهٔ حضور و غیاب یک دانش‌آموز (با تاریخ، برای «سوابق»)          */
+/* ------------------------------------------------------------------ */
+export type StudentAttHistoryItem = { dateKey: string; status: AttendStatus; classId: string };
+
+/**
+ * همهٔ ثبت‌های غیبت/تأخیر یک دانش‌آموز به‌همراه تاریخ (نزولی).
+ * چون حضور و غیاب با کلید روز ذخیره می‌شود، سابقه در همان روز می‌ماند و
+ * هر روز که برنامه باز شود، غیبت‌های روزهای قبل در سوابق دانش‌آموز دیده می‌شود.
+ */
+export function studentAttendanceHistory(
+  state: AttendanceState,
+  studentId: string,
+  opts: { onlyProblems?: boolean; limit?: number } = {},
+): StudentAttHistoryItem[] {
+  const { onlyProblems = true, limit = 0 } = opts;
+  const out: StudentAttHistoryItem[] = [];
+  Object.keys(state).forEach((dateKey) => {
+    const day = state[dateKey] || {};
+    Object.keys(day).forEach((classId) => {
+      const st = day[classId]?.[studentId];
+      if (!st) return;
+      if (onlyProblems && st === 'present') return;
+      out.push({ dateKey, status: st, classId });
+    });
+  });
+  out.sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+  return limit > 0 ? out.slice(0, limit) : out;
+}

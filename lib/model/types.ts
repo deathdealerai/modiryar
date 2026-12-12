@@ -134,6 +134,11 @@ export type SmsTemplate = { id: string; title: string; body: string };
 export type DocSection = { id: string; title: string; body: string };
 export type DocItem = { id: string; title: string; category: string; updated: string; summary: string; url: string; sections: DocSection[] };
 export type CheckStatus = 'none' | 'done' | 'fail';
+/**
+ * وضعیت چک‌لیست‌ها به تفکیک روز (رفع اشتباه «تیک دیروز در فهرست امروز»)
+ * dateKey → checklistId → itemId → وضعیت
+ */
+export type ChecklistDays = Record<string, Record<string, Record<string, CheckStatus>>>;
 export type CheckItem = { id: string; text: string; status: CheckStatus };
 export type Checklist = { id: string; name: string; icon: string; items: CheckItem[] };
 
@@ -246,6 +251,8 @@ export type DataShape = {
   sms: SmsTemplate[];
   documents: DocItem[];
   checklists: Checklist[];
+  /** وضعیت روزبه‌روز آیتم‌های چک‌لیست */
+  checklistDays?: ChecklistDays;
   contributions: Contribution[];
   finance: FinanceEntry[];
   incomeCategories: MoneyCategory[];

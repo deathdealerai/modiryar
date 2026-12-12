@@ -9,6 +9,9 @@ import { filterYear, inYear } from '../lib/yearFilter';
 import { parseHash, toHash, TAB_COUNT } from '../lib/router';
 import { matchPages, normalizeFa, PAGES } from '../lib/searchIndex';
 import { TOUR_STEPS, GUIDES, TOUR_SECTIONS } from '../lib/tour';
+import { checklistDayReport, itemStatus, nextCheckStatus, setItemStatus, checklistDayTouched } from '../lib/domain/checklist';
+import { studentAttendanceHistory } from '../lib/domain/attendance';
+import { migrate } from '../lib/model/migrate';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -722,6 +725,78 @@ test('راهنما: هر بخش آموزشی روی تب یا هدف درست خ
   assert.ok(GUIDES.calendar.some((s) => s.target === 'cal-month'));
   const dashTargets = GUIDES.dashboard.map((s) => s.target).filter(Boolean);
   ['stats', 'attendance', 'today-cards', 'search', 'tabbar'].forEach((t) => assert.ok(dashTargets.includes(t), t));
+});
+
+// ── چک‌لیست روزبه‌روز (رفع «تیک دیروز در فهرست امروز») ────────────────
+const CL: any[] = [
+  { id: 'cl1', name: 'بهداشت و فضا', icon: 'school-on-hand', items: [
+    { id: 'a', text: 'نظافت کلاس‌ها', status: 'none' },
+    { id: 'b', text: 'تهویه', status: 'none' },
+  ] },
+  { id: 'cl2', name: 'نیروی انسانی', icon: 'people-outline', items: [
+    { id: 'c', text: 'حضور همکاران', status: 'none' },
+  ] },
+];
+
+test('چک‌لیست: کارهای انجام‌شدهٔ دیروز در امروز شمرده نمی‌شوند', () => {
+  const y = '1405-09-20', t = '1405-09-21';
+  let days = setItemStatus(undefined, y, 'cl1', 'a', 'done');
+  days = setItemStatus(days, y, 'cl1', 'b', 'done');
+  days = setItemStatus(days, y, 'cl2', 'c', 'fail');
+  // دیروز
+  const ry = checklistDayReport(days, CL, y);
+  assert.equal(ry.done, 2); assert.equal(ry.fail, 1); assert.equal(ry.total, 3); assert.equal(ry.touched, true);
+  // امروز باید از صفر شروع شود
+  const rt = checklistDayReport(days, CL, t);
+  assert.equal(rt.done, 0); assert.equal(rt.fail, 0); assert.equal(rt.pct, 0);
+  assert.equal(itemStatus(days, t, 'cl1', 'a'), 'none');
+  assert.equal(checklistDayTouched(days, t), false);
+  // و دیروز دست‌نخورده مانده است
+  assert.equal(itemStatus(days, y, 'cl1', 'a'), 'done');
+  assert.equal(checklistDayTouched(days, y), true);
+});
+
+test('چک‌لیست: چرخهٔ وضعیت و پاک‌شدن روزِ خالی', () => {
+  assert.equal(nextCheckStatus('none'), 'done');
+  assert.equal(nextCheckStatus('done'), 'fail');
+  assert.equal(nextCheckStatus('fail'), 'none');
+  let days = setItemStatus(undefined, '1405-09-21', 'cl1', 'a', 'done');
+  days = setItemStatus(days, '1405-09-21', 'cl1', 'a', 'none');
+  assert.equal(days['1405-09-21'], undefined); // روز خالی ذخیره نمی‌شود
+  const r = checklistDayReport(days, CL, '1405-09-21');
+  assert.equal(r.touched, false);
+  // هر چک‌لیست آمار جدا دارد
+  const d2 = setItemStatus(setItemStatus(undefined, 'x', 'cl1', 'a', 'done'), 'x', 'cl2', 'c', 'done');
+  const r2 = checklistDayReport(d2, CL, 'x');
+  assert.deepEqual(r2.per.map((p) => [p.id, p.done, p.total]), [['cl1', 1, 2], ['cl2', 1, 1]]);
+  assert.equal(Math.round(r2.pct * 100), 67);
+});
+
+test('حضور: غیبت و تأخیر دانش‌آموز با تاریخ در سوابقش می‌ماند', () => {
+  const state: any = {
+    '1405-09-19': { c1: { s1: 'absent', s2: 'present' } },
+    '1405-09-21': { c1: { s1: 'late' } },
+    '1405-09-20': { c1: { s1: 'present' } },
+  };
+  const h = studentAttendanceHistory(state, 's1');
+  assert.deepEqual(h.map((x) => [x.dateKey, x.status]), [['1405-09-21', 'late'], ['1405-09-19', 'absent']]);
+  // دانش‌آموزی که همیشه حاضر بوده، سابقهٔ مشکل‌دار ندارد
+  assert.equal(studentAttendanceHistory(state, 's2').length, 0);
+  // امکان گرفتن همهٔ روزها و محدودکردن تعداد
+  assert.equal(studentAttendanceHistory(state, 's1', { onlyProblems: false }).length, 3);
+  assert.equal(studentAttendanceHistory(state, 's1', { limit: 1 }).length, 1);
+});
+
+test('مهاجرت: حضور و غیاب و چک‌لیست روزبه‌روز پس از بارگذاری دوباره پاک نمی‌شوند', () => {
+  const att = { '1405-09-21': { c1: { s1: 'absent', s2: 'present' } } };
+  const days = { '1405-09-21': { cl1: { a: 'done' } } };
+  const out = migrate({ attendance: att as any, checklistDays: days as any, classes: [] as any, checklists: [] as any } as any);
+  assert.deepEqual(out.attendance, att as any);
+  assert.deepEqual(out.checklistDays, days as any);
+  // دادهٔ خالی هم ساختار درست می‌گیرد
+  const empty = migrate({} as any);
+  assert.deepEqual(empty.attendance, {} as any);
+  assert.equal(typeof empty.checklistDays, 'object');
 });
 
 for (const t of tests) {

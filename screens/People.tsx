@@ -7,11 +7,12 @@ import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayou
 import { DateField } from '../components/Fields';
 import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote, SchoolClass } from '../lib/store';
-import { toFa, todayJalali, jalaliKey } from '../lib/persian';
+import { toFa, todayJalali, jalaliKey, formatJalali } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
 import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
 import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
 import { useUndo } from '../components/kit/snackbar';
+import { studentAttendanceHistory } from '../lib/domain/attendance';
 
 function openSms(phone: string, body?: string) {
   const sep = Platform.OS === 'ios' ? '&' : '?';
@@ -98,6 +99,13 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
       if (st === 'late') late++;
     });
     return { absence, late };
+  };
+  /** سابقهٔ تاریخ‌دار غیبت/تأخیر از حضور و غیاب (نزولی) */
+  const attHistory = (studentId: string) => studentAttendanceHistory(data.attendance, studentId, { limit: 40 });
+  /** «1405-09-21» ⇒ «۲۱ آذر ۱۴۰۵» */
+  const dateLabelOf = (key: string) => {
+    const [y, m, d] = key.split('-').map((x) => parseInt(x, 10));
+    return y && m && d ? formatJalali(y, m, d) : key;
   };
 
   // ---- students ----
@@ -303,7 +311,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
               {cls.students.map((st, i) => {
                 const s = attStats(st.id);
                 return (
-                  <Pressable key={st.id} onPress={() => setDetail(st)} onLongPress={() => setRepConfirm(st)} delayLongPress={3000}>
+                  <Pressable key={st.id} accessibilityRole="button" accessibilityLabel={`پروندهٔ ${st.name}`} onPress={() => setDetail(st)} onLongPress={() => setRepConfirm(st)} delayLongPress={3000}>
                     <Card style={{ marginBottom: 10 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
                         <Row gap={10} style={{ flex: 1 }}>
@@ -642,6 +650,34 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
               <StatBox theme={theme} label="غیبت (حضوروغیاب)" value={attStats(liveDetail.id).absence} color={theme.danger} />
               <StatBox theme={theme} label="تأخیر (حضوروغیاب)" value={attStats(liveDetail.id).late} color={theme.warning} />
             </Row>
+
+            {/* سابقهٔ تاریخ‌دار حضور و غیاب (ثبت خودکار از صفحهٔ حضور) */}
+            <T size={14} weight="800" style={{ marginBottom: 8 }}>سابقهٔ حضور و غیاب (با تاریخ)</T>
+            {attHistory(liveDetail.id).length === 0 ? (
+              <Card style={{ marginBottom: 14 }}>
+                <Row gap={10}>
+                  <Ionicons name="calendar-clear-outline" size={20} color={theme.muted} />
+                  <T size={12} color={theme.muted} style={{ flex: 1 }}>تا امروز غیبت یا تأخیری برای این دانش‌آموز ثبت نشده است.</T>
+                </Row>
+              </Card>
+            ) : (
+              <Card style={{ marginBottom: 14, padding: 0 }}>
+                {attHistory(liveDetail.id).map((h, i) => (
+                  <Row key={`${h.dateKey}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 9, paddingHorizontal: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                    <Row gap={9} style={{ flex: 1 }}>
+                      <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: (h.status === 'late' ? theme.warning : theme.danger) + '1A', alignItems: 'center', justifyContent: 'center' }}>
+                        <Ionicons name={h.status === 'late' ? 'time-outline' : 'close-circle-outline'} size={16} color={h.status === 'late' ? theme.warning : theme.danger} />
+                      </View>
+                      <T size={12.5} weight="700" style={{ flex: 1 }}>{dateLabelOf(h.dateKey)}</T>
+                    </Row>
+                    <T size={11.5} weight="800" color={h.status === 'late' ? theme.warning : theme.danger}>{h.status === 'late' ? 'تأخیر' : 'غایب'}</T>
+                  </Row>
+                ))}
+                <T size={10.5} color={theme.muted} style={{ padding: 10, lineHeight: 17 }}>
+                  این سوابق به‌طور خودکار از ثبت حضور و غیاب همان روز ساخته می‌شوند و جزو داده‌های ذخیره‌شدهٔ برنامه‌اند.
+                </T>
+              </Card>
+            )}
 
             <T size={14} weight="800" style={{ marginBottom: 8 }}>ثبت سابقه جدید</T>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>

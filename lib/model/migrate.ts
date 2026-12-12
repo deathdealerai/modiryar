@@ -7,6 +7,8 @@
  * ارتقای دادهٔ ذخیره‌شده به ساختار نسخهٔ جاری — بدون از دست رفتن اطلاعات
  * ------------------------------------------------------------------ */
 import { uid } from './ids';
+import { toJalali } from '../persian';
+import { jalaliKey } from '../persian';
 import { seed } from './seed';
 import type { DataShape } from './types';
 
@@ -27,6 +29,14 @@ const REQUIRED_CHECKLIST_ITEMS: Record<string, string[]> = {
     'اطلاع‌رسانی غیبت‌ها به اولیا',
   ],
 };
+
+/** روزِ نسبت‌دادن تیک‌های قدیمی: روز آخرین ذخیره (اگر بود) وگرنه امروز */
+function legacyDayKey(loaded: Record<string, any>): string {
+  const at = loaded?._savedAt ? new Date(loaded._savedAt) : null;
+  const g = at && !Number.isNaN(at.getTime()) ? at : new Date();
+  const [jy, jm, jd] = toJalali(g.getFullYear(), g.getMonth() + 1, g.getDate());
+  return jalaliKey(jy, jm, jd);
+}
 
 const AVATAR_ID_SET = ['male-serious', 'male-thoughtful', 'male-happy', 'female-serious', 'female-thoughtful', 'female-happy'];
 
@@ -51,10 +61,39 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
   const base = { ...defaults } as DataShape & Record<string, any>;
 
   // رکوردهای کاربر: فقط همان چیزی که داشت، وگرنه خالی
+  // ⚠ رفع باگ ۱٫۰٫۱۶: «حضور و غیاب» شیء است (روز → کلاس → دانش‌آموز) نه آرایه؛
+  // پیش‌تر این کلید هم با شرط آرایه پاک می‌شد و با هر بار باز شدن برنامه
+  // همهٔ ثبت‌های حضور از بین می‌رفت.
   RECORD_KEYS.forEach((k) => {
     const v = (loaded as any)[k];
+    if (k === 'attendance') {
+      (base as any)[k] = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+      return;
+    }
     (base as any)[k] = Array.isArray(v) ? v : [];
   });
+  // چک‌لیست روزبه‌روز: ساختار تازه (۱٫۰٫۱۶). تیک‌های قدیمی که فقط در
+  // `item.status` بودند، به همان روزِ آخرین ذخیره نسبت داده می‌شوند تا از
+  // فهرست امروز بیرون بمانند و گم نشوند.
+  const loadedDays = (loaded as any).checklistDays;
+  if (loadedDays && typeof loadedDays === 'object' && !Array.isArray(loadedDays)) {
+    (base as any).checklistDays = loadedDays;
+  } else {
+    const legacy: Record<string, Record<string, Record<string, string>>> = {};
+    const dayKey = legacyDayKey(loaded);
+    (Array.isArray((loaded as any).checklists) ? ((loaded as any).checklists as any[]) : []).forEach((cl: any) => {
+      (cl?.items || []).forEach((it: any) => {
+        const st = it?.status;
+        if (st === 'done' || st === 'fail') {
+          legacy[dayKey] = legacy[dayKey] || {};
+          legacy[dayKey][cl.id] = legacy[dayKey][cl.id] || {};
+          legacy[dayKey][cl.id][it.id] = st;
+        }
+      });
+    });
+    (base as any).checklistDays = legacy;
+  }
+
   // پیکربندی‌ها: اگر نبود، پیش‌فرض
   CONFIG_KEYS.forEach((k) => {
     const v = (loaded as any)[k];

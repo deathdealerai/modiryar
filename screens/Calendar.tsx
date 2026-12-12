@@ -9,6 +9,9 @@ import { TimeField } from '../components/Fields';
 import { useStore, uid, CalEvent } from '../lib/store';
 import { todayJalali, jMonths, jWeekShort, jMonthLength, toGregorian, toJalali, jalaliWeekDay, jalaliKey, toFa, formatJalali, jWeekDays } from '../lib/persian';
 import { syncAlarms, alarmsSupported } from '../lib/alarms';
+import { schoolDaySummary } from '../lib/domain/attendance';
+import { checklistDayReport, checklistDayTouched } from '../lib/domain/checklist';
+import { ProgressBar } from '../components/motion';
 
 const HOLIDAYS: Record<string, string> = {
   '01-01': 'عید نوروز', '01-02': 'عید نوروز', '01-03': 'عید نوروز', '01-04': 'عید نوروز',
@@ -43,6 +46,8 @@ export function Calendar() {
   const tUpcoming = useTourTarget('cal-upcoming');
   const tDay = useTourTarget('cal-day');
   const tFab = useTourTarget('cal-fab');
+  /** کلید روزی که پاپ‌آپ «گزارش روز» برایش باز است */
+  const [reportKey, setReportKey] = useState<string | null>(null);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -117,6 +122,38 @@ export function Calendar() {
     return out;
   }, [ty, tm, td]);
 
+  // ---------- گزارش یک روز: حضور و غیاب + چک‌لیست + کارها + رویدادها ----------
+  const studentsByClass = useMemo(() => {
+    const m: Record<string, number> = {};
+    data.classes.forEach((c) => (m[c.id] = c.students.length));
+    return m;
+  }, [data.classes]);
+
+  const dayReport = useMemo(() => {
+    if (!reportKey) return null;
+    const att = schoolDaySummary(data.attendance, studentsByClass, reportKey);
+    const chk = checklistDayReport(data.checklistDays, data.checklists, reportKey);
+    const absentees: { name: string; className: string; status: 'absent' | 'late' }[] = [];
+    const rec = data.attendance[reportKey] || {};
+    data.classes.forEach((c) => {
+      const clsRec = rec[c.id] || {};
+      c.students.forEach((st) => {
+        const s2 = clsRec[st.id];
+        if (s2 === 'absent' || s2 === 'late') absentees.push({ name: st.name, className: c.name, status: s2 });
+      });
+    });
+    const tasks = (data.plans || []).filter((t) => t.dueDate === reportKey || t.startDate === reportKey);
+    const events = (data.events || []).filter((e) => e.dateKey === reportKey);
+    const [jy, jm, jd] = reportKey.split('-').map((x) => parseInt(x, 10));
+    const [gy, gm, gd] = toGregorian(jy, jm, jd);
+    return {
+      att, chk, absentees, tasks, events,
+      label: formatJalali(jy, jm, jd),
+      weekday: jWeekDays[jalaliWeekDay(gy, gm, gd)],
+      attRecorded: Object.keys(rec).length > 0,
+    };
+  }, [reportKey, data.attendance, data.classes, data.checklists, data.checklistDays, data.plans, data.events, studentsByClass]);
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" />
@@ -149,12 +186,21 @@ export function Calendar() {
               const col = idx % 7;
               const isFriday = col === 6;
               const hol = monthHoliday(c);
-              const hasEvent = data.events.some((e) => e.dateKey === jalaliKey(view.y, view.m, c));
+              const cellKey = jalaliKey(view.y, view.m, c);
+              const hasEvent = data.events.some((e) => e.dateKey === cellKey);
+              const hasAtt = Object.keys(data.attendance[cellKey] || {}).length > 0;
+              const hasChk = checklistDayTouched(data.checklistDays, cellKey);
               return (
-                <Pressable key={idx} onPress={() => setSelected(c)} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable key={idx} accessibilityLabel={`گزارش روز ${toFa(c)}`} onPress={() => { setSelected(c); setReportKey(jalaliKey(view.y, view.m, c)); }} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? theme.primary : isToday ? theme.primarySoft : 'transparent' }}>
                     <T weight={isToday || isSel ? '800' : '500'} color={isSel ? '#fff' : (isFriday || hol) ? theme.danger : theme.text}>{toFa(c)}</T>
-                    {hasEvent && <View style={{ position: 'absolute', bottom: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? '#fff' : theme.warning }} />}
+                    {(hasEvent || hasAtt || hasChk) && (
+                      <View style={{ position: 'absolute', bottom: 3, flexDirection: 'row-reverse', gap: 2 }}>
+                        {hasEvent && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: isSel ? '#fff' : theme.warning }} />}
+                        {hasAtt && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: isSel ? '#fff' : theme.success }} />}
+                        {hasChk && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: isSel ? '#fff' : theme.primary }} />}
+                      </View>
+                    )}
                   </View>
                 </Pressable>
               );
@@ -217,6 +263,132 @@ export function Calendar() {
         </View>
       </ScrollView>
       <FAB innerRef={tFab} onPress={add} bottom={104} />
+      {/* ---------- پاپ‌آپ گزارش روز (حضور و غیاب + چک‌لیست + کارها + رویدادها) ---------- */}
+      <Sheet
+        visible={!!reportKey}
+        onClose={() => setReportKey(null)}
+        title={dayReport ? `گزارش ${dayReport.weekday} ${dayReport.label}` : 'گزارش روز'}
+      >
+        {dayReport && (
+          <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: 6 }} showsVerticalScrollIndicator={false}>
+            {/* حضور و غیاب */}
+            <T size={13.5} weight="800" style={{ marginBottom: 8 }}>حضور و غیاب</T>
+            {!dayReport.attRecorded ? (
+              <Card style={{ marginBottom: 12 }}>
+                <Row gap={10}>
+                  <Ionicons name="checkmark-done-outline" size={20} color={theme.muted} />
+                  <T size={12.5} color={theme.muted} style={{ flex: 1 }}>برای این روز حضور و غیابی ثبت نشده است.</T>
+                </Row>
+              </Card>
+            ) : (
+              <>
+                <Row gap={8} style={{ marginBottom: 10 }}>
+                  {[
+                    { k: 'حاضر', v: dayReport.att.present, c: theme.success },
+                    { k: 'تأخیر', v: dayReport.att.late, c: theme.warning },
+                    { k: 'غایب', v: dayReport.att.absent, c: theme.danger },
+                    { k: 'ثبت‌نشده', v: dayReport.att.unmarked, c: theme.muted },
+                  ].map((x) => (
+                    <View key={x.k} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingVertical: 9, alignItems: 'center' }}>
+                      <T size={17} weight="800" color={x.c}>{toFa(x.v)}</T>
+                      <T size={10.5} color={theme.muted}>{x.k}</T>
+                    </View>
+                  ))}
+                </Row>
+                <T size={11.5} color={theme.muted} style={{ marginBottom: 10 }}>
+                  درصد حضور این روز: {toFa(dayReport.att.percent)}٪ از {toFa(dayReport.att.total)} دانش‌آموز
+                </T>
+                {dayReport.absentees.length === 0 ? (
+                  <Card style={{ marginBottom: 12, backgroundColor: theme.success + '10', borderColor: theme.success + '35' }}>
+                    <Row gap={8}><Ionicons name="happy-outline" size={18} color={theme.success} /><T size={12.5} weight="700" color={theme.success} style={{ flex: 1 }}>در این روز غایب یا تأخیر نداشته‌ایم.</T></Row>
+                  </Card>
+                ) : (
+                  <Card style={{ marginBottom: 12, padding: 0 }}>
+                    {dayReport.absentees.slice(0, 12).map((x, i) => (
+                      <Row key={`${x.name}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 9, paddingHorizontal: 12, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                        <Row gap={8} style={{ flex: 1 }}>
+                          <Ionicons name={x.status === 'late' ? 'time-outline' : 'close-circle-outline'} size={17} color={x.status === 'late' ? theme.warning : theme.danger} />
+                          <T size={12.5} weight="700" style={{ flex: 1 }} numberOfLines={1}>{x.name}</T>
+                          <T size={11} color={theme.muted}>{x.className}</T>
+                        </Row>
+                        <T size={11} weight="800" color={x.status === 'late' ? theme.warning : theme.danger}>{x.status === 'late' ? 'تأخیر' : 'غایب'}</T>
+                      </Row>
+                    ))}
+                    {dayReport.absentees.length > 12 && (
+                      <T size={11} color={theme.muted} style={{ padding: 10 }}>و {toFa(dayReport.absentees.length - 12)} نفر دیگر…</T>
+                    )}
+                  </Card>
+                )}
+              </>
+            )}
+
+            {/* چک‌لیست */}
+            <T size={13.5} weight="800" style={{ marginTop: 4, marginBottom: 8 }}>چک‌لیست‌های این روز</T>
+            <Card style={{ marginBottom: 12 }}>
+              <Row style={{ justifyContent: 'space-between', marginBottom: 8 }} gap={8}>
+                <T size={12} weight="700">جمع انجام‌شده: {toFa(dayReport.chk.done)} از {toFa(dayReport.chk.total)}</T>
+                <T size={12} weight="800" color={theme.primary}>{toFa(Math.round(dayReport.chk.pct * 100))}٪</T>
+              </Row>
+              <ProgressBar progress={dayReport.chk.pct} color={theme.primary} track={theme.primarySoft} height={6} />
+              <View style={{ marginTop: 12, gap: 10 }}>
+                {dayReport.chk.per.map((x) => (
+                  <View key={x.id}>
+                    <Row style={{ justifyContent: 'space-between', marginBottom: 4 }} gap={6}>
+                      <T size={11.5} color={theme.subtext} numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
+                      <T size={11} weight="700" color={x.done === x.total && x.total > 0 ? theme.success : theme.muted}>
+                        {toFa(x.done)}/{toFa(x.total)}{x.fail ? ` · ${toFa(x.fail)} نیازمند پیگیری` : ''}
+                      </T>
+                    </Row>
+                    <ProgressBar progress={x.pct} color={x.fail ? theme.danger : x.pct === 1 ? theme.success : theme.primary} track={theme.primarySoft} height={4} />
+                  </View>
+                ))}
+              </View>
+              {!dayReport.chk.touched && (
+                <T size={11} color={theme.muted} style={{ marginTop: 10 }}>در این روز موردی تیک نخورده است.</T>
+              )}
+            </Card>
+
+            {/* برنامه‌ریزی */}
+            <T size={13.5} weight="800" style={{ marginTop: 4, marginBottom: 8 }}>کارهای برنامه‌ریزی این روز</T>
+            {dayReport.tasks.length === 0 ? (
+              <Card style={{ marginBottom: 12 }}>
+                <Row gap={10}><Ionicons name="clipboard-outline" size={19} color={theme.muted} /><T size={12} color={theme.muted} style={{ flex: 1 }}>کاری برای این روز ثبت نشده است.</T></Row>
+              </Card>
+            ) : (
+              <Card style={{ marginBottom: 12, padding: 0 }}>
+                {dayReport.tasks.slice(0, 8).map((t, i) => (
+                  <Row key={t.id} style={{ justifyContent: 'space-between', padding: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                    <T size={12.5} weight="700" numberOfLines={1} style={{ flex: 1 }}>{t.title}</T>
+                    <T size={11} color={t.status === 'done' ? theme.success : theme.muted}>
+                      {t.status === 'done' ? 'انجام‌شده' : t.status === 'doing' ? 'در حال اجرا' : 'در انتظار'}
+                    </T>
+                  </Row>
+                ))}
+              </Card>
+            )}
+
+            {/* رویدادها */}
+            <T size={13.5} weight="800" style={{ marginTop: 4, marginBottom: 8 }}>رویدادها و مناسبت‌های این روز</T>
+            {dayReport.events.length === 0 ? (
+              <Card style={{ marginBottom: 10 }}>
+                <Row gap={10}><Ionicons name="calendar-outline" size={19} color={theme.muted} /><T size={12} color={theme.muted} style={{ flex: 1 }}>رویدادی ثبت نشده است.</T></Row>
+              </Card>
+            ) : (
+              <Card style={{ marginBottom: 10, padding: 0 }}>
+                {dayReport.events.map((e, i) => (
+                  <Row key={e.id} style={{ justifyContent: 'space-between', padding: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
+                    <T size={12.5} weight="700" numberOfLines={1} style={{ flex: 1 }}>{e.title}</T>
+                    <T size={11} color={theme.muted}>{e.time ? `ساعت ${toFa(e.time)}` : ''}</T>
+                  </Row>
+                ))}
+              </Card>
+            )}
+
+            <Button label="بستن" icon="close" variant="soft" onPress={() => setReportKey(null)} />
+          </ScrollView>
+        )}
+      </Sheet>
+
       <Sheet visible={open} onClose={() => setOpen(false)} title="افزودن رویداد">
         <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>تاریخ: {formatJalali(view.y, view.m, selected)}</T>
         <Field label="عنوان" value={form.title} onChangeText={(t) => setForm({ ...form, title: t })} placeholder="مثلاً جلسه شورا" />

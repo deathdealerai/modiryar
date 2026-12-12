@@ -121,6 +121,86 @@ with sync_playwright() as p:
         check('دکمه‌های آموزش', False, str(e)[:120])
     fresh.close()
 
+    # ۷٫۵) چک‌لیست روزبه‌روز + گزارش روز در تقویم + سابقهٔ دانش‌آموز
+    dp = browser.new_context(viewport={'width': 430, 'height': 940})
+    dp.add_init_script(
+        "try{localStorage.setItem('modiryar.install.dismissed','1');"
+        "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+        "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
+    )
+    dpage = dp.new_page()
+    dpage.on('pageerror', lambda e: errors.append(str(e)))
+    dpage.goto(BASE + '/', wait_until='networkidle')
+    dpage.wait_for_timeout(2600)
+    try:
+        # یک آیتم چک‌لیست را تیک بزنیم
+        dpage.get_by_text('بهداشت و فضا', exact=False).first.click()
+        dpage.wait_for_timeout(1600)
+        check('صفحهٔ چک‌لیست باز شد', dpage.get_by_text('وضعیت هر روز جداست', exact=False).count() > 0)
+        toggle = dpage.get_by_label('تغییر وضعیت نظافت کلاس‌ها، راهرو و حیاط مدرسه')
+        toggle.first.click()
+        dpage.wait_for_timeout(1200)
+        dpage.get_by_label('بازگشت').first.click()
+        dpage.wait_for_timeout(1600)
+        check('تیک امروز در داشبورد شمرده می‌شود', dpage.get_by_text('۱ از ۸ انجام‌شده', exact=False).count() > 0)
+        # پایدار ماندن پس از بارگذاری دوباره (ذخیره در بخش جدای checklistDays)
+        dpage.reload(wait_until='networkidle')
+        dpage.wait_for_timeout(2600)
+        check('تیک امروز پس از بازخوانی هم مانده است', dpage.get_by_text('۱ از ۸ انجام‌شده', exact=False).count() > 0)
+        keys = dpage.evaluate(
+            "async () => { const r = await new Promise(res => { const q = indexedDB.open('modiryar');"
+            "q.onsuccess = () => { const db = q.result; if (!db.objectStoreNames.contains('kv')) return res(null);"
+            "const tx = db.transaction('kv','readonly'); const g = tx.objectStore('kv').get('modiryar.v3.checklistDays');"
+            "g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }; q.onerror = () => res(null); });"
+            "let v = r; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = null; } }"
+            "if (v && v.value !== undefined) v = v.value;"
+            "return v && typeof v === 'object' ? Object.keys(v) : []; }"
+        )
+        check('وضعیت چک‌لیست فقط برای همان روز ذخیره می‌شود', isinstance(keys, list) and len(keys) == 1, str(keys))
+
+        # تقویم: ضربه روی یک روز ⇒ پاپ‌آپ گزارش روز
+        dpage.goto(BASE + '/#/tab/4', wait_until='networkidle')
+        dpage.wait_for_timeout(2600)
+        day_label = dpage.locator('[aria-label^="گزارش روز"]').first
+        check('روزهای تقویم قابل ضربه برای گزارش‌اند', day_label.count() > 0)
+        day_label.click()
+        dpage.wait_for_timeout(1200)
+        check('پاپ‌آپ گزارش روز باز شد', dpage.get_by_text('گزارش', exact=False).count() > 0 and dpage.get_by_text('حضور و غیاب', exact=False).count() > 0)
+        check('گزارش روز شامل چک‌لیست‌های همان روز است', dpage.get_by_text('چک‌لیست‌های این روز', exact=False).count() > 0)
+        check('گزارش روز شامل کارهای برنامه‌ریزی است', dpage.get_by_text('کارهای برنامه‌ریزی این روز', exact=False).count() > 0)
+        dpage.get_by_text('بستن', exact=True).last.click()
+        dpage.wait_for_timeout(800)
+
+        # حضور و غیاب: ثبت غایب/تأخیر برای امروز، سپس سابقهٔ تاریخ‌دار در پروندهٔ دانش‌آموز
+        dpage.goto(BASE + '/#/tab/1', wait_until='networkidle')
+        dpage.wait_for_timeout(2600)
+        dpage.get_by_label('همه حاضر', exact=True).click()
+        dpage.wait_for_timeout(800)
+        absent_rows = dpage.locator('[aria-label^="غایب — "]')
+        check('دکمهٔ غایب هر دانش‌آموز در دسترس است', absent_rows.count() > 0, str(absent_rows.count()))
+        absent_rows.first.click()
+        dpage.wait_for_timeout(900)
+
+        # رفع باگ: حضور و غیاب باید پس از بازخوانی کامل برنامه باقی بماند
+        dpage.goto(BASE + '/?reload=1', wait_until='networkidle')
+        dpage.wait_for_timeout(2800)
+        check(
+            'حضور و غیاب پس از بازخوانی برنامه پاک نمی‌شود',
+            dpage.get_by_text('ثبت نشده', exact=True).count() == 0 and dpage.get_by_text('غایب', exact=False).count() > 0,
+        )
+        dpage.goto(BASE + '/#/People', wait_until='networkidle')
+        dpage.wait_for_timeout(2400)
+        first_student = dpage.locator('[aria-label^="پرونده"], [aria-label^="مشاهدهٔ"], div').filter(has_text='امیر').first
+        # ساده‌ترین راه: کلیک روی نخستین نام دانش‌آموز فهرست
+        names = dpage.get_by_text('امیر حسینی', exact=False)
+        if names.count():
+            names.first.click()
+            dpage.wait_for_timeout(1200)
+            check('پروندهٔ دانش‌آموز شامل «سابقهٔ حضور و غیاب (با تاریخ)» است', dpage.get_by_text('سابقهٔ حضور و غیاب (با تاریخ)', exact=False).count() > 0)
+    except Exception as e:
+        check('مسیر چک‌لیست/تقویم/سوابق', False, str(e)[:160])
+    dp.close()
+
     # ۸) دکمهٔ راهنما در نوار بالا: پاپ‌آپ شش‌گزینه‌ای و آموزش هر بخش
     hp = browser.new_context(viewport={'width': 430, 'height': 940})
     hp.add_init_script(
