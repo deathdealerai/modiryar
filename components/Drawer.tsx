@@ -8,6 +8,7 @@ import { T, useTheme, Button, Card, Row } from './ui';
 import { SortableList } from './SortableList';
 import { useStore } from '../lib/store';
 import { avatarSource } from '../lib/avatars';
+import { useTourTarget } from './tour/registry';
 
 export type DrawerAction = { kind: 'tab'; index: number } | { kind: 'screen'; name: string };
 export type DrawerItem = { label: string; icon: string; action: DrawerAction };
@@ -41,6 +42,9 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const slide = useRef(new Animated.Value(0)).current;
+  // اهداف راهنمای تصویری
+  const tMain = useTourTarget('drawer-main');
+  const tMore = useTourTarget('drawer-more');
   const [orderOpen, setOrderOpen] = useState(false);
 
   useEffect(() => {
@@ -124,7 +128,7 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
             </View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 20 }} scrollEnabled={!orderOpen}>
-            <View style={{ marginBottom: 10 }}>
+            <View ref={tMain} collapsable={false} style={{ marginBottom: 10 }}>
               <T size={12} weight="800" color={theme.muted} style={{ marginBottom: 6, marginTop: 6, paddingHorizontal: 6 }}>منوی اصلی</T>
               {MAIN_ITEMS.map((it, ii) => (
                 <Stagger key={it.label} index={ii} step={22} offset={10}>
@@ -139,7 +143,7 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
               ))}
             </View>
 
-            <View style={{ marginBottom: 6 }}>
+            <View ref={tMore} collapsable={false} style={{ marginBottom: 6 }}>
               <Row style={{ justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6, marginBottom: 6, marginTop: 6 }}>
                 <T size={12} weight="800" color={theme.muted}>سایر امکانات</T>
                 <Pressable onPress={() => setOrderOpen(true)} hitSlop={8} accessibilityLabel="چینش سایر امکانات">

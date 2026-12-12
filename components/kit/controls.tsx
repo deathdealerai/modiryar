@@ -119,7 +119,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline, keyb
   );
 }
 
-export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن' }: { onPress: () => void; icon?: any; bottom?: number; label?: string }) {
+export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن', innerRef }: { onPress: () => void; icon?: any; bottom?: number; label?: string; /** هدف نورافکن راهنما */ innerRef?: any }) {
   const theme = useTheme();
   const { fabLeft } = useLayout();
   const scale = React.useRef(new Animated.Value(1)).current;
@@ -128,6 +128,8 @@ export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن'
   const RADIUS = 20;
   return (
     <Animated.View
+      ref={innerRef as any}
+      collapsable={false}
       style={{
         position: 'absolute',
         bottom,

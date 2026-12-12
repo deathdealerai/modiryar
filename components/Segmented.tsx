@@ -3,11 +3,29 @@ import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '../lib/icons';
 import { T, useTheme } from './ui';
 import { useHaptics } from './motion';
+import { useTourTarget } from './tour/registry';
 
 export type SegItem = { key: string; label: string; icon?: string; /** اندازهٔ قلم برچسب */ size?: number };
 
+function SegCell({ item, active, tourId, onPress }: { item: SegItem; active: boolean; tourId?: string; onPress: () => void }) {
+  const theme = useTheme();
+  const ref = useTourTarget(tourId || `seg-unused-${item.key}`);
+  return (
+    <View style={{ flex: 1 }} collapsable={false} ref={tourId ? (ref as any) : undefined}>
+      <Pressable
+        onPress={onPress}
+        accessibilityLabel={item.label}
+        style={{ paddingVertical: 10, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 }}
+      >
+        {item.icon ? <Ionicons name={item.icon as any} size={(item.size || 12.5) + 2.5} color={active ? '#fff' : theme.muted} /> : null}
+        <T weight="700" size={item.size || 12.5} color={active ? '#fff' : theme.subtext} numberOfLines={1}>{item.label}</T>
+      </Pressable>
+    </View>
+  );
+}
+
 /** کنترل بخش‌بندی‌شدهٔ راست‌به‌چپ با نشانگر متحرک */
-export function Segmented({ items, value, onChange, style }: { items: SegItem[]; value: string; onChange: (k: string) => void; style?: any }) {
+export function Segmented({ items, value, onChange, style, tourPrefix }: { items: SegItem[]; value: string; onChange: (k: string) => void; style?: any; /** با دادن پیشوند، هر گزینه هدف نورافکن راهنما می‌شود (مثل edu-attendance) */ tourPrefix?: string }) {
   const theme = useTheme();
   const haptics = useHaptics();
   const idx = Math.max(0, items.findIndex((i) => i.key === value));
@@ -44,19 +62,15 @@ export function Segmented({ items, value, onChange, style }: { items: SegItem[];
         />
       )}
       <View style={{ flexDirection: 'row-reverse' }}>
-        {items.map((it) => {
-          const active = it.key === value;
-          return (
-            <Pressable
-              key={it.key}
-              onPress={() => { haptics('light'); onChange(it.key); }}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 }}
-            >
-              {it.icon ? <Ionicons name={it.icon as any} size={(it.size || 12.5) + 2.5} color={active ? '#fff' : theme.muted} /> : null}
-              <T weight="700" size={it.size || 12.5} color={active ? '#fff' : theme.subtext} numberOfLines={1}>{it.label}</T>
-            </Pressable>
-          );
-        })}
+        {items.map((it) => (
+          <SegCell
+            key={it.key}
+            item={it}
+            active={it.key === value}
+            tourId={tourPrefix ? `${tourPrefix}-${it.key}` : undefined}
+            onPress={() => { haptics('light'); onChange(it.key); }}
+          />
+        ))}
       </View>
     </View>
   );

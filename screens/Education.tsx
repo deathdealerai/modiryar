@@ -9,6 +9,7 @@ import { Attendance } from './Attendance';
 import { People } from './People';
 import { Exams } from './Exams';
 import { Schedule } from './Schedule';
+import { useTourTarget } from '../components/tour/registry';
 
 type Seg = 'attendance' | 'students' | 'teachers' | 'schedule' | 'exams';
 
@@ -18,12 +19,14 @@ export function Education({ navigate }: { navigate: (s: string, p?: any) => void
   const insets = useSafeAreaInsets();
   const { contentWidth } = useLayout();
   const [seg, setSeg] = useState<Seg>('attendance');
+  const tSeg = useTourTarget('edu-seg');
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Header title="امور آموزشی" subtitle="حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی" />
-      <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+      <View ref={tSeg} collapsable={false} style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Segmented
+          tourPrefix="edu"
           value={seg}
           onChange={(k) => setSeg(k as Seg)}
           items={[

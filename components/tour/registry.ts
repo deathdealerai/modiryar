@@ -22,6 +22,15 @@ export function useTourTarget(id: string) {
 export function measureTourTarget(id: string): Promise<TourRect | null> {
   const node = targets.get(id);
   if (!node) return Promise.resolve(null);
+  // در وب: هدف را وسط صفحه می‌آوریم تا نورافکن و کارت آموزش همیشه دیده شوند
+  // (در دستگاه، ScrollView خودش هدف‌های مرئی را نشان می‌دهد و این متد وجود ندارد)
+  try {
+    if (typeof (node as any).scrollIntoView === 'function') {
+      (node as any).scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'auto' });
+    }
+  } catch {
+    // بدون اسکرول هم اندازه‌گیری انجام می‌شود
+  }
   return new Promise((resolve) => {
     let done = false;
     const finish = (r: TourRect | null) => {
@@ -29,20 +38,24 @@ export function measureTourTarget(id: string): Promise<TourRect | null> {
       done = true;
       resolve(r && r.width > 4 && r.height > 4 ? r : null);
     };
-    try {
-      if (typeof node.measureInWindow === 'function') {
-        node.measureInWindow((x: number, y: number, width: number, height: number) => finish({ x, y, width, height }));
-        setTimeout(() => finish(null), 450);
-        return;
+    const run = () => {
+      try {
+        if (typeof node.measureInWindow === 'function') {
+          node.measureInWindow((x: number, y: number, width: number, height: number) => finish({ x, y, width, height }));
+          setTimeout(() => finish(null), 500);
+          return;
+        }
+        if (typeof node.getBoundingClientRect === 'function') {
+          const r = node.getBoundingClientRect();
+          finish({ x: r.left, y: r.top, width: r.width, height: r.height });
+          return;
+        }
+      } catch {
+        // پایین‌تر: بدون نورافکن
       }
-      if (typeof node.getBoundingClientRect === 'function') {
-        const r = node.getBoundingClientRect();
-        finish({ x: r.left, y: r.top, width: r.width, height: r.height });
-        return;
-      }
-    } catch {
-      // پایین‌تر: بدون نورافکن
-    }
-    finish(null);
+      finish(null);
+    };
+    // یک فریم صبر می‌کنیم تا اسکرول/چیدمان تمام شود
+    setTimeout(run, 120);
   });
 }

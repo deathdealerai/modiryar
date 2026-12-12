@@ -32,6 +32,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
   const { width, height } = useWindowDimensions();
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<TourRect | null>(null);
+  const [cardH, setCardH] = useState(360);
 
   const step = STEPS[Math.min(i, STEPS.length - 1)];
   const isLast = i >= STEPS.length - 1;
@@ -54,7 +55,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
       if (!step.target) return;
       const r = await measureTourTarget(step.target);
       if (alive) setRect(r);
-    }, 480);
+    }, 620);
     return () => {
       alive = false;
       clearTimeout(t);
@@ -70,20 +71,27 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
   const pad = 8;
   const ring = useMemo(() => (rect ? { x: rect.x - pad, y: rect.y - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 } : null), [rect]);
 
-  // جای کارت: اگر هدف در نیمهٔ بالاست، کارت پایین می‌آید و برعکس
+  // جای کارت: اگر هدف در نیمهٔ بالاست، کارت پایین می‌آید و برعکس؛
+  // در هر حالت کارت داخل صفحه نگه داشته می‌شود تا دکمه‌ها همیشه در دسترس باشند.
   const cardStyle = useMemo(() => {
     const margin = 14;
     const maxW = Math.min(width - margin * 2, 460);
+    const gap = 14;
+    const topPad = 12;
+    const left = (width - maxW) / 2;
+    const clampTop = (t: number) => Math.min(Math.max(topPad, t), Math.max(topPad, height - cardH - topPad));
     if (!ring) {
-      return { position: 'absolute' as const, left: (width - maxW) / 2, bottom: Math.max(24, height * 0.08), width: maxW };
+      return { position: 'absolute' as const, left, top: clampTop(height - cardH - Math.max(24, height * 0.08)), width: maxW };
     }
     const spaceBelow = height - (ring.y + ring.height);
     const spaceAbove = ring.y;
-    const placeBelow = spaceBelow > 300 || spaceBelow >= spaceAbove;
-    return placeBelow
-      ? { position: 'absolute' as const, left: (width - maxW) / 2, top: ring.y + ring.height + 14, width: maxW }
-      : { position: 'absolute' as const, left: (width - maxW) / 2, bottom: height - ring.y + 14, width: maxW };
-  }, [ring, width, height]);
+    const fitsBelow = spaceBelow >= cardH + gap + topPad;
+    const fitsAbove = spaceAbove >= cardH + gap + topPad;
+    if (fitsBelow || !fitsAbove) {
+      return { position: 'absolute' as const, left, top: clampTop(ring.y + ring.height + gap), width: maxW };
+    }
+    return { position: 'absolute' as const, left, top: clampTop(ring.y - gap - cardH), width: maxW };
+  }, [ring, width, height, cardH]);
 
   if (!visible) return null;
 
@@ -113,7 +121,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
         )}
 
         {/* کارت آموزش */}
-        <View style={cardStyle}>
+        <View style={cardStyle} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 80 && Math.abs(h - cardH) > 6) setCardH(h); }}>
           <View
             style={{
               backgroundColor: theme.dark ? '#221D38' : '#FFFFFF',

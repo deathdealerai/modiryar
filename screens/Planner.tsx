@@ -16,6 +16,7 @@ import {
 import { toFa, todayKeyJ, weekDayNameOfKey, shortDateLabel, shiftKey } from '../lib/persian';
 import { shareText } from '../lib/share';
 import { useUndo } from '../components/kit/snackbar';
+import { useTourTarget } from '../components/tour/registry';
 import {
   plannerCounts,
   visiblePlannerTasks,
@@ -41,6 +42,11 @@ const emptyTask = (): PlannerTask => ({
  * ارزیابی کار و اشتراک‌گذاری گزارش متنی در پیام‌رسان‌ها و شبکه‌های اجتماعی.
  */
 export function Planner() {
+  // اهداف راهنمای تصویری
+  const tStats = useTourTarget('plan-stats');
+  const tFilter = useTourTarget('plan-filter');
+  const tFab = useTourTarget('plan-fab');
+  const tShare = useTourTarget('plan-share');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -134,6 +140,7 @@ export function Planner() {
         subtitle="پلنر حرفه‌ای مدیر — ثبت، اولویت‌بندی، اجرا و ارزیابی کارها"
         right={(
           <Pressable
+            ref={tShare as any}
             onPress={shareReport}
             accessibilityLabel="اشتراک‌گذاری گزارش"
             style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
@@ -145,12 +152,15 @@ export function Planner() {
       />
 
       <View style={{ paddingHorizontal: 16, paddingTop: 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        <View ref={tStats} collapsable={false}>
         <Row gap={8} style={{ marginBottom: 10 }}>
           {statChip('layers-outline', 'کل کارها', counts.all, theme.primary)}
           {statChip('time-outline', 'در انتظار', counts.todo, '#6B7280')}
           {statChip('play-circle-outline', 'در حال اجرا', counts.doing, '#2563EB')}
           {statChip('checkmark-done-outline', 'انجام‌شده', counts.done, '#0E9F6E')}
         </Row>
+        </View>
+        <View ref={tFilter} collapsable={false}>
         <Segmented
           value={filter}
           onChange={(k) => setFilter(k as PlannerFilter)}
@@ -161,6 +171,7 @@ export function Planner() {
             { key: 'done', label: 'انجام‌شده', icon: 'checkmark-done-outline', size: 11 },
           ]}
         />
+        </View>
       </View>
 
       <FadeSlide trigger={filter} style={{ flex: 1 }} offset={8}>
@@ -224,7 +235,7 @@ export function Planner() {
         </ScrollView>
       </FadeSlide>
 
-      <FAB onPress={openNew} bottom={104} label="افزودن کار" />
+      <FAB innerRef={tFab} onPress={openNew} bottom={104} label="افزودن کار" />
 
       {msg ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 74, alignItems: 'center' }} pointerEvents="none">

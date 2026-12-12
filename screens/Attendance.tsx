@@ -2,6 +2,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { View, ScrollView, Pressable, Platform, Linking, FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useStore, AttendStatus, Student } from '../lib/store';
@@ -25,6 +26,12 @@ const STATUSES: { key: AttendStatus; label: string; icon: string; color: string 
 ];
 
 export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
+  // اهداف راهنمای تصویری (نورافکن روی همان عناصر واقعی)
+  const tClass = useTourTarget('att-class');
+  const tVoice = useTourTarget('att-voice');
+  const tCounts = useTourTarget('att-counts');
+  const tQuick = useTourTarget('att-quick');
+  const tReport = useTourTarget('att-report');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -178,9 +185,11 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               <Pressable accessibilityRole="button" accessibilityLabel="روز بعد" onPress={() => setOffset((o) => o + 1)} style={{ padding: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={22} color={theme.primary} /></Pressable>
             </Row>
 
-            <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />
+            <View ref={tClass} collapsable={false}>
+              <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />
+            </View>
 
-            <Pressable accessibilityRole="button" accessibilityLabel="ثبت غیبت با صدا" onPress={openVoice} style={{ marginBottom: 12 }}>
+            <Pressable ref={tVoice} collapsable={false} accessibilityRole="button" accessibilityLabel="ثبت غیبت با صدا" onPress={openVoice} style={{ marginBottom: 12 }}>
               <Row gap={10} style={{ backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></View>
                 <View style={{ flex: 1 }}><T weight="700" color={theme.primary}>ثبت غیبت با صدا</T><T size={12} color={theme.subtext}>نام دانش‌آموز را بگویید تا بدون جستجو ثبت شود</T></View>
@@ -188,7 +197,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               </Row>
             </Pressable>
 
-            <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
+            <View ref={tCounts} collapsable={false} style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
               {STATUSES.map((s) => (
                 <View key={s.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, alignItems: 'center' }}>
                   <T weight="800" size={18} color={s.color}>{toFa(counts[s.key])}</T>
@@ -197,13 +206,17 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               ))}
             </View>
 
+            <View ref={tQuick} collapsable={false}>
             <Row style={{ marginBottom: 12 }} gap={8}>
               <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
+            </View>
 
             {/* تهیه گزارش: روز، هفته، ماه یا بازهٔ دلخواه */}
             <Pressable
+              ref={tReport}
+              collapsable={false}
               accessibilityRole="button"
               accessibilityLabel="تهیه گزارش حضور و غیاب"
               onPress={openReport}

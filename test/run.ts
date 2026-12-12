@@ -644,6 +644,18 @@ test('جست‌وجو: هر ۲۱ بخش ایندکس شده و مترادف دا
   });
 });
 
+// همهٔ اهدافی که نورافکن رویشان می‌افتد باید در دفترچهٔ اهداف ثبت‌شده باشند
+const KNOWN_TOUR_TARGETS = [
+  'menu', 'search', 'attendance', 'stats', 'today-cards', 'tabbar', 'help',
+  'tab-0', 'tab-1', 'tab-2', 'tab-3', 'tab-4',
+  'edu-seg', 'edu-attendance', 'edu-students', 'edu-teachers', 'edu-schedule', 'edu-exams',
+  'att-class', 'att-voice', 'att-counts', 'att-quick', 'att-report',
+  'plan-stats', 'plan-filter', 'plan-fab', 'plan-share',
+  'fin-summary', 'fin-income', 'fin-expense', 'fin-latest',
+  'cal-month', 'cal-upcoming', 'cal-day', 'cal-fab',
+  'drawer-main', 'drawer-more',
+];
+
 // ── راهنمای اولین اجرا ────────────────────────────────────────────────────
 test('آموزش: گام‌ها کامل، یگانه و دارای دکمه‌های لازم‌اند', () => {
   assert.ok(TOUR_STEPS.length >= 10, String(TOUR_STEPS.length));
@@ -651,7 +663,7 @@ test('آموزش: گام‌ها کامل، یگانه و دارای دکمه‌�
   assert.equal(ids.size, TOUR_STEPS.length);
   TOUR_STEPS.forEach((s) => {
     assert.ok(s.title.length > 3 && s.body.length > 20, s.id);
-    assert.ok(!s.target || ['menu', 'search', 'attendance', 'stats', 'tabbar', 'help'].includes(s.target), s.target);
+    assert.ok(!s.target || KNOWN_TOUR_TARGETS.includes(s.target), s.target);
   });
   assert.equal(TOUR_STEPS[TOUR_STEPS.length - 1].id, 'done');
   // هر پنج تب و صفحهٔ تنظیمات در آموزش پوشش داده شده باشند
@@ -678,8 +690,15 @@ test('راهنما: هر مجموعه گام‌های یگانه، کامل و �
     steps.forEach((s) => {
       assert.ok(s.id.startsWith('g-') || key === 'intro', s.id);
       assert.ok(s.title.length > 3 && s.body.length > 25, s.id);
-      // هر گام یا نورافکن دارد یا کارت مرکزی (تا آموزش هیچ‌وقت بی‌جا نشود)
-      assert.ok(!!s.target || s.placement === 'center' || key === 'intro', `${s.id} بدون هدف و بدون placement`);
+      // هر گام آموزش بخشی حتماً روی یک عنصر واقعی نورافکن می‌گذارد
+      // (کاربر خواست گام‌ها فقط پاپ‌آپ نباشند)؛ فقط گام خوش‌آمد/پایان تور کامل مستثناست
+      const introBookend = key === 'intro' && (!s.target || s.placement === 'center');
+      if (!introBookend) {
+        assert.ok(!!s.target, `${s.id} بدون هدف نورافکن`);
+        assert.ok(KNOWN_TOUR_TARGETS.includes(s.target!), `${s.id}: هدف ناشناخته ${s.target}`);
+        // در آموزش‌های بخشی، هر گام مقصد خودش را هم می‌گوید
+        if (key !== 'intro') assert.ok(!!s.nav, `${s.id} بدون مقصد`);
+      }
       assert.ok(!allIds.has(s.id), `شناسهٔ تکراری: ${s.id}`);
       allIds.add(s.id);
     });
@@ -694,6 +713,13 @@ test('راهنما: هر بخش آموزشی روی تب یا هدف درست خ
   });
   // منو و داشبورد روی عناصر واقعی نوار بالای داشبورد نورافکن می‌گذارند
   assert.ok(GUIDES.menu.some((s) => s.target === 'menu'));
+  assert.ok(GUIDES.menu.some((s) => s.nav?.menu === true && s.target === 'drawer-main'));
+  assert.ok(GUIDES.menu.some((s) => s.target === 'drawer-more'));
+  // آموزش هر تب، محتوای همان تب را هم نشان می‌دهد (نه فقط دکمهٔ تب)
+  assert.ok(GUIDES.education.some((s) => (s.target || '').startsWith('att-')));
+  assert.ok(GUIDES.planner.some((s) => s.target === 'plan-fab'));
+  assert.ok(GUIDES.finance.some((s) => s.target === 'fin-summary'));
+  assert.ok(GUIDES.calendar.some((s) => s.target === 'cal-month'));
   const dashTargets = GUIDES.dashboard.map((s) => s.target).filter(Boolean);
   ['stats', 'attendance', 'today-cards', 'search', 'tabbar'].forEach((t) => assert.ok(dashTargets.includes(t), t));
 });

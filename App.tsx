@@ -181,6 +181,7 @@ function Shell() {
   const closeTour = useCallback(({ permanent, finished }: { permanent: boolean; finished: boolean }) => {
     const wasIntro = guideId === 'intro';
     setTourOpen(false);
+    if (guideId === 'menu') setMenuOpen(false);
     if (permanent || finished) void saveJSONStrict(TOUR_STORAGE_KEY, { done: true, at: Date.now() });
     // پیشنهاد حذف دادهٔ نمونه فقط پس از آموزش کامل (نه آموزش‌های بخشی)
     if (wasIntro) setAskSample(true);
@@ -194,9 +195,10 @@ function Shell() {
     setTimeout(() => setTourOpen(true), 260);
   }, []);
 
-  const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any }) => {
-    if (!nav) return;
-    setMenuOpen(false);
+  const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any; menu?: boolean }) => {
+    if (!nav) { setMenuOpen(false); return; }
+    if (nav.menu != null) setMenuOpen(!!nav.menu);
+    else setMenuOpen(false);
     if (nav.tab != null) { setStack([]); setTab(nav.tab); return; }
     if (nav.screen) setStack([{ name: nav.screen, params: nav.params }]);
   }, []);

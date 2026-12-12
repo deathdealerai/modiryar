@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
+import { useTourTarget } from '../components/tour/registry';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
 import { DateField, TimeField } from '../components/Fields';
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
@@ -43,6 +44,11 @@ const KIND_META: Record<Kind, { label: string; one: string; color: string; icon:
 };
 
 export function Finance() {
+  // اهداف راهنمای تصویری
+  const tSummary = useTourTarget('fin-summary');
+  const tIncome = useTourTarget('fin-income');
+  const tExpense = useTourTarget('fin-expense');
+  const tLatest = useTourTarget('fin-latest');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -200,6 +206,7 @@ export function Finance() {
   // ==================== نمای خانه ====================
   const Home = (
     <>
+      <View ref={tSummary} collapsable={false}>
       <Card style={{ borderRadius: 24, padding: 16 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <T size={15} weight="800">خلاصهٔ مالی</T>
@@ -229,10 +236,11 @@ export function Finance() {
           </View>
         </Row>
       </Card>
+      </View>
 
       {/* دریافت‌ها / پرداخت‌ها */}
       <Row gap={10} style={{ marginTop: 14 }}>
-        <PressableScale style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
+        <PressableScale innerRef={tIncome} style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
           <View style={{ backgroundColor: '#E7F7EE', borderWidth: 1.5, borderColor: '#B7E6CD', borderRadius: 20, padding: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#12874A18', alignItems: 'center', justifyContent: 'center' }}>
@@ -246,7 +254,7 @@ export function Finance() {
           </View>
         </PressableScale>
 
-        <PressableScale style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('expense'); setCatId(null); }}>
+        <PressableScale innerRef={tExpense} style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('expense'); setCatId(null); }}>
           <View style={{ backgroundColor: '#FDECEC', borderWidth: 1.5, borderColor: '#F6C4C4', borderRadius: 20, padding: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#C22B3118', alignItems: 'center', justifyContent: 'center' }}>
@@ -268,7 +276,7 @@ export function Finance() {
       )}
 
       {/* آخرین اسناد */}
-      <View style={{ marginTop: 18 }}>
+      <View ref={tLatest} collapsable={false} style={{ marginTop: 18 }}>
         <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
           <T size={14} weight="800">آخرین اسناد</T>
           <T size={11.5} color={theme.muted}>{toFa(receipts.length + payments.length)} سند</T>

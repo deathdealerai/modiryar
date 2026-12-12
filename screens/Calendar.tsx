@@ -3,6 +3,7 @@ import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
+import { useTourTarget } from '../components/tour/registry';
 import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow } from '../components/ui';
 import { TimeField } from '../components/Fields';
 import { useStore, uid, CalEvent } from '../lib/store';
@@ -37,6 +38,11 @@ export const OCCASIONS: Record<string, string> = {
 };
 
 export function Calendar() {
+  // اهداف راهنمای تصویری
+  const tMonth = useTourTarget('cal-month');
+  const tUpcoming = useTourTarget('cal-upcoming');
+  const tDay = useTourTarget('cal-day');
+  const tFab = useTourTarget('cal-fab');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -123,6 +129,7 @@ export function Calendar() {
             </Row>
           </Card>
         )}
+        <View ref={tMonth} collapsable={false}>
         <Card>
           <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
             <Pressable onPress={prevMonth} style={{ padding: 6 }}><Ionicons name="chevron-forward" size={22} color={theme.primary} /></Pressable>
@@ -154,7 +161,9 @@ export function Calendar() {
             })}
           </View>
         </Card>
+        </View>
 
+        <View ref={tUpcoming} collapsable={false}>
         <Row gap={8} style={{ marginTop: 20, marginBottom: 10 }}>
           <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
           <T weight="800" size={16} face="body">مناسبت‌های ۳۰ روز آینده</T>
@@ -179,6 +188,8 @@ export function Calendar() {
           </Card>
         )}
 
+        </View>
+        <View ref={tDay} collapsable={false}>
         <Row style={{ justifyContent: 'space-between', marginTop: 22, marginBottom: 8 }}>
           <T weight="800" size={16}>{formatJalali(view.y, view.m, selected)}</T>
         </Row>
@@ -203,8 +214,9 @@ export function Calendar() {
             </Card>
           );
         })}
+        </View>
       </ScrollView>
-      <FAB onPress={add} bottom={104} />
+      <FAB innerRef={tFab} onPress={add} bottom={104} />
       <Sheet visible={open} onClose={() => setOpen(false)} title="افزودن رویداد">
         <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>تاریخ: {formatJalali(view.y, view.m, selected)}</T>
         <Field label="عنوان" value={form.title} onChangeText={(t) => setForm({ ...form, title: t })} placeholder="مثلاً جلسه شورا" />
