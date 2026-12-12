@@ -110,7 +110,7 @@ export function Documents({ onBack }: { onBack: () => void }) {
         {results.length === 0 ? <EmptyState icon="document-text-outline" title="نتیجه‌ای یافت نشد" subtitle="عبارت دیگری را جستجو کنید" /> : results.map((d) => {
           const hits = query ? findHits(d, query) : [];
           return (
-            <Card key={d.id} style={{ marginBottom: 12 }} onPress={() => setActive(d)}>
+            <Card key={d.id} accessibilityLabel={d.title} style={{ marginBottom: 12 }} onPress={() => setActive(d)}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Row gap={12} style={{ flex: 1 }}>
                   <IconCircle name="document-text-outline" color={theme.primary} bg={theme.primarySoft} size={22} />

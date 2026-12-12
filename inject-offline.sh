@@ -63,13 +63,16 @@ ASSETS=$(grep -oE '(src|href)="/[^"]+"' "$HTML" 2>/dev/null \
 # ب) فونت‌ها و تصاویر خود اپ (dist/assets/assets/**) — برای این‌که useFonts آفلاین هم حل شود
 APP_ASSETS=$(cd "$DIST" && find assets/assets -type f 2>/dev/null | sed 's|^|/|' || true)
 
+# ب.۲) تکه‌کدهای تنبل (xlsx/pdf) هم پیش‌کش شوند تا «وارد کردن اطلاعات» آفلاین هم کار کند
+LAZY_CHUNKS=$(cd "$DIST" && find _expo/static/js -type f -name '*.js' 2>/dev/null | sed 's|^|/|' || true)
+
 # ج) فونت آیکون‌ها (Ionicons) که رابط به آن نیاز دارد
 ICON_FONT=$(cd "$DIST" && find assets -type f -name 'Ionicons*.ttf' 2>/dev/null | sed 's|^|/|' || true)
 
 # د) فونت‌های متن برنامه (WOFF2) — آفلاین هم باید درست بنویسند
 TEXT_FONTS=$(cd "$DIST" && find fonts -type f -name '*.woff2' 2>/dev/null | sed 's|^|/|' || true)
 
-ASSETS=$(printf '%s\n%s\n%s\n%s\n' "$ASSETS" "$APP_ASSETS" "$ICON_FONT" "$TEXT_FONTS" | sed '/^$/d' | sort -u)
+ASSETS=$(printf '%s\n%s\n%s\n%s\n%s\n' "$ASSETS" "$LAZY_CHUNKS" "$APP_ASSETS" "$ICON_FONT" "$TEXT_FONTS" | sed '/^$/d' | sort -u)
 if [ -z "${ASSETS:-}" ]; then
   ASSET_JS='[]'
   echo "  ⚠ هیچ باندلی در index.html پیدا نشد (اکسپورت ناقص؟)"

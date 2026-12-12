@@ -324,6 +324,65 @@ with sync_playwright() as p:
     except Exception as e:
         check('مسیر وارد کردن اطلاعات', False, str(e)[:140])
 
+
+    # ── اصلاح‌های تست کامل ۱٫۰٫۱۷ ────────────────────────────────────────
+    try:
+        fctx = browser.new_context(viewport={'width': 430, 'height': 940}, permissions=['clipboard-read', 'clipboard-write'])
+        fpage = fctx.new_page()
+        fpage.add_init_script(
+            "try{localStorage.setItem('modiryar.install.dismissed','1');"
+            "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+            "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
+        )
+        fpage.on('pageerror', lambda e: errors.append(str(e)))
+
+        # ۱) نسخهٔ تنظیمات باید همان نسخهٔ برنامه باشد
+        fpage.goto(BASE + '/#/Settings', wait_until='networkidle')
+        fpage.wait_for_timeout(2200)
+        for _ in range(8):
+            fpage.mouse.wheel(0, 900)
+            fpage.wait_for_timeout(120)
+        stext = fpage.locator('body').inner_text()
+        from_ver = _app_version() if callable(globals().get('_app_version')) else None
+        check('تنظیمات نسخهٔ جاری را نشان می‌دهد', ('نسخهٔ نصب‌شده:' in stext) and ('۱٫۰٫۹' not in stext), stext[-120:])
+
+        # ۲) شیت تماس/پیامک برای پرسنل (قبلاً در وب بی‌صدا بود)
+        fpage.goto(BASE + '/#/People', wait_until='networkidle')
+        fpage.wait_for_timeout(2200)
+        fpage.get_by_text('پرسنل', exact=True).first.click()
+        fpage.wait_for_timeout(900)
+        fpage.get_by_label('پیامک به آقای صادقی').first.click()
+        fpage.wait_for_timeout(900)
+        ctext = fpage.locator('body').inner_text()
+        check('شیت «تماس و پیامک» برای پرسنل باز می‌شود', ('تماس و پیامک' in ctext) and ('تماس تلفنی' in ctext) and ('کپی شماره' in ctext))
+        fpage.get_by_label('کپی شماره').first.click()
+        fpage.wait_for_timeout(900)
+        check('کپی شماره پیام تأیید می‌دهد', 'کپی شد' in fpage.locator('body').inner_text())
+
+        # ۳) حذف دادهٔ نمونه نباید شوراها را پاک کند
+        fpage.goto(BASE + '/', wait_until='networkidle')
+        fpage.wait_for_timeout(2000)
+        if fpage.get_by_label('بستن آموزش').count():
+            fpage.get_by_label('بستن آموزش').click()
+            fpage.wait_for_timeout(800)
+            if fpage.get_by_text('پاک کردن داده‌های نمونه').count():
+                fpage.get_by_text('پاک کردن داده‌های نمونه').click()
+                fpage.wait_for_timeout(1400)
+        fpage.goto(BASE + '/#/Councils', wait_until='networkidle')
+        fpage.wait_for_timeout(1600)
+        cpage_text = fpage.locator('body').inner_text()
+        check('پس از حذف دادهٔ نمونه، پنج شورا می‌مانند', cpage_text.count('صورت') >= 5 and 'شورای مدرسه' in cpage_text and 'شورای مالی' in cpage_text, cpage_text[:160])
+
+        # ۴) خروجی CSV سیدا دکمهٔ کپی دارد
+        fpage.goto(BASE + '/#/Sida', wait_until='networkidle')
+        fpage.wait_for_timeout(1600)
+        fpage.get_by_label('خروجی متنی (CSV) برای سیدا').click()
+        fpage.wait_for_timeout(1000)
+        check('خروجی سیدا دکمهٔ «کپی متن CSV» دارد', fpage.get_by_label('کپی متن CSV').count() > 0)
+        fpage.close()
+    except Exception as e:
+        check('مسیر اصلاح‌های ۱٫۰٫۱۷', False, str(e)[:140])
+
     check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
     browser.close()
 

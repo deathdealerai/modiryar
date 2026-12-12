@@ -37,7 +37,7 @@ export function Links({ onBack }: { onBack: () => void }) {
           <>
             <SectionHeader icon="apps-outline" title="سامانه‌ها" subtitle={`${data.links.length} پیوند`} />
             {filtered.map((l) => (
-              <Card key={l.id} style={{ marginBottom: 10, paddingVertical: 12 }} onPress={() => go(l.url)}>
+              <Card key={l.id} accessibilityLabel={`بازکردن ${l.title}`} style={{ marginBottom: 10, paddingVertical: 12 }} onPress={() => go(l.url)}>
                 <Row style={{ justifyContent: 'space-between' }}>
                   <Row gap={12} style={{ flex: 1 }}>
                     <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>

@@ -14,6 +14,8 @@ import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
 import { parseStudentGrid, detectFamilyFirstFromData } from '../lib/smartParse';
 import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain/students';
+import { clearedSampleData } from '../lib/domain/sampleData';
+import { seed } from '../lib/model/seed';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -887,6 +889,40 @@ test('وارد کردن اطلاعات: نام هم‌نام ولی نویسه�
   assert.ok(a.some((k) => b.includes(k)));
   const c = identityKeys({ name: 'کریمی محسن' } as any);
   assert.ok(!a.some((k) => c.includes(k)));
+});
+
+
+// ─────────────── ایرادهای پیدا‌شده در تست کامل ۱٫۰٫۱۷ ───────────────
+test('حذف داده‌های نمونه: پنج شورا می‌مانند و فقط صورت‌جلسه/اعضا پاک می‌شوند', () => {
+  const s = seed();
+  const c = clearedSampleData(s);
+  assert.equal(c.classes.length, 0);
+  assert.equal(c.teachers.length, 0);
+  assert.equal(c.councils.length, 5, 'شوراها نباید پاک شوند');
+  assert.deepEqual(c.councils.map((x) => x.sessions.length), [0, 0, 0, 0, 0]);
+  assert.ok(c.councils.every((x) => !x.members));
+  // چک‌لیست‌ها و تقویم و تنظیمات دست‌نخورده می‌مانند
+  assert.equal(c.checklists.length, s.checklists.length);
+});
+
+test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخهٔ برنامه یکی است', () => {
+  const appJson = JSON.parse(readFileSync('app.json', 'utf8'));
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const versionJson = JSON.parse(readFileSync('web/version.json', 'utf8'));
+  const updatesSrc = readFileSync('lib/updates.ts', 'utf8');
+  const settingsSrc = readFileSync('screens/Settings.tsx', 'utf8');
+  const m = updatesSrc.match(/APP_VERSION = '([0-9.]+)'/);
+  assert.ok(m, 'APP_VERSION در lib/updates.ts پیدا نشد');
+  const version = m![1];
+  assert.equal(appJson.expo.version, version);
+  assert.equal(pkg.version, version);
+  assert.equal(versionJson.version, version);
+  assert.equal(appJson.expo.android.versionCode, Number(version.split('.')[2]));
+  assert.equal(versionJson.versionCode, Number(version.split('.')[2]));
+  // تنظیمات نباید عدد نسخهٔ جدا داشته باشد (باگ: «نسخه ۱٫۰٫۹» و «۱٫۰٫۱۳» ثابت)
+  assert.ok(!/const APP_VERSION\s*=/.test(settingsSrc), 'عدد نسخهٔ جدا در Settings.tsx مانده است');
+  assert.ok(!/نسخه ۱٫۰\./.test(settingsSrc), 'نسخهٔ ثابت فارسی در Settings.tsx مانده است');
+  assert.ok(/from '\.\.\/lib\/updates'/.test(settingsSrc), 'Settings باید APP_VERSION را از lib/updates بگیرد');
 });
 
 for (const t of tests) {

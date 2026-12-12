@@ -15,6 +15,7 @@ import { loadJSON, onStorageError, saveJSON, storageUsage, flushWrites, StorageE
 import { Theme, themeForAvatar } from '../theme';
 import type { DataShape } from '../model/types';
 import { seed } from '../model/seed';
+import { clearedSampleData } from '../domain/sampleData';
 import { migrate } from '../model/migrate';
 import {
   THEME_KEY,
@@ -141,28 +142,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     writeAllSectionsNow(fresh);
   }, []);
 
-  /** حذف داده‌های نمونه — تنظیمات، آواتار، دسته‌های مالی، تقویم و چک‌لیست‌های راهنما می‌مانند */
+  /** حذف داده‌های نمونه — تنظیمات، آواتار، دسته‌های مالی، تقویم، چک‌لیست‌ها و پنج شورا می‌مانند */
   const clearSampleData = useCallback(() => {
-    const next: DataShape = {
-      ...data,
-      classes: [],
-      teachers: [],
-      attendance: {},
-      schedule: [],
-      schedulePeriods: data.schedulePeriods || {},
-      exams: [],
-      meetings: [],
-      visits: [],
-      councils: [],
-      events: [],
-      documents: [],
-      contributions: [],
-      receipts: [],
-      payments: [],
-      finance: [],
-      plans: [],
-      classVisits: [],
-    };
+    const next = clearedSampleData(data);
     setData(next);
     writeAllSectionsNow(next);
   }, [data]);

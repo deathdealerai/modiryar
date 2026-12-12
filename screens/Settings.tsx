@@ -14,12 +14,14 @@ import { getAutoMeta, readAutoBackup, runAutoBackup, stampBackup, AutoMeta } fro
 import { loadJSON, saveJSONStrict, removeKey } from '../lib/storage';
 import { syncAlarms, alarmPermissionStatus, ensureAlarmPermission, fireTestAlarm, scheduledAlarmCount, alarmsSupported, AlarmPermission } from '../lib/alarms';
 import { toFa, todayJalali } from '../lib/persian';
+// نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
+import { APP_VERSION } from '../lib/updates';
 
 const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg==';
 const TELE = 'http://T.me/moallemaneha_edu';
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
-const APP_VERSION = '1.0.13';
+
 
 export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
   const theme = useTheme();
@@ -582,7 +584,7 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
 
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <T size={13} weight="700" color={theme.muted}>مدیریار</T>
-          <T size={12} color={theme.muted}>نسخه ۱٫۰٫۹ • دستیار هوشمند مدیریت مدرسه</T>
+          <T size={12} color={theme.muted}>نسخه {toFa(APP_VERSION)} • دستیار هوشمند مدیریت مدرسه</T>
           <T size={12} weight="700" color={theme.subtext} style={{ marginTop: 6 }}>سازنده: مهدی همتی علمدارلو</T>
         </View>
       </ScrollView>

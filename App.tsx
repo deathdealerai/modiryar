@@ -17,6 +17,7 @@ import { NavProvider } from './lib/nav';
 import { parseHash, toHash } from './lib/router';
 import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
+import { ContactSheetProvider } from './components/ContactSheet';
 import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
 import { Onboarding } from './components/Onboarding';
 import { TOUR_STORAGE_KEY, GUIDES, TOUR_SECTIONS, type TourSectionId } from './lib/tour';
@@ -265,6 +266,7 @@ function Shell() {
 
   return (
     <SnackbarProvider>
+    <ContactSheetProvider>
     <NavProvider value={{ openMenu, navigate, goTab }}>
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="light" />
@@ -411,6 +413,7 @@ function Shell() {
         </Sheet>
       </View>
     </NavProvider>
+    </ContactSheetProvider>
     </SnackbarProvider>
   );
 }

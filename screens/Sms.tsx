@@ -5,6 +5,8 @@ import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow, SectionHeader, SearchField } from '../components/ui';
 import { openExternalUrl } from '../lib/security/urls';
+import { copyText } from '../lib/clipboard';
+import { useUndo } from '../components/kit/snackbar';
 import { useStore, uid, SmsTemplate } from '../lib/store';
 import { toFa } from '../lib/persian';
 
@@ -13,6 +15,7 @@ export function Sms({ onBack }: { onBack: () => void }) {
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth, gutter } = useLayout();
+  const snack = useUndo();
   const [open, setOpen] = useState(false);
   const [send, setSend] = useState<SmsTemplate | null>(null);
   const [form, setForm] = useState<SmsTemplate>({ id: '', title: '', body: '' });
@@ -38,13 +41,22 @@ export function Sms({ onBack }: { onBack: () => void }) {
     else { const next = { ...selected }; cls.students.forEach((s) => (next[s.id] = true)); setSelected(next); }
   };
 
-  const doSend = () => {
+  const doSend = async () => {
     if (!send) return;
     const phones = chosen.map((s) => s.parentPhone).filter(Boolean) as string[];
     if (phones.length === 0) return;
     const sep = Platform.OS === 'ios' ? '&' : '?';
     const recipients = phones.join(Platform.OS === 'ios' ? ',' : ';');
-    openExternalUrl(`sms:${recipients}${sep}body=${encodeURIComponent(send.body)}`);
+    // در وب، اگر برنامهٔ پیامک نباشد نشانی sms: بی‌صدا هیچ کاری نمی‌کند؛
+    // پس متن و شماره‌ها کپی می‌شوند و کاربر پیام روشن می‌بیند.
+    if (Platform.OS === 'web') {
+      const ok = await copyText(`${recipients}\n\n${send.body}`);
+      snack.show(ok ? `متن پیامک و ${toFa(phones.length)} شماره کپی شد — در برنامهٔ پیامک بچسبانید` : 'کپی نشد؛ متن را از قالب پیامک بردارید', undefined, {
+        icon: ok ? 'copy-outline' : 'alert-circle-outline', ms: 5000, actionLabel: 'باشه',
+      });
+    } else {
+      openExternalUrl(`sms:${recipients}${sep}body=${encodeURIComponent(send.body)}`);
+    }
     setSend(null); setSelected({});
   };
 
@@ -63,8 +75,8 @@ export function Sms({ onBack }: { onBack: () => void }) {
             <Row style={{ justifyContent: 'space-between', marginBottom: 8 }}>
               <Row gap={10} style={{ flex: 1 }}><Ionicons name="mail-outline" size={20} color={theme.primary} /><T weight="700" style={{ flex: 1 }}>{s.title}</T></Row>
               <Row gap={12}>
-                <Pressable onPress={() => { setForm(s); setOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                <Pressable onPress={() => remove(s.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                <Pressable accessibilityLabel={`ویرایش قالب ${s.title}`} onPress={() => { setForm(s); setOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                <Pressable accessibilityLabel={`حذف قالب ${s.title}`} onPress={() => remove(s.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
               </Row>
             </Row>
             <T size={13} color={theme.subtext} style={{ marginBottom: 12, lineHeight: 22 }}>{s.body}</T>

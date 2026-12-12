@@ -12,13 +12,9 @@ import { ParsedStudent, pickStudentsFile } from '../lib/csv';
 import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
 import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
 import { useUndo } from '../components/kit/snackbar';
+import { useContact } from '../components/ContactSheet';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { mergeImportedStudents, mergeSummary } from '../lib/domain/students';
-
-function openSms(phone: string, body?: string) {
-  const sep = Platform.OS === 'ios' ? '&' : '?';
-  openExternalUrl(`sms:${phone}${body ? `${sep}body=${encodeURIComponent(body)}` : ''}`);
-}
 
 export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
@@ -26,6 +22,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
   const undo = useUndo();
+  const contact = useContact();
   const [tab, setTab] = useState<'students' | 'teachers'>(initialTab || 'students');
   React.useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
   const [classId, setClassId] = useState(initialClassId || data.classes[0]?.id || '');
@@ -382,7 +379,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                   <T size={11.5} color={theme.muted}>({toFa(String(list.length))})</T>
                 </Row>
                 {list.map((t) => (
-                  <Pressable key={t.id} onPress={() => (t.phone ? openSms(t.phone) : (setTForm(t), setTOpen(true)))}>
+                  <Pressable key={t.id} accessibilityLabel={`تماس با ${t.name}`} onPress={() => (t.phone ? contact.open({ name: t.name, phone: t.phone }) : (setTForm(t), setTOpen(true)))}>
                     <Card style={{ marginBottom: 9 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
                         <Row gap={10} style={{ flex: 1 }}>
@@ -410,7 +407,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                           </View>
                         </Row>
                         <Row gap={12}>
-                          {t.phone ? <Pressable onPress={() => openSms(t.phone)} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
+                          {t.phone ? <Pressable accessibilityLabel={`پیامک به ${t.name}`} onPress={() => contact.open({ name: t.name, phone: t.phone })} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
                           <Pressable accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
                           <Pressable accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
@@ -668,7 +665,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                 </Row>
               </Row>
               {liveDetail.parentPhone && (
-                <Button label="ارسال پیامک به اولیا" icon="chatbubble-ellipses-outline" variant="soft" style={{ marginTop: 12 }} onPress={() => openSms(liveDetail.parentPhone!)} />
+                <Button label="ارسال پیامک به اولیا" icon="chatbubble-ellipses-outline" variant="soft" style={{ marginTop: 12 }} onPress={() => contact.open({ name: `اولیای ${liveDetail.name}`, phone: liveDetail.parentPhone!, smsBody: 'اولیای محترم، دربارهٔ وضعیت فرزندتان نیاز به هماهنگی داریم. مدیریت مدرسه' })} />
               )}
             </Card>
 

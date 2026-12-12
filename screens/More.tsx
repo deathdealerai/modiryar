@@ -27,7 +27,7 @@ export function More({ navigate }: { navigate: (s: string) => void }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12 }}>
           {ITEMS.map((it) => (
-            <Pressable key={it.key} onPress={() => navigate(it.key)} style={({ pressed }) => ({ width: isTablet ? '31.5%' : '47%', flexGrow: 1, opacity: pressed ? 0.85 : 1 })}>
+            <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={() => navigate(it.key)} style={({ pressed }) => ({ width: isTablet ? '31.5%' : '47%', flexGrow: 1, opacity: pressed ? 0.85 : 1 })}>
               <Card style={{ paddingVertical: 18 }}>
                 <IconCircle name={it.icon} color={it.color} bg={it.color + '18'} size={24} />
                 <T weight="700" size={15} style={{ marginTop: 10 }}>{it.label}</T>

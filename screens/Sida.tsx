@@ -6,12 +6,15 @@ import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useStore, AttendStatus } from '../lib/store';
 import { toFa } from '../lib/persian';
+import { copyText } from '../lib/clipboard';
+import { useUndo } from '../components/kit/snackbar';
 
 export function Sida({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data } = useStore();
   const { contentWidth } = useLayout();
+  const snack = useUndo();
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [showCsv, setShowCsv] = useState(false);
   const cls = data.classes.find((c) => c.id === classId);
@@ -86,8 +89,22 @@ export function Sida({ onBack }: { onBack: () => void }) {
         </Card>
       </ScrollView>
       <Sheet visible={showCsv} onClose={() => setShowCsv(false)} title="خروجی CSV">
-        <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>متن زیر را انتخاب و کپی کنید:</T>
+        <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>متن زیر را انتخاب و کپی کنید یا با دکمهٔ «کپی متن CSV» بردارید:</T>
         <TextInput value={csv} editable={false} multiline style={{ backgroundColor: theme.cardAlt, borderWidth: 1, borderColor: theme.border, borderRadius: 12, padding: 14, color: theme.text, textAlign: 'left', fontFamily: 'monospace', minHeight: 200 }} />
+        <Button
+          label="کپی متن CSV"
+          icon="copy-outline"
+          variant="soft"
+          style={{ marginTop: 12 }}
+          onPress={async () => {
+            const ok = await copyText(csv);
+            snack.show(ok ? 'متن CSV کپی شد — در سیدا بچسبانید' : 'کپی نشد؛ متن را دستی انتخاب و کپی کنید', undefined, {
+              icon: ok ? 'copy-outline' : 'alert-circle-outline',
+              ms: 3500,
+              actionLabel: 'باشه',
+            });
+          }}
+        />
       </Sheet>
     </View>
   );

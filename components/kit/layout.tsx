@@ -15,7 +15,7 @@ export function Row({ children, style, gap = 10 }: { children: React.ReactNode; 
   return <View style={[{ flexDirection: 'row-reverse', alignItems: 'center', gap }, style]}>{children}</View>;
 }
 
-export function Card({ children, style, onPress, flat }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; flat?: boolean }) {
+export function Card({ children, style, onPress, flat, accessibilityLabel }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; flat?: boolean; /** برچسب خوانده‌شدن با صفحه‌خوان */ accessibilityLabel?: string }) {
   const theme = useTheme();
   const inner = (
     <View
@@ -34,7 +34,11 @@ export function Card({ children, style, onPress, flat }: { children: React.React
       {children}
     </View>
   );
-  if (onPress) return <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>{inner}</Pressable>;
+  if (onPress) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+      {inner}
+    </Pressable>
+  );
   return inner;
 }
 

@@ -1,7 +1,13 @@
 import { Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
-import { extractPdfRows } from './pdfx';
+/**
+ * pdf.js سنگین است؛ مثل xlsx فقط هنگام خواندن فایل PDF بارگذاری می‌شود
+ * (نسخهٔ ۱٫۰٫۱۷: باندل اولیهٔ وب صدها کیلوبایت سبک‌تر شد).
+ */
+let pdfModule: Promise<typeof import('./pdfx')> | null = null;
+const loadPdf = () => (pdfModule ??= import('./pdfx'));
+const extractPdfRows = async (bytes: Uint8Array): Promise<string[][]> => (await loadPdf()).extractPdfRows(bytes);
 import { parseStudentGrid, rowsToStudents, toEnDigits, ParsedStudent, Mapping } from './smartParse';
 
 export type { ParsedStudent, Mapping };

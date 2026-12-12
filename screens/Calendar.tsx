@@ -191,7 +191,7 @@ export function Calendar() {
               const hasAtt = Object.keys(data.attendance[cellKey] || {}).length > 0;
               const hasChk = checklistDayTouched(data.checklistDays, cellKey);
               return (
-                <Pressable key={idx} accessibilityLabel={`گزارش روز ${toFa(c)}`} onPress={() => { setSelected(c); setReportKey(jalaliKey(view.y, view.m, c)); }} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable key={idx} accessibilityLabel={`گزارش روز ${toFa(c)} ${jMonths[view.m - 1]} ${toFa(view.y)}`} onPress={() => { setSelected(c); setReportKey(jalaliKey(view.y, view.m, c)); }} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? theme.primary : isToday ? theme.primarySoft : 'transparent' }}>
                     <T weight={isToday || isSel ? '800' : '500'} color={isSel ? '#fff' : (isFriday || hol) ? theme.danger : theme.text}>{toFa(c)}</T>
                     {(hasEvent || hasAtt || hasChk) && (

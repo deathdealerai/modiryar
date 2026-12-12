@@ -240,7 +240,7 @@ export function Finance() {
 
       {/* دریافت‌ها / پرداخت‌ها */}
       <Row gap={10} style={{ marginTop: 14 }}>
-        <PressableScale innerRef={tIncome} style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
+        <PressableScale innerRef={tIncome} accessibilityLabel="دریافت‌ها" style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
           <View style={{ backgroundColor: '#E7F7EE', borderWidth: 1.5, borderColor: '#B7E6CD', borderRadius: 20, padding: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#12874A18', alignItems: 'center', justifyContent: 'center' }}>
@@ -254,7 +254,7 @@ export function Finance() {
           </View>
         </PressableScale>
 
-        <PressableScale innerRef={tExpense} style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('expense'); setCatId(null); }}>
+        <PressableScale innerRef={tExpense} accessibilityLabel="پرداخت‌ها" style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('expense'); setCatId(null); }}>
           <View style={{ backgroundColor: '#FDECEC', borderWidth: 1.5, borderColor: '#F6C4C4', borderRadius: 20, padding: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#C22B3118', alignItems: 'center', justifyContent: 'center' }}>
@@ -391,7 +391,7 @@ export function Finance() {
         <View style={{ marginTop: 12 }}>
           {docs.slice(0, shownDocs).map((doc, i) => (
             <Stagger key={doc.id} index={Math.min(i, 8)} step={35}>
-              <Card style={{ borderRadius: 16, padding: 12, marginBottom: 9 }} onPress={() => openEditDoc(doc)}>
+              <Card accessibilityLabel={`سند ${doc.title}`} style={{ borderRadius: 16, padding: 12, marginBottom: 9 }} onPress={() => openEditDoc(doc)}>
                 <Row gap={10} style={{ alignItems: 'center' }}>
                   <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: currentCat.color + '30', alignItems: 'center', justifyContent: 'center' }}>
                     <Ionicons name={kind === 'income' ? 'cash-outline' : 'card-outline'} size={18} color={meta!.color} />

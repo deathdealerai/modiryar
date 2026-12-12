@@ -26,14 +26,12 @@ export async function extractPdfRows(data: Uint8Array | ArrayBuffer): Promise<st
   let bestScore = -1;
   try {
     const alt = rowsFromActualText(bytes);
-    console.log('[pdf] actualText rows:', alt.length);
     if (alt.length) {
       best = alt;
       bestScore = rowsQuality(alt);
     }
-  } catch (e: any) {
-    // تشخیص: اگر روش ActualText شکست خورد، صدایش را درنیاور ولی ثبت کن
-    console.warn('[pdf] actualText failed:', e?.message || e);
+  } catch {
+    // اگر روش ActualText شکست خورد، بی‌صدا سراغ pdf.js می‌رویم
   }
   try {
     const rows = await extractWithPdfJs(bytes);
