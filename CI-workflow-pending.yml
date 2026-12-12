@@ -1,0 +1,53 @@
+# ⚠️ این فایل عمداً در ریشه است، نه در .github/workflows/.
+# دلیل: توکن فعلی گیت‌هاب مجوز «workflow» ندارد و push فایل‌های داخل
+# .github/workflows/ را رد می‌کند. برای فعال‌شدن CI، توکنی با scope
+# workflow بساز و این فایل را به .github/workflows/ci.yml منتقل کن.
+# گارد رگرسیون مدیریار — پاسخ به ایراد «تست هست، CI نیست».
+# در هر push و pull request: بررسی تایپ، تست واحد، بیلد وب و دود‌تست مرورگری.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: نصب وابستگی‌ها
+        run: npm ci --no-audit --no-fund
+
+      - name: بررسی تایپ (tsc)
+        run: npx tsc -p tsconfig.check.json
+        env:
+          NODE_OPTIONS: --max-old-space-size=3000
+
+      - name: تست‌های واحد
+        run: npx tsx test/run.ts
+
+      - name: بیلد وب
+        run: npm run build:web
+        env:
+          NODE_OPTIONS: --max-old-space-size=3000
+
+      - name: نصب کروم برای دود‌تست
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: سرو کردن خروجی و اجرای دود‌تست
+        run: |
+          nohup python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/index.html && break; sleep 1; done
+          python3 test/smoke.py http://127.0.0.1:4173
