@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""
+دود‌تست مرورگری مدیریار — همان چیزی که در CI اجرا می‌شود.
+
+پیش‌نیاز: خروجی وب ساخته شده باشد (npm run build:web) و یک سرور ساده
+روی پورت داده‌شده سرویس بدهد. اجرا:  python3 test/smoke.py [BASE_URL]
+"""
+import json
+import sys
+from playwright.sync_api import sync_playwright
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8101'
+fails = []
+
+
+def check(name, cond, extra=''):
+    print(('✅ ' if cond else '❌ ') + name + (f' — {extra}' if extra and not cond else ''))
+    if not cond:
+        fails.append(name)
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={'width': 430, 'height': 940}, device_scale_factor=2)
+    page.add_init_script(
+        "try{localStorage.setItem('modiryar.install.dismissed','1');"
+        "localStorage.setItem('modiryar.update.dismissed.v1','1');}catch(e){}"
+    )
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+
+    # ۱) داشبورد
+    page.goto(BASE + '/', wait_until='networkidle')
+    page.wait_for_timeout(2500)
+    check('داشبورد باز شد', page.get_by_text('ثبت حضور امروز').count() > 0)
+
+    # ۲) deep-link به صفحهٔ افراد (hash-routing)
+    page.goto(BASE + '/#/People', wait_until='networkidle')
+    page.wait_for_timeout(2500)
+    check('deep-link #/People کار می‌کند', page.get_by_text('دانش‌آموزان', exact=False).count() > 0)
+
+    # ۳) دکمهٔ بازگشت مرورگر داخل برنامه برمی‌گردد (نه خروج از سایت)
+    page.get_by_label('جست‌وجوی سراسری').count()  # فقط برای گرم‌کردن
+    page.go_back()
+    page.wait_for_timeout(1800)
+    check('دکمهٔ بازگشت مرورگر به داشبورد برگشت', page.get_by_text('ثبت حضور امروز').count() > 0)
+
+    # ۴) تب مالی از راه نشانی
+    page.goto(BASE + '/#/tab/3', wait_until='networkidle')
+    page.wait_for_timeout(2000)
+    check('عوض‌شدن تب با نشانی', page.url.endswith('#/tab/3'))
+
+    # ۵) جست‌وجوی سراسری با میان‌بر
+    page.goto(BASE + '/', wait_until='networkidle')
+    page.wait_for_timeout(2200)
+    page.keyboard.press('Control+k')
+    page.wait_for_timeout(700)
+    box = page.locator('input[placeholder*="جست"]')
+    check('کادر جست‌وجو با Ctrl+K باز شد', box.count() > 0)
+    if box.count():
+        box.first.fill('احمدی')
+        page.wait_for_timeout(600)
+        check('جست‌وجو نتیجه داد', page.get_by_text('دانش‌آموز', exact=False).count() > 0)
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(400)
+
+    # ۶) پشتیبان خودکار: کلید در IndexedDB ساخته شده است
+    page.wait_for_timeout(5000)
+    has_backup = page.evaluate(
+        """() => new Promise((resolve) => {
+            const req = indexedDB.open('modiryar', 1);
+            req.onerror = () => resolve(false);
+            req.onsuccess = () => {
+              const db = req.result;
+              try {
+                const tx = db.transaction('kv', 'readonly');
+                const g = tx.objectStore('kv').get('modiryar.autobackup.v1');
+                g.onsuccess = () => resolve(typeof g.result === 'string' && g.result.length > 100);
+                g.onerror = () => resolve(false);
+              } catch (e) { resolve(false); }
+            };
+        })"""
+    )
+    check('پشتیبان خودکار در IndexedDB ساخته شد', bool(has_backup))
+    backup_meta = page.evaluate(
+        """() => new Promise((resolve) => {
+            const req = indexedDB.open('modiryar', 1);
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction('kv', 'readonly');
+              const g = tx.objectStore('kv').get('modiryar.autobackup.meta.v1');
+              g.onsuccess = () => resolve(g.result || null);
+              g.onerror = () => resolve(null);
+            };
+            req.onerror = () => resolve(null);
+        })"""
+    )
+    check('متادیتای پشتیبان (تاریخ/شمارنده) ثبت شد', bool(backup_meta), str(backup_meta)[:80])
+
+    check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
+    browser.close()
+
+print()
+if fails:
+    print(f'شکست: {len(fails)} مورد — ' + ' · '.join(fails))
+    sys.exit(1)
+print('همهٔ سنجه‌های دود موفق بودند.')

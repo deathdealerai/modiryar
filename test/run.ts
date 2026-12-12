@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
+import { parseHash, toHash, TAB_COUNT } from '../lib/router';
+import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
 import {
@@ -17,7 +19,7 @@ import {
   removeCategory,
   reorderCategories,
 } from '../lib/domain/finance';
-import { classDay, setStatus, markAll, countStatuses, presencePercent } from '../lib/domain/attendance';
+import { classDay, setStatus, markAll, countStatuses, presencePercent, schoolDaySummary } from '../lib/domain/attendance';
 import { examsOnDate } from '../lib/domain/exams';
 import { classOptions, scheduleItemsFor, renameClassReferences, updateClass } from '../lib/domain/classes';
 import {
@@ -215,6 +217,33 @@ test('شمارش وضعیت‌ها و درصد حضور درست است', () => 
   assert.deepEqual(countStatuses(rec), { present: 2, absent: 1, late: 1, excused: 0 });
   assert.equal(presencePercent(rec, 4), 50);
   assert.equal(presencePercent(rec, 0), 0);
+});
+
+test('خلاصهٔ حضور کل مدرسه: جمع وضعیت‌ها با تعداد کل دانش‌آموزان برابر است', () => {
+  // دو کلاس ۳ و ۲ نفره؛ برای کلاس اول همه ثبت شده، کلاس دوم اصلاً ثبت نشده
+  let st: any = {};
+  st = setStatus(st, '1405-09-21', 'c1', 'a', 'present');
+  st = setStatus(st, '1405-09-21', 'c1', 'b', 'late');
+  st = setStatus(st, '1405-09-21', 'c1', 'c', 'absent');
+  const sum = schoolDaySummary(st, { c1: 3, c2: 2 }, '1405-09-21');
+  assert.deepEqual(
+    { p: sum.present, l: sum.late, a: sum.absent, u: sum.unmarked, t: sum.total },
+    { p: 1, l: 1, a: 1, u: 2, t: 5 },
+  );
+  assert.equal(sum.present + sum.late + sum.absent + sum.unmarked, sum.total);
+  assert.equal(sum.percent, 20); // ۱ حاضر از ۵ دانش‌آموز کل مدرسه
+});
+
+test('خلاصهٔ حضور: مرخصی در ستون غایب شمرده می‌شود و روز خالی درصد صفر دارد', () => {
+  let st: any = {};
+  st = setStatus(st, '1405-09-22', 'c1', 'a', 'present');
+  st = setStatus(st, '1405-09-22', 'c1', 'b', 'excused');
+  const sum = schoolDaySummary(st, { c1: 2 }, '1405-09-22');
+  assert.equal(sum.absent, 1);
+  assert.equal(sum.excused, 1);
+  assert.equal(sum.percent, 50);
+  const empty = schoolDaySummary({}, { c1: 2 }, '1405-09-23');
+  assert.deepEqual({ p: empty.present, a: empty.absent, u: empty.unmarked, pct: empty.percent }, { p: 0, a: 0, u: 2, pct: 0 });
 });
 
 /* ----------------------- منطق دامنه: امتحان‌ها ----------------------- */
@@ -537,6 +566,43 @@ test('دادهٔ قدیمی برنامه (فقط نام کلاس) و درصد پ
 /* -------------------------------- اجرا -------------------------------- */
 let pass = 0;
 const failed: string[] = [];
+// ── مسیر‌یابی (hash-routing) ───────────────────────────────────────────────
+test('hash: تب‌ها و صفحه‌ها رفت‌وبرگشت درست دارند', () => {
+  assert.equal(toHash({ tab: 2, stack: [] }), '#/tab/2');
+  assert.equal(toHash({ tab: 0, stack: [{ name: 'People' }] }), '#/People');
+  assert.equal(toHash({ tab: 0, stack: [{ name: 'Checklist', params: { id: 'cl1' } }] }), '#/Checklist/cl1');
+  const a = parseHash('#/tab/3');
+  assert.equal(a?.tab, 3);
+  const b = parseHash('#/People');
+  assert.equal(b?.stack[0].name, 'People');
+  const c = parseHash('#/Checklist/cl1');
+  assert.equal(c?.stack[0].params.id, 'cl1');
+});
+
+test('hash: نشانی نامعتبر بی‌صدا رد می‌شود (سفیدلیست)', () => {
+  assert.equal(parseHash('#/NotAScreen'), null);
+  assert.equal(parseHash('#/Checklist'), null); // شناسهٔ اجباری ندارد
+  assert.equal(parseHash('#/tab/99')?.tab, TAB_COUNT - 1);
+});
+
+// ── پشتیبان: مهر نسخه و چک‌سام ─────────────────────────────────────────────
+test('پشتیبان: مهر نسخه/زمان و تشخیص دستکاری', () => {
+  const data = { classes: [{ id: 'c1', students: [] }], receipts: [] };
+  const stamped: any = stampBackup(data);
+  assert.equal(stamped._app, 'modiryar');
+  assert.equal(typeof stamped._schema, 'number');
+  assert.equal(typeof stamped._checksum, 'string');
+  assert.equal(inspectBackup(stamped).tampered, false);
+  const broken = { ...stamped, classes: [] };
+  assert.equal(inspectBackup(broken).tampered, true);
+});
+
+test('پشتیبان: کلید روز و چک‌سام پایدار است', () => {
+  assert.match(dayKey(new Date(2026, 11, 9)), /^2026-12-09$/);
+  assert.equal(checksum('abc'), checksum('abc'));
+  assert.notEqual(checksum('abc'), checksum('abd'));
+});
+
 for (const t of tests) {
   try {
     t.fn();
