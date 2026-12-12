@@ -73,3 +73,47 @@ export function presencePercent(record: Record<string, AttendStatus>, studentCou
   const { present } = countStatuses(record);
   return Math.round((present / studentCount) * 100);
 }
+
+/* ------------------------------------------------------------------ */
+/* خلاصهٔ حضور کل مدرسه در یک روز (برای نوار داشبورد)                  */
+/* ------------------------------------------------------------------ */
+export type SchoolDaySummary = {
+  present: number;
+  late: number;
+  absent: number;   // غایب + مرخصی (هر دو «حاضر نیست»)
+  excused: number;
+  unmarked: number; // دانش‌آموزانی که وضعیتشان ثبت نشده
+  total: number;
+  percent: number;  // درصد حضور از کل دانش‌آموزان مدرسه
+};
+
+/**
+ * آمار حضور کل مدرسه در یک روز.
+ * مبنای درصد، «کل دانش‌آموزان مدرسه» است (نه فقط ثبت‌شده‌ها) تا جمع اعداد
+ * همیشه با تعداد کل برابر باشد و مدیر بتواند صحت آن را چک کند.
+ */
+export function schoolDaySummary(
+  state: AttendanceState,
+  studentsByClass: Record<string, number>,
+  dateKey: string,
+): SchoolDaySummary {
+  const day = state[dateKey] || {};
+  let present = 0, late = 0, absent = 0, excused = 0, unmarked = 0, total = 0;
+  const classIds = new Set([...Object.keys(studentsByClass), ...Object.keys(day)]);
+  classIds.forEach((cid) => {
+    const size = studentsByClass[cid] ?? 0;
+    const rec = day[cid] || {};
+    let marked = 0;
+    Object.values(rec).forEach((st) => {
+      marked += 1;
+      if (st === 'present') present += 1;
+      else if (st === 'late') late += 1;
+      else if (st === 'excused') excused += 1;
+      else if (st === 'absent') absent += 1;
+    });
+    total += size;
+    unmarked += Math.max(0, size - marked);
+  });
+  const percent = total ? Math.round((present / total) * 100) : 0;
+  return { present, late, absent: absent + excused, excused, unmarked, total, percent };
+}

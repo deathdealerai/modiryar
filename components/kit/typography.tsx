@@ -4,8 +4,8 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React from 'react';
-import { Text, TextStyle, StyleProp } from 'react-native';
-import { useTheme } from './hooks';
+import { Text, TextStyle, StyleProp, StyleSheet } from 'react-native';
+import { useTheme, useFontScale } from './hooks';
 
 export type FontFace = 'auto' | 'title' | 'body' | 'lalezar';
 
@@ -21,8 +21,12 @@ export function fontFamilyFor(size: number, weight: '400' | '500' | '600' | '700
 
 export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; center?: boolean; numberOfLines?: number; face?: FontFace; selectable?: boolean }) {
   const theme = useTheme();
+  const scale = useFontScale();
   const { children, style, size = 15, weight = '400', color, center, numberOfLines, face = 'auto', selectable } = props;
+  // خانوادهٔ فونت بر اساس اندازهٔ پایه انتخاب می‌شود تا با بزرگ‌کردن متن، تیترها بدنه نشوند
   const fontFamily = fontFamilyFor(size, weight, face);
+  const flat = StyleSheet.flatten(style as any) as TextStyle | undefined;
+  const lineHeight = typeof flat?.lineHeight === 'number' ? flat.lineHeight * scale : flat?.lineHeight;
   return (
     <Text
       numberOfLines={numberOfLines}
@@ -30,7 +34,8 @@ export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyl
       style={[
         {
           fontFamily,
-          fontSize: size,
+          fontSize: size * scale,
+          ...(lineHeight ? { lineHeight } : {}),
           // وزن واقعی از خود فایل فونت می‌آید؛ وزن مصنوعی خاموش می‌ماند تا فارسی خراب نشود
           fontWeight: 'normal',
           color: color ?? theme.text,
@@ -38,6 +43,7 @@ export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyl
           writingDirection: 'rtl',
         },
         style,
+        lineHeight ? { lineHeight } : null,
       ]}
     >
       {children}

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, RefreshControl, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Card, Row, useTheme, useLayout, SectionHeader } from '../components/ui';
 import { Hero } from '../components/Hero';
 import { TodayProgress } from '../components/TodayProgress';
@@ -12,6 +12,7 @@ import { useNav } from '../lib/nav';
 import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
 import { birthdaysOn, BirthdayPerson, ageLabel } from '../lib/birthday';
 import { examsOnDate } from '../lib/domain/exams';
+import { schoolDaySummary } from '../lib/domain/attendance';
 import { OCCASIONS } from './Calendar';
 
 const MGMT_QUOTES = [
@@ -35,7 +36,7 @@ const MGMT_QUOTES = [
   'کارکنان را چنان پرورش ده که بتوانند بروند؛ و چنان رفتار کن که بخواهند بمانند. — ریچارد برانسون',
 ];
 
-export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) => void; goTab: (i: number) => void }) {
+export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string, p?: any) => void; goTab: (i: number) => void; onSearch?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, ready } = useStore();
@@ -56,6 +57,13 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
     Object.values(todayAtt).forEach((cls) => Object.values(cls).forEach((s) => { if (s === 'present') present++; if (s === 'absent') absent++; if (s === 'late') late++; }));
     return { totalStudents, present, absent, late, classes: data.classes.length, teachers: data.teachers.length };
   }, [data, todayKey]);
+
+  // آمار حضور کل مدرسه برای نوار «ثبت حضور امروز»
+  const attendanceToday = useMemo(() => {
+    const sizes: Record<string, number> = {};
+    data.classes.forEach((c) => { sizes[c.id] = c.students.length; });
+    return schoolDaySummary(data.attendance, sizes, todayKey);
+  }, [data.attendance, data.classes, todayKey]);
 
   const todayEvents = useMemo(() => data.events.filter((e) => e.dateKey === todayKey), [data.events, todayKey]);
 
@@ -84,8 +92,19 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
         <Pressable onPress={() => nav?.openMenu?.()} hitSlop={20} accessibilityLabel="باز کردن منو" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 15, backgroundColor: pressed ? theme.primary : theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 2 })}>
           <Ionicons name="menu" size={26} color={theme.primary} />
         </Pressable>
-        <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="notifications-outline" size={22} color={theme.subtext} />
+        <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
+          <Pressable
+            onPress={onSearch}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="جست‌وجوی سراسری"
+            style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="search-outline" size={22} color={theme.primary} />
+          </Pressable>
+          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="notifications-outline" size={22} color={theme.subtext} />
+          </View>
         </View>
       </View>
 
@@ -99,6 +118,7 @@ export function Dashboard({ navigate, goTab }: { navigate: (s: string, p?: any) 
           students={stats.totalStudents}
           teachers={stats.teachers}
           classes={stats.classes}
+          attendance={attendanceToday}
           onAttend={() => goTab(1)}
         />
 

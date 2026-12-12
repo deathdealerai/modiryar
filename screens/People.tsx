@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { View, ScrollView, Pressable, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
 import { DateField } from '../components/Fields';
@@ -11,6 +11,7 @@ import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
 import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
 import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
+import { useUndo } from '../components/kit/snackbar';
 
 function openSms(phone: string, body?: string) {
   const sep = Platform.OS === 'ios' ? '&' : '?';
@@ -22,6 +23,7 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
+  const undo = useUndo();
   const [tab, setTab] = useState<'students' | 'teachers'>(initialTab || 'students');
   React.useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
@@ -89,7 +91,11 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
     update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: sForm.id ? c.students.map((s) => s.id === sForm.id ? { ...s, ...sForm } : s) : [...c.students, { ...sForm, id: uid() }] }) }));
     setSOpen(false);
   };
-  const removeStudent = (id: string) => update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: c.students.filter((s) => s.id !== id) }) }));
+  const removeStudent = (id: string) => {
+    const before = data;
+    update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: c.students.filter((s) => s.id !== id) }) }));
+    undo.show('دانش‌آموز حذف شد', () => update(() => before));
+  };
 
   const setRep = (student: Student, value: boolean) => {
     update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: c.students.map((s) => s.id === student.id ? { ...s, isRep: value } : s) }) }));
@@ -118,7 +124,9 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
     setNoteText('');
   };
   const removeStudentNote = (studentId: string, noteId: string) => {
+    const before = data;
     update((d) => ({ ...d, classes: d.classes.map((c) => ({ ...c, students: c.students.map((s) => s.id === studentId ? { ...s, notes: (s.notes || []).filter((n) => n.id !== noteId) } : s) })) }));
+    undo.show('یادداشت حذف شد', () => update(() => before));
   };
   const addTeacherNote = (teacher: Teacher) => {
     const n = makeNote();
@@ -159,7 +167,11 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
     update((d) => ({ ...d, classes: addClass(d.classes, { id, name, grade: cGrade, students: [] }) }));
     setClassId(id); setCName(''); setCGrade(''); setCOpen(false);
   };
-  const removeClass = (id: string) => update((d) => ({ ...d, classes: d.classes.filter((c) => c.id !== id) }));
+  const removeClass = (id: string) => {
+    const before = data;
+    update((d) => ({ ...d, classes: d.classes.filter((c) => c.id !== id) }));
+    undo.show('کلاس حذف شد', () => update(() => before));
+  };
 
   // ---- teacher ----
   const saveTeacher = () => {
@@ -167,7 +179,11 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
     update((d) => ({ ...d, teachers: tForm.id ? d.teachers.map((t) => t.id === tForm.id ? tForm : t) : [...d.teachers, { ...tForm, id: uid() }] }));
     setTOpen(false);
   };
-  const removeTeacher = (id: string) => update((d) => ({ ...d, teachers: d.teachers.filter((t) => t.id !== id) }));
+  const removeTeacher = (id: string) => {
+    const before = data;
+    update((d) => ({ ...d, teachers: d.teachers.filter((t) => t.id !== id) }));
+    undo.show('پرسنل حذف شد', () => update(() => before));
+  };
 
   // ---- وارد کردن اطلاعات (اکسل / CSV / PDF) ----
   const openExcelImport = async () => {

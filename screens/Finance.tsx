@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Modal, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
 import { DateField, TimeField } from '../components/Fields';
 import { PressableScale, Stagger, useHaptics } from '../components/motion';
 import { SortableList } from '../components/SortableList';
+import { useUndo } from '../components/kit/snackbar';
 import { useStore, uid, MoneyCategory, Receipt, Payment, filterYear } from '../lib/store';
 import { toFa } from '../lib/persian';
 import { faToman, parseMoney, shortMoney } from '../lib/money';
@@ -45,6 +46,7 @@ export function Finance() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
+  const undo = useUndo();
   const { contentWidth } = useLayout();
   const haptics = useHaptics();
 
@@ -117,7 +119,9 @@ export function Finance() {
   };
   const deleteCat = () => {
     if (!catEdit) return;
+    const before = data;
     const cleared = removeCategory(data, kind === 'income' ? 'income' : 'expense', catEdit.id);
+    undo.show('دسته و اسنادش حذف شد', () => update(() => before));
     update((d) => kind === 'income'
       ? { ...d, incomeCategories: d.incomeCategories.filter((c) => c.id !== catEdit.id), receipts: cleared.receipts }
       : { ...d, expenseCategories: d.expenseCategories.filter((c) => c.id !== catEdit.id), payments: cleared.payments });
@@ -167,9 +171,11 @@ export function Finance() {
     setDocOpen(false);
   };
   const removeDoc = (id: string) => {
+    const before = data;
     if (kind === 'income') update((d) => ({ ...d, receipts: d.receipts.filter((r) => r.id !== id) }));
     else update((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
     setDocOpen(false);
+    undo.show('سند مالی حذف شد', () => update(() => before));
   };
 
   const takePhoto = async (source: 'camera' | 'library') => {

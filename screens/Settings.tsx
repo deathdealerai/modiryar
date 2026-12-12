@@ -1,15 +1,16 @@
 import React, { useState, useMemo } from 'react';
 import { View, ScrollView, Pressable, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
-import { useStore, academicYearOptions, migrate } from '../lib/store';
+import { useStore, academicYearOptions, migrate, useFontScaleMode, useFontScaleSetter } from '../lib/store';
 import { openExternalUrl } from '../lib/security/urls';
 import { parseBackupText } from '../lib/security/backup';
 import { AVATARS } from '../lib/avatars';
 import { THEME_BY_AVATAR } from '../lib/theme';
 import { downloadBackup, pickBackupFile, shareApp, shareBackup, permissionsReport, platformLabel } from '../lib/backup';
+import { getAutoMeta, readAutoBackup, runAutoBackup, stampBackup, AutoMeta } from '../lib/autoBackup';
 import { loadJSON, saveJSONStrict, removeKey } from '../lib/storage';
 import { syncAlarms, alarmPermissionStatus, ensureAlarmPermission, fireTestAlarm, scheduledAlarmCount, alarmsSupported, AlarmPermission } from '../lib/alarms';
 import { toFa, todayJalali } from '../lib/persian';
@@ -24,6 +25,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError } = useStore();
+  const fontScaleMode = useFontScaleMode();
+  const setFontScaleMode = useFontScaleSetter();
   const { contentWidth } = useLayout();
   const [calOpen, setCalOpen] = useState(false);
   const [editManager, setEditManager] = useState(false);
@@ -61,11 +64,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [alarmPerm, setAlarmPerm] = useState<AlarmPermission>('unsupported');
   const [alarmCount, setAlarmCount] = useState(0);
   const [alarmsMsg, setAlarmsMsg] = useState('');
+  const [autoMeta, setAutoMeta] = useState<AutoMeta>({ lastDay: '', lastAt: 0, count: 0 });
 
   React.useEffect(() => {
     alarmPermissionStatus().then(setAlarmPerm).catch(() => undefined);
     scheduledAlarmCount().then(setAlarmCount).catch(() => undefined);
     loadJSON<any>('modiryar.prerestore.v1', null).then((v) => setHasPre(!!v)).catch(() => undefined);
+    getAutoMeta().then(setAutoMeta).catch(() => undefined);
   }, [data]);
 
   const resyncAlarms = async () => {
@@ -89,7 +94,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState('');
   const doBackup = async () => {
     setBusy('backup');
-    const res = await downloadBackup({ ...data, _app: 'modiryar', _savedAt: new Date().toISOString() });
+    const res = await downloadBackup(stampBackup(data));
     setBusy('');
     setBackupMsg(res.ok ? `فایل «${res.fileName}» در ${res.location} ذخیره شد.` : 'امکان ذخیرهٔ پشتیبان در این دستگاه فراهم نشد.');
     setTimeout(() => setBackupMsg(''), 9000);
@@ -103,11 +108,44 @@ export function Settings({ onBack }: { onBack: () => void }) {
   };
   const doShareBackup = async () => {
     setBusy('sharebackup');
-    const res = await shareBackup({ ...data, _app: 'modiryar', _savedAt: new Date().toISOString() });
+    const res = await shareBackup(stampBackup(data));
     setBusy('');
     setBackupMsg(res.message);
     setTimeout(() => setBackupMsg(''), 9000);
   };
+  /** زمان خوانا برای «آخرین پشتیبان خودکار» */
+  const faWhen = (ts: number) => {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    const p2 = (n: number) => toFa(String(n).padStart(2, '0'));
+    const sameDay = new Date().toDateString() === d.toDateString();
+    const dayLabel = sameDay ? 'امروز' : `${toFa(d.getFullYear())}/${p2(d.getMonth() + 1)}/${p2(d.getDate())}`;
+    return `${dayLabel} ساعت ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  };
+
+  /** ساخت نسخهٔ خودکار به‌صورت دستی (برای اطمینان پیش از کار حساس) */
+  const doAutoBackupNow = async () => {
+    setBusy('auto');
+    const res = await runAutoBackup(data, true);
+    setBusy('');
+    setAutoMeta(await getAutoMeta());
+    setBackupMsg(res.ok ? 'نسخهٔ خودکار همین حالا به‌روز شد.' : 'ساخت نسخهٔ خودکار ممکن نشد؛ فضای دستگاه را بررسی کن.');
+    setTimeout(() => setBackupMsg(''), 5000);
+  };
+
+  /** بارگذاری نسخهٔ خودکار در همان مسیر بازیابی (با تأیید) */
+  const restoreAuto = async () => {
+    const snap = await readAutoBackup();
+    if (!snap) {
+      setBackupMsg('هنوز نسخهٔ خودکاری ساخته نشده است.');
+      setTimeout(() => setBackupMsg(''), 4000);
+      return;
+    }
+    setRestoreText(JSON.stringify(snap.data, null, 2));
+    setRestoreOpen(true);
+    setBackupMsg(`نسخهٔ خودکار ${faWhen(snap.at)} در کادر بازیابی بارگذاری شد.`);
+  };
+
   const pickRestore = async () => { const t = await pickBackupFile(); if (t != null) setRestoreText(t); };
   const doRestore = () => {
     // اعتبارسنجی در لایهٔ امنیتی انجام می‌شود: ساختار، اندازه و کلیدهای خطرناک
@@ -162,6 +200,12 @@ export function Settings({ onBack }: { onBack: () => void }) {
   }, [data.academicYear]);
 
   const totalStudents = data.classes.reduce((a, c) => a + c.students.length, 0);
+
+  const fontSizes: { key: 'small' | 'normal' | 'large'; label: string; preview: number }[] = [
+    { key: 'small', label: 'کوچک', preview: 13 },
+    { key: 'normal', label: 'متوسط', preview: 17 },
+    { key: 'large', label: 'بزرگ', preview: 21 },
+  ];
 
   const modes: { key: 'system' | 'light' | 'dark'; label: string; icon: string }[] = [
     { key: 'light', label: 'روشن', icon: 'sunny-outline' },
@@ -240,7 +284,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           </View>
         </Card>
 
-        <SectionTitle t="ظاهر برنامه" />
+        <SectionTitle t="ظاهر برنامه و اندازهٔ متن" />
         <Card style={{ padding: 6, marginBottom: 10 }}>
           <Row gap={6}>
             {modes.map((m) => {
@@ -252,6 +296,33 @@ export function Settings({ onBack }: { onBack: () => void }) {
                 </Pressable>
               );
             })}
+          </Row>
+        </Card>
+        <Card style={{ padding: 6, marginBottom: 10 }}>
+          <Row gap={6}>
+            {fontSizes.map((f) => {
+              const active = fontScaleMode === f.key;
+              return (
+                <Pressable
+                  key={f.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={`اندازهٔ متن ${f.label}`}
+                  onPress={() => setFontScaleMode(f.key)}
+                  style={{ flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: active ? theme.primarySoft : 'transparent', alignItems: 'center', gap: 3 }}
+                >
+                  <T size={f.preview} weight="800" color={active ? theme.primary : theme.subtext}>آ</T>
+                  <T size={11.5} weight="700" color={active ? theme.primary : theme.muted}>{f.label}</T>
+                </Pressable>
+              );
+            })}
+          </Row>
+        </Card>
+        <Card style={{ backgroundColor: theme.primarySoft }}>
+          <Row gap={8} style={{ alignItems: 'center' }}>
+            <Ionicons name="text-outline" size={18} color={theme.primary} />
+            <T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>
+              اندازهٔ متن روی همهٔ صفحه‌ها اعمال می‌شود و ذخیره می‌ماند؛ برای خوانایی بیشتر روی گوشی یا تبلت مناسب است.
+            </T>
           </Row>
         </Card>
         <Card style={{ backgroundColor: theme.primarySoft }}>
@@ -370,7 +441,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
           </Card>
         )}
 
-        <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت`} />
+        <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت • پشتیبان خودکار: ${autoMeta.lastAt ? faWhen(autoMeta.lastAt) : 'هنوز ساخته نشده'}`} />
 
         <ListRow
           icon="cloud-download-outline"
@@ -395,6 +466,27 @@ export function Settings({ onBack }: { onBack: () => void }) {
           subtitle="بازگردانی اطلاعات از فایل پشتیبان (JSON)"
           onPress={() => { setRestoreText(''); setRestoreOpen(true); }}
           right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="shield-checkmark-outline"
+          iconColor={theme.success}
+          title="پشتیبان خودکار روزانه"
+          subtitle={
+            autoMeta.lastAt
+              ? `آخرین نسخه: ${faWhen(autoMeta.lastAt)} • نسخهٔ ${toFa(autoMeta.count)} — هر بار که از برنامه خارج می‌شوی، خودکار به‌روز می‌شود`
+              : 'هنوز نسخه‌ای ساخته نشده — با خارج‌شدن از برنامه، خودکار ساخته می‌شود'
+          }
+          onPress={busy ? undefined : doAutoBackupNow}
+          right={busy === 'auto' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="refresh-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="time-outline"
+          title="بازگشت به پشتیبان خودکار"
+          subtitle={autoMeta.lastAt ? `بازیابی نسخهٔ ${faWhen(autoMeta.lastAt)} — برای وقتی چیزی اشتباه پاک شده` : 'بدون نسخهٔ خودکار'}
+          onPress={autoMeta.lastAt ? restoreAuto : undefined}
+          right={<Ionicons name="chevron-back" size={20} color={autoMeta.lastAt ? theme.muted : theme.border} />}
           style={{ marginBottom: 8 }}
         />
         <ListRow

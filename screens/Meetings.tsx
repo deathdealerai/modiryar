@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SelectRow, SectionHeader, SearchField, Dropdown } from '../components/ui';
 import { DateField, TimeField } from '../components/Fields';
@@ -11,6 +11,7 @@ import { deleteAudioRef } from '../lib/audio';
 import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { VoiceNoteSheet, AudioNoteRow } from '../components/VoiceNoteSheet';
 import { Visits } from './Visits';
+import { useUndo } from '../components/kit/snackbar';
 
 type Tab = 'meetings' | 'visits';
 
@@ -20,6 +21,7 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth, gutter } = useLayout();
+  const undo = useUndo();
   const [tab, setTab] = useState<Tab>(initialTab || 'meetings');
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -44,7 +46,11 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
   const doneList = filtered.filter((m) => m.done);
 
   const save = () => { if (form.scope === 'student' ? !form.parent.trim() : !form.className?.trim()) return; update((d) => { const exists = d.meetings.some((e) => e.id === form.id); return { ...d, meetings: exists ? d.meetings.map((e) => (e.id === form.id ? { ...e, ...form, year: form.year || d.academicYear } : e)) : [...d.meetings, { ...form, id: uid(), year: form.year || d.academicYear }] }; }); setOpen(false); };
-  const remove = (id: string) => update((d) => ({ ...d, meetings: d.meetings.filter((e) => e.id !== id) }));
+  const remove = (id: string) => {
+    const before = data;
+    update((d) => ({ ...d, meetings: d.meetings.filter((e) => e.id !== id) }));
+    undo.show('جلسه حذف شد', () => update(() => before));
+  };
   const toggle = (id: string) => update((d) => ({ ...d, meetings: d.meetings.map((e) => (e.id === id ? { ...e, done: !e.done } : e)) }));
 
   const addAudio = (meetingId: string, audio: AudioNote) =>

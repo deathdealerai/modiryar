@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import {
   T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow, Dropdown, Pill, IconCircle,
@@ -15,6 +15,7 @@ import {
 } from '../lib/store';
 import { toFa, todayKeyJ, weekDayNameOfKey, shortDateLabel, shiftKey } from '../lib/persian';
 import { shareText } from '../lib/share';
+import { useUndo } from '../components/kit/snackbar';
 import {
   plannerCounts,
   visiblePlannerTasks,
@@ -44,6 +45,7 @@ export function Planner() {
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
+  const undo = useUndo();
 
   const plans = data.plans || [];
   const [filter, setFilter] = useState<PlannerFilter>('all');
@@ -79,7 +81,11 @@ export function Planner() {
     update((d) => ({ ...d, plans: cyclePlannerStatus(d.plans || [], task.id) }));
   };
 
-  const remove = (id: string) => update((d) => ({ ...d, plans: removePlannerTask(d.plans || [], id) }));
+  const remove = (id: string) => {
+    const before = data;
+    update((d) => ({ ...d, plans: removePlannerTask(d.plans || [], id) }));
+    undo.show('برنامهٔ درسی حذف شد', () => update(() => before));
+  };
 
   const openNew = () => { setForm(emptyTask()); setOpen(true); };
   const openEdit = (t: PlannerTask) => { setForm({ ...emptyTask(), ...t }); setOpen(true); };

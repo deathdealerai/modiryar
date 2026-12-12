@@ -3,17 +3,20 @@
  * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { View, Pressable, Platform, Animated, BackHandler } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from './lib/icons';
 
 import { StoreProvider, useStore } from './lib/store';
 import { NavProvider } from './lib/nav';
+import { parseHash, toHash } from './lib/router';
+import { SnackbarProvider } from './components/kit/snackbar';
+import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
 import { Drawer } from './components/Drawer';
 import { T, useLayout } from './components/ui';
 import { Dashboard } from './screens/Dashboard';
@@ -59,15 +62,77 @@ function Shell() {
   const { theme, ready, saveError, clearSaveError } = useStore();
   const insets = useSafeAreaInsets();
   const { barWidth, isDesktop } = useLayout();
-  const [tab, setTab] = useState(0);
-  const [stack, setStack] = useState<StackEntry[]>([]);
+  const isWeb = Platform.OS === 'web';
+  // نشانی صفحه (hash) در وب: بازخوانی صفحه همان صفحه را باز می‌کند و
+  // دکمهٔ بازگشت مرورگر داخل برنامه حرکت می‌کند — بدون افزودن روتر.
+  const initialRoute = (() => {
+    if (!isWeb || typeof window === 'undefined') return null;
+    try {
+      return parseHash(window.location.hash);
+    } catch {
+      return null;
+    }
+  })();
+  const [tab, setTab] = useState(initialRoute?.tab ?? 0);
+  const [stack, setStack] = useState<StackEntry[]>((initialRoute?.stack as StackEntry[]) ?? []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const haptics = useHaptics();
+
+  // نوشتن نشانی با هر حرکت (push) و شنیدن دکمهٔ بازگشت مرورگر (popstate)
+  const firstRoute = useRef(true);
+  useEffect(() => {
+    if (!isWeb || typeof window === 'undefined') return;
+    const hash = toHash({ tab, stack });
+    if (window.location.hash === hash) return;
+    try {
+      if (firstRoute.current) window.history.replaceState({ hash }, '', hash);
+      else window.history.pushState({ hash }, '', hash);
+    } catch {
+      // محیط بدون history (وب‌ویو محدود) — بی‌صدا رد شود
+    }
+    firstRoute.current = false;
+  }, [isWeb, tab, stack]);
+
+  useEffect(() => {
+    if (!isWeb || typeof window === 'undefined') return;
+    const onPop = () => {
+      const r = parseHash(window.location.hash);
+      firstRoute.current = false;
+      if (!r) return;
+      setTab(r.tab);
+      setStack(r.stack as StackEntry[]);
+      setMenuOpen(false);
+    };
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onPop);
+    };
+  }, [isWeb]);
 
   const navigate = useCallback((name: string, params?: any) => setStack((s) => [...s, { name, params }]), []);
   const goBack = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   const goTab = useCallback((i: number) => { setStack([]); setTab(i); }, []);
   const openMenu = useCallback(() => setMenuOpen(true), []);
+  // میان‌بر فرمان‌پالت در دسکتاپ: Ctrl/⌘ + K
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && String(e.key || '').toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const onSearchPick = useCallback((t: SearchTarget) => {
+    setMenuOpen(false);
+    if (t.tab != null) { setStack([]); setTab(t.tab); return; }
+    if (t.screen) setStack([{ name: t.screen, params: t.params }]);
+  }, []);
   const navFromMenu = useCallback((name: string) => { setStack([{ name }]); }, []);
 
   // دکمهٔ بازگشت سخت‌افزاری اندروید: از صفحهٔ باز، به صفحهٔ قبل برگردد (نه بستن برنامه)
@@ -103,7 +168,7 @@ function Shell() {
       case 'Sida': return <Sida onBack={goBack} />;
       case 'Sms': return <Sms onBack={goBack} />;
       case 'Links': return <Links onBack={goBack} />;
-      case 'People': return <People onBack={goBack} navigate={navigate} />;
+      case 'People': return <People onBack={goBack} navigate={navigate} initialTab={top.params?.tab} />;
       case 'Documents': return <Documents onBack={goBack} />;
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
       case 'Settings': return <Settings onBack={goBack} />;
@@ -114,7 +179,7 @@ function Shell() {
 
   const renderTab = () => {
     switch (tab) {
-      case 0: return <Dashboard navigate={navigate} goTab={goTab} />;
+      case 0: return <Dashboard navigate={navigate} goTab={goTab} onSearch={() => setSearchOpen(true)} />;
       case 1: return <Education navigate={navigate} />;
       case 2: return <Planner />;
       case 3: return <Finance />;
@@ -124,6 +189,7 @@ function Shell() {
   };
 
   return (
+    <SnackbarProvider>
     <NavProvider value={{ openMenu, navigate, goTab }}>
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="light" />
@@ -194,8 +260,10 @@ function Shell() {
         <UpdateNotice />
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
+        <GlobalSearch visible={searchOpen} onClose={() => setSearchOpen(false)} onOpen={onSearchPick} />
       </View>
     </NavProvider>
+    </SnackbarProvider>
   );
 }
 

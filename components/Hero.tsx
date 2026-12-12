@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '../lib/icons';
 import { T, Row, useTheme } from './ui';
 import { primaryGradient } from '../lib/theme';
 import { CountUp, PressableScale, useHaptics } from './motion';
@@ -29,6 +29,47 @@ function Chip({ icon, label, value }: { icon: any; label: string; value: number 
   );
 }
 
+export type HeroAttendance = {
+  present: number;
+  late: number;
+  absent: number;
+  unmarked: number;
+  total: number;
+  percent: number;
+};
+
+/** یک نشانگر عددی رنگی (حاضر / تأخیر / غایب) */
+function AttChip({ color, value, soft }: { color: string; value: number; soft: string }) {
+  return (
+    <Row gap={4} style={{ alignItems: 'center', backgroundColor: soft, borderRadius: 99, paddingHorizontal: 7, paddingVertical: 3 }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      <T size={11} weight="800" color={color}>{toFa(value)}</T>
+    </Row>
+  );
+}
+
+/** نوار نسبت‌دار حضور: سبز (حاضر) · خاکستری (تأخیر) · قرمز (غایب) · بنفش روشن (ثبت‌نشده) */
+function PresenceBar({ a }: { a: HeroAttendance }) {
+  const segs: { k: string; n: number; c: string }[] = [
+    { k: 'present', n: a.present, c: '#16A34A' },
+    { k: 'late', n: a.late, c: '#98A0AE' },
+    { k: 'absent', n: a.absent, c: '#E5484D' },
+    { k: 'unmarked', n: a.unmarked, c: '#D6CDF6' },
+  ].filter((x) => x.n > 0);
+  const label = `حاضر ${a.present}، تأخیر ${a.late}، غایب ${a.absent} از ${a.total}`;
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row-reverse', height: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: '#EDE9FB', marginTop: 9 }}
+    >
+      {segs.map((x) => (
+        <View key={x.k} style={{ flex: x.n, backgroundColor: x.c, marginLeft: 1.5 }} />
+      ))}
+    </View>
+  );
+}
+
 export function Hero({
   school,
   manager,
@@ -37,6 +78,7 @@ export function Hero({
   students,
   teachers,
   classes,
+  attendance,
   onAttend,
 }: {
   school: string;
@@ -46,6 +88,7 @@ export function Hero({
   students: number;
   teachers: number;
   classes: number;
+  attendance?: HeroAttendance;
   onAttend: () => void;
 }) {
   const theme = useTheme();
@@ -148,19 +191,44 @@ export function Hero({
         >
           <Row
             style={{
-              alignItems: 'center',
               justifyContent: 'space-between',
               backgroundColor: '#fff',
               borderRadius: 16,
               paddingHorizontal: 18,
               paddingVertical: 14,
+              flexDirection: 'column',
+              alignItems: 'stretch',
             }}
           >
             <Row gap={8} style={{ alignItems: 'center' }}>
               <Ionicons name="checkmark-done-circle" size={20} color={theme.primary} />
               <T size={14} weight="800" color={theme.primary}>ثبت حضور امروز</T>
+              <View style={{ flex: 1 }} />
+              {attendance ? (
+                attendance.present + attendance.late + attendance.absent === 0 ? (
+                  <T size={11} weight="700" color={theme.muted}>ثبت نشده</T>
+                ) : (
+                  <Row gap={5} style={{ alignItems: 'center' }}>
+                    <AttChip color="#0B7A4B" soft="#E8F7EE" value={attendance.present} />
+                    <AttChip color="#5A6070" soft="#F1F2F6" value={attendance.late} />
+                    {attendance.absent > 0 && <AttChip color="#B4262A" soft="#FDECEC" value={attendance.absent} />}
+                  </Row>
+                )
+              ) : (
+                <T size={11.5} weight="700" color={theme.muted}>{toFa(classes)} کلاس</T>
+              )}
             </Row>
-            <T size={11.5} weight="700" color={theme.muted}>{toFa(classes)} کلاس</T>
+            {attendance && <PresenceBar a={attendance} />}
+            {attendance && attendance.total > 0 && (
+              <Row gap={5} style={{ alignItems: 'center', marginTop: 7 }}>
+                <Ionicons name="people-outline" size={11} color={theme.muted} />
+                <T size={10.5} weight="500" color={theme.muted}>
+                  {attendance.present + attendance.late + attendance.absent === 0
+                    ? 'هنوز چیزی ثبت نشده — با اولین کلاس شروع کنید'
+                    : `${toFa(attendance.percent)}٪ حضور — ${toFa(attendance.present)} حاضر · ${toFa(attendance.late)} تأخیر · ${toFa(attendance.absent)} غایب از ${toFa(attendance.total)}`}
+                </T>
+              </Row>
+            )}
           </Row>
         </PressableScale>
       </LinearGradient>

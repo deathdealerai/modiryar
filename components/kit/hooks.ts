@@ -4,7 +4,7 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import { useWindowDimensions } from 'react-native';
-import { useThemeValue } from '../../lib/store/provider';
+import { useThemeValue, useFontScaleValue } from '../../lib/store/provider';
 
 /**
  * تم فعال برنامه.
@@ -12,6 +12,9 @@ import { useThemeValue } from '../../lib/store/provider';
  * اجزای ظاهری نشود. مقدار بازگشتی همان مقدار قبلی است.
  */
 export function useTheme() { return useThemeValue(); }
+
+/** ضریب اندازهٔ متن انتخاب‌شده در تنظیمات (۱ = عادی) */
+export function useFontScale() { return useFontScaleValue(); }
 
 // Responsive helper
 
