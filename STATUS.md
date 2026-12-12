@@ -25,6 +25,19 @@
 ---
 
 
+
+## انتشار ۱٫۰٫۱۸ — ۲۱ آذر ۱۴۰۵ (۱۲ دسامبر ۲۰۲۶)
+
+| مورد | نشانی / شناسه |
+|---|---|
+| گیت‌هاب | کامیت `3bc5fbd` روی `main` — https://github.com/deathdealerai/modiryar |
+| وب (Vercel) | https://modiryar-app.vercel.app · `version.json` = **1.0.18 / 18** · `sw.js` = `modiryar-v19` |
+| بیلد اندروید (EAS) | `fe67672b-470f-432a-92c8-289d002728f6` — https://expo.dev/accounts/mahdihematis-team/projects/modiryar/builds/fe67672b-470f-432a-92c8-289d002728f6 |
+| پیش‌نمایش تصویری | `/home/user/modiryar-1018-preview.png` |
+
+**تأیید زندهٔ تولید:** ۴۸/۴۸ دودتست روی `https://modiryar-app.vercel.app` سبز · همهٔ باندل‌ها (index، `pdfx` ۱٬۵۸۴KB، `xlsx` ۴۲۴KB) با کد ۲۰۰ سرو می‌شوند و در پیش‌کش سرویس‌ورکر هستند.
+
+
 ## ۱٫۰٫۱۶ — «هر روز، دادهٔ خودش» — ✅ منتشر شد (۲۱ آذر ۱۴۰۵)
 
 | # | خواسته | چه شد |
