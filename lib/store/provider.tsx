@@ -8,8 +8,9 @@
  * مسئولیت‌ها: بارگذاری داده از حافظهٔ دستگاه، مهاجرت، تم، ذخیرهٔ تغییرات.
  * منطق داده در model/ و لایهٔ کلید/ذخیره‌سازی در persistence.ts است.
  */
-import React, { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { AppState, Platform, useColorScheme } from 'react-native';
+import { runAutoBackup } from '../autoBackup';
 import { loadJSON, onStorageError, saveJSON, storageUsage, flushWrites, StorageError } from '../storage';
 import { Theme, themeForAvatar } from '../theme';
 import type { DataShape } from '../model/types';
@@ -26,6 +27,10 @@ import {
 } from './persistence';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type FontScale = 'small' | 'normal' | 'large';
+/** ضریب اندازهٔ متن برای هر گزینه (دسترس‌پذیری) */
+export const FONT_SCALES: Record<FontScale, number> = { small: 0.9, normal: 1, large: 1.16 };
+const FONT_KEY = 'modiryar.fontScale.v1';
 
 export type StoreCtx = {
   theme: Theme;
@@ -51,6 +56,16 @@ const Ctx = createContext<StoreCtx | null>(null);
  * خروجی رندر عیناً همان است.
  */
 const ThemeCtx = createContext<Theme | null>(null);
+/**
+ * کانال جدا برای «اندازهٔ متن».
+ * متن‌ها فقط با تغییر این مقدار دوباره رندر می‌شوند، نه با هر تغییر داده.
+ */
+const FontScaleCtx = createContext<number>(1);
+export function useFontScaleValue(): number { return useContext(FontScaleCtx); }
+const FontScaleSetterCtx = createContext<(s: FontScale) => void>(() => {});
+export function useFontScaleSetter() { return useContext(FontScaleSetterCtx); }
+const FontScaleModeCtx = createContext<FontScale>('normal');
+export function useFontScaleMode(): FontScale { return useContext(FontScaleModeCtx); }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const sys = useColorScheme();
@@ -59,6 +74,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
   const [saveError, setSaveError] = useState<StorageError | null>(null);
   const [storageKB, setStorageKB] = useState(0);
+  const [fontScale, setFontScaleState] = useState<FontScale>('normal');
 
   // هر خطای ذخیره‌سازی به کاربر نشان داده می‌شود (قبلاً بی‌صدا نادیده گرفته می‌شد)
   useEffect(() => onStorageError((e) => setSaveError(e)), []);
@@ -90,6 +106,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
         const tm = await loadJSON<ThemeMode>(THEME_KEY, 'system');
         setThemeModeState(tm);
+        const fs = await loadJSON<FontScale>(FONT_KEY, 'normal');
+        setFontScaleState(fs);
       } finally {
         setReady(true);
       }
@@ -110,6 +128,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     void saveJSON(THEME_KEY, m, 0);
   }, []);
 
+  const setFontScale = useCallback((m: FontScale) => {
+    setFontScaleState(m);
+    void saveJSON(FONT_KEY, m, 0);
+  }, []);
+
   const resetData = useCallback(() => {
     const fresh = seed();
     setData(fresh);
@@ -125,6 +148,42 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     return () => sub.remove();
   }, []);
+
+  // ── پشتیبان خودکار روزانه ────────────────────────────────────────────────
+  // ۱) یک‌بار پس از آماده‌شدن داده، اگر امروز نسخه‌ای گرفته نشده باشد (جبران روزهای غایب)
+  // ۲) هر بار خروج از برنامه: پس‌زمینه‌شدن در گوشی، پنهان‌شدن/بستن زبانه در وب
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  useEffect(() => {
+    if (!ready) return;
+    let alive = true;
+    const run = () => {
+      if (!alive) return;
+      void runAutoBackup(dataRef.current).catch(() => undefined);
+    };
+    // جبران: اگر امروز هنوز نسخه‌ای نگرفته‌ایم
+    const id = setTimeout(run, 4000);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') run();
+    });
+    let onHide: (() => void) | null = null;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      onHide = () => {
+        if (document.visibilityState === 'hidden') run();
+      };
+      document.addEventListener('visibilitychange', onHide);
+      window.addEventListener('pagehide', onHide as any);
+    }
+    return () => {
+      alive = false;
+      clearTimeout(id);
+      sub.remove();
+      if (onHide && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onHide);
+        window.removeEventListener('pagehide', onHide as any);
+      }
+    };
+  }, [ready]);
 
   // سنجش دوره‌ای حجم داده (برای هشدار نزدیک‌شدن به سهمیه)
   useEffect(() => {
@@ -153,7 +212,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={value}>
-      <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>
+      <ThemeCtx.Provider value={theme}>
+        <FontScaleSetterCtx.Provider value={setFontScale}>
+          <FontScaleModeCtx.Provider value={fontScale}>
+            <FontScaleCtx.Provider value={FONT_SCALES[fontScale]}>{children}</FontScaleCtx.Provider>
+          </FontScaleModeCtx.Provider>
+        </FontScaleSetterCtx.Provider>
+      </ThemeCtx.Provider>
     </Ctx.Provider>
   );
 }

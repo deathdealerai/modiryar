@@ -10,7 +10,7 @@
  *    جدا دارد تا یک بخش بزرگ، ذخیرهٔ بقیه را گروگان نگیرد.
  *  • سنجش حجم و آستانهٔ هشدار سهمیه (وب: localStorage حدود ۵ مگابایت).
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from './storageBackend';
 
 export type StorageError = {
   key: string;

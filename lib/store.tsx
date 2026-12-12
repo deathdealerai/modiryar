@@ -20,8 +20,8 @@
 export * from './model/types';
 export { uid } from './model/ids';
 export { migrate } from './model/migrate';
-export { StoreProvider, useStore } from './store/provider';
-export type { StoreCtx, ThemeMode } from './store/provider';
+export { StoreProvider, useStore, useFontScaleMode, useFontScaleSetter, FONT_SCALES } from './store/provider';
+export type { StoreCtx, ThemeMode, FontScale } from './store/provider';
 export { sectionKey, SECTION_KEYS } from './store/persistence';
 
 /* ------------------------------------------------------------------ */
