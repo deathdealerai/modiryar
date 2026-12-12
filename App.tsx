@@ -15,6 +15,7 @@ import { Ionicons } from './lib/icons';
 import { StoreProvider, useStore } from './lib/store';
 import { NavProvider } from './lib/nav';
 import { parseHash, toHash } from './lib/router';
+import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
 import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
 import { Drawer } from './components/Drawer';
@@ -268,15 +269,11 @@ function Shell() {
 }
 
 export default function App() {
+  // فونت‌های برنامه: در دستگاه از TTF، در وب از WOFF2 همان فونت کامل
+  // (هیچ گلیفی حذف نشده؛ شکل حروف ک و ی دست‌نخورده است)
   const [fontsLoaded] = useFonts({
     ...Ionicons.font,
-    // فونت تیتر (نمایشی)
-    BTitr: require('./assets/fonts/BTitr.ttf'),
-    Lalezar: require('./assets/fonts/Lalezar.ttf'),
-    // فونت بدنه (خوانا برای متن فارسی) — Vazirmatn با مجوز SIL OFL
-    Vazirmatn: require('./assets/fonts/Vazirmatn-Regular.ttf'),
-    VazirmatnMedium: require('./assets/fonts/Vazirmatn-Medium.ttf'),
-    VazirmatnBold: require('./assets/fonts/Vazirmatn-Bold.ttf'),
+    ...APP_FONTS,
   });
   const [splashGone, setSplashGone] = useState(false);
   useEffect(() => {

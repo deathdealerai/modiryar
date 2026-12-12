@@ -42,6 +42,13 @@ mkdir -p "$DIST/icons"
 cp "$SRC/manifest.webmanifest" "$DIST/manifest.webmanifest"
 cp -r "$SRC"/icons/. "$DIST/icons/"
 
+# فونت‌های WOFF2 (همان فونت کامل، فقط فشرده) — در وب همین‌ها بارگذاری می‌شوند
+if [ -d "$SRC/fonts" ]; then
+  mkdir -p "$DIST/fonts"
+  cp -r "$SRC"/fonts/. "$DIST/fonts/"
+  echo "→ فونت‌های WOFF2 کپی شدند ($(ls -1 "$SRC/fonts" | wc -l | tr -d ' ') فایل)"
+fi
+
 HTML="$DIST/index.html"
 
 # ---------------------------------------------------------------------------
@@ -59,7 +66,10 @@ APP_ASSETS=$(cd "$DIST" && find assets/assets -type f 2>/dev/null | sed 's|^|/|'
 # ج) فونت آیکون‌ها (Ionicons) که رابط به آن نیاز دارد
 ICON_FONT=$(cd "$DIST" && find assets -type f -name 'Ionicons*.ttf' 2>/dev/null | sed 's|^|/|' || true)
 
-ASSETS=$(printf '%s\n%s\n%s\n' "$ASSETS" "$APP_ASSETS" "$ICON_FONT" | sed '/^$/d' | sort -u)
+# د) فونت‌های متن برنامه (WOFF2) — آفلاین هم باید درست بنویسند
+TEXT_FONTS=$(cd "$DIST" && find fonts -type f -name '*.woff2' 2>/dev/null | sed 's|^|/|' || true)
+
+ASSETS=$(printf '%s\n%s\n%s\n%s\n' "$ASSETS" "$APP_ASSETS" "$ICON_FONT" "$TEXT_FONTS" | sed '/^$/d' | sort -u)
 if [ -z "${ASSETS:-}" ]; then
   ASSET_JS='[]'
   echo "  ⚠ هیچ باندلی در index.html پیدا نشد (اکسپورت ناقص؟)"
@@ -77,7 +87,7 @@ if grep -q 'MODIRYAR-PWA-START' "$HTML" 2>/dev/null; then
 fi
 
 echo "→ تزریق تگ‌های PWA در index.html"
-BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v2/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v2/icon-192.png" />\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <!-- MODIRYAR-PWA-END -->'
+BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v2/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v2/icon-192.png" />\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <style>\n      /* فونت‌های برنامه — فایل کامل WOFF2 (بدون حذف گلیف) */\n      @font-face { font-family: 'Vazirmatn'; src: url('/fonts/Vazirmatn.woff2') format('woff2'); font-weight: 400; font-display: swap; }\n      @font-face { font-family: 'VazirmatnMedium'; src: url('/fonts/VazirmatnMedium.woff2') format('woff2'); font-weight: 500; font-display: swap; }\n      @font-face { font-family: 'VazirmatnBold'; src: url('/fonts/VazirmatnBold.woff2') format('woff2'); font-weight: 700 800; font-display: swap; }\n      @font-face { font-family: 'BTitr'; src: url('/fonts/BTitr.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n      @font-face { font-family: 'Lalezar'; src: url('/fonts/Lalezar.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n    </style>\n    <!-- MODIRYAR-PWA-END -->'
 
 # درج بلوک پیش از </head>
 awk -v block="$BLOCK" '{ if ($0 ~ /<\/head>/) { print block } print }' "$HTML" > "$HTML.tmp"
