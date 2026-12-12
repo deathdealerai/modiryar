@@ -8,6 +8,7 @@ import { TodayProgress } from '../components/TodayProgress';
 import { Stagger, PressableScale } from '../components/motion';
 import { IconGlyph } from '../components/IconGlyph';
 import { useStore } from '../lib/store';
+import { useTourTarget } from '../components/tour/registry';
 import { useNav } from '../lib/nav';
 import { todayJalali, formatJalali, jWeekDays, jalaliWeekDay, toGregorian, toFa, jalaliKey, toEn, shiftKey, weekDayNameOfKey, shortDateLabel } from '../lib/persian';
 import { birthdaysOn, BirthdayPerson, ageLabel } from '../lib/birthday';
@@ -40,6 +41,9 @@ export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string,
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, ready } = useStore();
+  const menuTarget = useTourTarget('menu');
+  const searchTarget = useTourTarget('search');
+  const statsTarget = useTourTarget('stats');
   const nav = useNav();
   const { isTablet, contentWidth } = useLayout();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -89,11 +93,12 @@ export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string,
       <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
       {/* top bar — light, with easy-to-reach hamburger */}
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Pressable onPress={() => nav?.openMenu?.()} hitSlop={20} accessibilityLabel="باز کردن منو" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 15, backgroundColor: pressed ? theme.primary : theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 2 })}>
+        <Pressable ref={menuTarget} onPress={() => nav?.openMenu?.()} hitSlop={20} accessibilityLabel="باز کردن منو" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 15, backgroundColor: pressed ? theme.primary : theme.primarySoft, alignItems: 'center', justifyContent: 'center', marginRight: 2 })}>
           <Ionicons name="menu" size={26} color={theme.primary} />
         </Pressable>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8 }}>
           <Pressable
+            ref={searchTarget}
             onPress={onSearch}
             hitSlop={12}
             accessibilityRole="button"

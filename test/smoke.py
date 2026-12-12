@@ -24,7 +24,8 @@ with sync_playwright() as p:
     page = browser.new_page(viewport={'width': 430, 'height': 940}, device_scale_factor=2)
     page.add_init_script(
         "try{localStorage.setItem('modiryar.install.dismissed','1');"
-        "localStorage.setItem('modiryar.update.dismissed.v1','1');}catch(e){}"
+        "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+        "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
     )
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -55,12 +56,15 @@ with sync_playwright() as p:
     page.wait_for_timeout(2200)
     page.keyboard.press('Control+k')
     page.wait_for_timeout(700)
-    box = page.locator('input[placeholder*="جست"]')
+    box = page.locator('input[placeholder*="بخش"]')
     check('کادر جست‌وجو با Ctrl+K باز شد', box.count() > 0)
     if box.count():
         box.first.fill('احمدی')
         page.wait_for_timeout(600)
         check('جست‌وجو نتیجه داد', page.get_by_text('دانش‌آموز', exact=False).count() > 0)
+        box.first.fill('امتحان')
+        page.wait_for_timeout(700)
+        check('«امتحان» بخش امتحانات را پیدا می‌کند', page.get_by_text('رفتن به بخش', exact=False).count() > 0 and page.get_by_text('امتحانات', exact=False).count() > 0)
         page.keyboard.press('Escape')
         page.wait_for_timeout(400)
 
@@ -96,6 +100,26 @@ with sync_playwright() as p:
         })"""
     )
     check('متادیتای پشتیبان (تاریخ/شمارنده) ثبت شد', bool(backup_meta), str(backup_meta)[:80])
+
+    # ۷) راهنمای اولین اجرا: با پاک‌کردن نشانهٔ آموزش، باید خودکار باز شود
+    fresh = browser.new_context(viewport={'width': 430, 'height': 940})
+    fp = fresh.new_page()
+    fp.goto(BASE + '/', wait_until='networkidle')
+    fp.wait_for_timeout(3200)
+    check('راهنمای اولین اجرا خودکار باز می‌شود', fp.get_by_text('به مدیریار خوش آمدی').count() > 0)
+    try:
+        fp.get_by_label('گام بعدی').click()
+        fp.wait_for_timeout(1100)
+        check('دکمهٔ «بعدی» گام را جلو می‌برد', fp.get_by_text('همهٔ بخش‌ها از این منو').count() > 0)
+        fp.get_by_label('گام قبلی').click()
+        fp.wait_for_timeout(900)
+        check('دکمهٔ «قبلی» به گام قبل برمی‌گردد', fp.get_by_text('به مدیریار خوش آمدی').count() > 0)
+        fp.get_by_label('بستن آموزش').click()
+        fp.wait_for_timeout(900)
+        check('پس از بستن آموزش، پیشنهاد حذف دادهٔ نمونه می‌آید', fp.get_by_text('پاک کردن داده‌های نمونه').count() > 0)
+    except Exception as e:
+        check('دکمه‌های آموزش', False, str(e)[:120])
+    fresh.close()
 
     check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
     browser.close()

@@ -3,6 +3,7 @@ import { Animated, Platform, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Ionicons } from '../lib/icons';
+import { useTourTarget } from './tour/registry';
 import { T, Row, useTheme } from './ui';
 import { primaryGradient } from '../lib/theme';
 import { CountUp, PressableScale, useHaptics } from './motion';
@@ -92,6 +93,8 @@ export function Hero({
   onAttend: () => void;
 }) {
   const theme = useTheme();
+  const attendanceTarget = useTourTarget('attendance');
+  const statsTarget = useTourTarget('stats');
   const haptics = useHaptics();
   const float = useRef(new Animated.Value(0)).current;
   const inAnim = useRef(new Animated.Value(0)).current;
@@ -160,6 +163,7 @@ export function Hero({
 
         {/* کادر شیشه‌ای «نگاه کلی» */}
         <View
+          ref={statsTarget}
           style={{
             marginTop: 16,
             backgroundColor: 'rgba(255,255,255,0.14)',
@@ -188,6 +192,7 @@ export function Hero({
           onPress={() => { haptics('medium'); onAttend(); }}
           style={{ marginTop: 14 }}
           scaleTo={0.975}
+          innerRef={attendanceTarget}
         >
           <Row
             style={{

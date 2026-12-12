@@ -1,0 +1,200 @@
+/**
+ * راهنمای تصویری اولین اجرا.
+ *
+ * • گام‌به‌گام بخش‌های اصلی را با «نورافکن» روی همان عنصر نشان می‌دهد.
+ * • دکمه‌ها: «بعدی»، «قبلی»، «بستن آموزش» و «دیگر نشان نده» (مانند درخواست کاربر).
+ * • پایان یا بستن آموزش ⇒ پیشنهاد حذف داده‌های نمونه.
+ * • اگر عنصری پیدا نشد، کارت وسط صفحه می‌آید تا آموزش هرگز قطع نشود.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Ionicons } from '../lib/icons';
+import { useTheme } from './kit/hooks';
+import { T } from './kit/typography';
+import { toFa } from '../lib/persian';
+import { TOUR_STEPS, TourNav } from '../lib/tour';
+import { measureTourTarget, TourRect } from './tour/registry';
+
+type Props = {
+  visible: boolean;
+  onNavigate: (nav?: TourNav) => void;
+  /** بستن: done=true یعنی دیگر خودکار نشان داده نشود */
+  onClose: (opts: { permanent: boolean; finished: boolean }) => void;
+};
+
+export function Onboarding({ visible, onNavigate, onClose }: Props) {
+  const theme = useTheme();
+  const { width, height } = useWindowDimensions();
+  const [i, setI] = useState(0);
+  const [rect, setRect] = useState<TourRect | null>(null);
+
+  const step = TOUR_STEPS[Math.min(i, TOUR_STEPS.length - 1)];
+  const isLast = i >= TOUR_STEPS.length - 1;
+  const isFirst = i === 0;
+
+  useEffect(() => {
+    if (visible) {
+      setI(0);
+      setRect(null);
+    }
+  }, [visible]);
+
+  // رفتن به مقصد گام و اندازه‌گیری هدف برای نورافکن
+  useEffect(() => {
+    if (!visible) return undefined;
+    let alive = true;
+    setRect(null);
+    onNavigate(step.nav);
+    const t = setTimeout(async () => {
+      if (!step.target) return;
+      const r = await measureTourTarget(step.target);
+      if (alive) setRect(r);
+    }, 480);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [visible, i, step, onNavigate]);
+
+  const go = useCallback((delta: number) => {
+    setI((v) => Math.min(TOUR_STEPS.length - 1, Math.max(0, v + delta)));
+  }, []);
+
+  const finish = useCallback((opts: { permanent: boolean; finished: boolean }) => onClose(opts), [onClose]);
+
+  const pad = 8;
+  const ring = useMemo(() => (rect ? { x: rect.x - pad, y: rect.y - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 } : null), [rect]);
+
+  // جای کارت: اگر هدف در نیمهٔ بالاست، کارت پایین می‌آید و برعکس
+  const cardStyle = useMemo(() => {
+    const margin = 14;
+    const maxW = Math.min(width - margin * 2, 460);
+    if (!ring) {
+      return { position: 'absolute' as const, left: (width - maxW) / 2, bottom: Math.max(24, height * 0.08), width: maxW };
+    }
+    const spaceBelow = height - (ring.y + ring.height);
+    const spaceAbove = ring.y;
+    const placeBelow = spaceBelow > 300 || spaceBelow >= spaceAbove;
+    return placeBelow
+      ? { position: 'absolute' as const, left: (width - maxW) / 2, top: ring.y + ring.height + 14, width: maxW }
+      : { position: 'absolute' as const, left: (width - maxW) / 2, bottom: height - ring.y + 14, width: maxW };
+  }, [ring, width, height]);
+
+  if (!visible) return null;
+
+  const dim = 'rgba(14,12,26,0.78)';
+
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={() => finish({ permanent: false, finished: false })}>
+      <View style={{ flex: 1 }}>
+        {/* تیرگی با حفرهٔ نورافکن (چهار نوار) */}
+        {ring ? (
+          <>
+            <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.max(0, ring.y), backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: ring.y + ring.height, bottom: 0, backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: 0, width: Math.max(0, ring.x), top: ring.y, height: ring.height, backgroundColor: dim }} />
+            <View style={{ position: 'absolute', left: ring.x + ring.width, right: 0, top: ring.y, height: ring.height, backgroundColor: dim }} />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute', left: ring.x, top: ring.y, width: ring.width, height: ring.height,
+                borderRadius: 18, borderWidth: 2.5, borderColor: theme.accent,
+                shadowColor: theme.accent, shadowOpacity: 0.75, shadowRadius: 16, shadowOffset: { width: 0, height: 0 },
+              }}
+            />
+          </>
+        ) : (
+          <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: dim }} />
+        )}
+
+        {/* کارت آموزش */}
+        <View style={cardStyle}>
+          <View
+            style={{
+              backgroundColor: theme.dark ? '#221D38' : '#FFFFFF',
+              borderRadius: 22,
+              padding: 18,
+              borderWidth: 1,
+              borderColor: theme.border,
+              shadowColor: '#000',
+              shadowOpacity: 0.35,
+              shadowRadius: 22,
+              shadowOffset: { width: 0, height: 12 },
+              elevation: 20,
+            }}
+          >
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={step.icon as any} size={22} color={theme.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T size={15} weight="800" numberOfLines={2}>{step.title}</T>
+                <T size={10.5} color={theme.muted} style={{ marginTop: 2 }}>گام {toFa(i + 1)} از {toFa(TOUR_STEPS.length)}</T>
+              </View>
+              <Pressable onPress={() => finish({ permanent: false, finished: false })} hitSlop={10} accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="close" size={17} color={theme.subtext} />
+              </Pressable>
+            </View>
+
+            {/* نوار پیشرفت */}
+            <View style={{ height: 4, borderRadius: 3, backgroundColor: theme.cardAlt, overflow: 'hidden', marginBottom: 12, flexDirection: 'row-reverse' }}>
+              <View style={{ width: `${((i + 1) / TOUR_STEPS.length) * 100}%`, height: 4, backgroundColor: theme.accent }} />
+            </View>
+
+            <ScrollView style={{ maxHeight: 150 }} showsVerticalScrollIndicator={false}>
+              <T size={12.5} color={theme.subtext} style={{ lineHeight: 22 }}>{step.body}</T>
+              {step.hint ? (
+                <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 6, marginTop: 9 }}>
+                  <Ionicons name="bulb-outline" size={13} color={theme.warning} style={{ marginTop: 3 }} />
+                  <T size={11} color={theme.muted} style={{ flex: 1, lineHeight: 19 }}>{step.hint}</T>
+                </View>
+              ) : null}
+            </ScrollView>
+
+            {/* دکمه‌ها */}
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginTop: 14 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isLast ? 'پایان آموزش' : 'گام بعدی'}
+                onPress={() => { if (isLast) finish({ permanent: false, finished: true }); else go(1); }}
+                style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? theme.primaryDeep : theme.primary, borderRadius: 13, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', flexDirection: 'row-reverse', gap: 6 })}
+              >
+                <T size={13} weight="800" color="#fff">{isLast ? 'پایان آموزش' : 'بعدی'}</T>
+                <Ionicons name={isLast ? 'checkmark' : 'chevron-back'} size={15} color="#fff" />
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="گام قبلی"
+                disabled={isFirst}
+                onPress={() => go(-1)}
+                style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 11, borderRadius: 13, backgroundColor: isFirst ? theme.cardAlt : (pressed ? theme.border : theme.cardAlt), opacity: isFirst ? 0.45 : 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 5 })}
+              >
+                <Ionicons name="chevron-forward" size={14} color={theme.subtext} />
+                <T size={12.5} weight="700" color={theme.subtext}>قبلی</T>
+              </Pressable>
+            </View>
+
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="بستن آموزش" onPress={() => finish({ permanent: false, finished: false })} hitSlop={6}>
+                <T size={11.5} weight="700" color={theme.subtext}>بستن آموزش</T>
+              </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="دیگر نشان نده" onPress={() => finish({ permanent: true, finished: false })} hitSlop={6} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
+                <Ionicons name="eye-off-outline" size={13} color={theme.muted} />
+                <T size={11.5} weight="700" color={theme.muted}>دیگر نشان نده</T>
+              </Pressable>
+            </View>
+
+            {/* نقطه‌های گام */}
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 10 }}>
+              {TOUR_STEPS.map((s, idx) => (
+                <Pressable key={s.id} accessibilityLabel={`گام ${toFa(idx + 1)}`} onPress={() => setI(idx)} hitSlop={6}>
+                  <View style={{ width: idx === i ? 16 : 5, height: 5, borderRadius: 3, backgroundColor: idx === i ? theme.primary : theme.border }} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

@@ -18,7 +18,7 @@ function openSms(phone: string, body?: string) {
   openExternalUrl(`sms:${phone}${body ? `${sep}body=${encodeURIComponent(body)}` : ''}`);
 }
 
-export function People({ onBack, navigate, embedded = false, initialTab }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers' }) {
+export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -26,7 +26,22 @@ export function People({ onBack, navigate, embedded = false, initialTab }: { onB
   const undo = useUndo();
   const [tab, setTab] = useState<'students' | 'teachers'>(initialTab || 'students');
   React.useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
-  const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
+  const [classId, setClassId] = useState(initialClassId || data.classes[0]?.id || '');
+  // آمدن از جست‌وجوی سراسری: همان کلاس انتخاب و پروندهٔ همان دانش‌آموز باز می‌شود
+  const focused = React.useRef(false);
+  React.useEffect(() => {
+    if (focused.current || !focusStudentId) return;
+    const cls = (data.classes || []).find((c) => c.students.some((s) => s.id === focusStudentId));
+    const st = cls?.students.find((s) => s.id === focusStudentId);
+    if (cls && st) {
+      focused.current = true;
+      setTab('students');
+      setClassId(cls.id);
+      const t = setTimeout(() => setDetail(st), 350);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [focusStudentId, data.classes]);
 
   // sheets
   const [sOpen, setSOpen] = useState(false);

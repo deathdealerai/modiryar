@@ -21,7 +21,7 @@ const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
 const APP_VERSION = '1.0.13';
 
-export function Settings({ onBack }: { onBack: () => void }) {
+export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError } = useStore();
@@ -443,6 +443,17 @@ export function Settings({ onBack }: { onBack: () => void }) {
 
         <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت • پشتیبان خودکار: ${autoMeta.lastAt ? faWhen(autoMeta.lastAt) : 'هنوز ساخته نشده'}`} />
 
+        {onStartTour && (
+          <ListRow
+            icon="school-outline"
+            iconColor={theme.accent}
+            title="راهنمای تصویری برنامه"
+            subtitle="آموزش گام‌به‌گام بخش‌های اصلی — هر وقت خواستی دوباره ببین"
+            onPress={onStartTour}
+            right={<Ionicons name="play-circle-outline" size={20} color={theme.muted} />}
+            style={{ marginBottom: 8 }}
+          />
+        )}
         <ListRow
           icon="cloud-download-outline"
           iconColor={theme.success}

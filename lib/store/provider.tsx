@@ -40,6 +40,8 @@ export type StoreCtx = {
   ready: boolean;
   update: (fn: (d: DataShape) => DataShape) => void;
   resetData: () => void;
+  /** پاک‌کردن دادهٔ نمونه (کلاس/دانش‌آموز/حضور/مالی…) و نگه‌داشتن تنظیمات و قالب‌ها */
+  clearSampleData: () => void;
   /** آخرین خطای ذخیره‌سازی (برای نمایش نوار هشدار) */
   saveError: StorageError | null;
   clearSaveError: () => void;
@@ -139,6 +141,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     writeAllSectionsNow(fresh);
   }, []);
 
+  /** حذف داده‌های نمونه — تنظیمات، آواتار، دسته‌های مالی، تقویم و چک‌لیست‌های راهنما می‌مانند */
+  const clearSampleData = useCallback(() => {
+    const next: DataShape = {
+      ...data,
+      classes: [],
+      teachers: [],
+      attendance: {},
+      schedule: [],
+      schedulePeriods: data.schedulePeriods || {},
+      exams: [],
+      meetings: [],
+      visits: [],
+      councils: [],
+      events: [],
+      documents: [],
+      contributions: [],
+      receipts: [],
+      payments: [],
+      finance: [],
+      plans: [],
+      classVisits: [],
+    };
+    setData(next);
+    writeAllSectionsNow(next);
+  }, [data]);
+
   const clearSaveError = useCallback(() => setSaveError(null), []);
 
   // هنگام رفتن برنامه به پس‌زمینه، نوشتن‌های معلق فوراً انجام شوند (جلوگیری از گم‌شدن آخرین تغییر)
@@ -206,8 +234,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo<StoreCtx>(
-    () => ({ theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB }),
-    [theme, themeMode, setThemeMode, data, ready, update, resetData, saveError, clearSaveError, storageKB],
+    () => ({ theme, themeMode, setThemeMode, data, ready, update, resetData, clearSampleData, saveError, clearSaveError, storageKB }),
+    [theme, themeMode, setThemeMode, data, ready, update, resetData, clearSampleData, saveError, clearSaveError, storageKB],
   );
 
   return (

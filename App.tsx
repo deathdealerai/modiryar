@@ -18,8 +18,13 @@ import { parseHash, toHash } from './lib/router';
 import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
 import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
+import { Onboarding } from './components/Onboarding';
+import { TOUR_STORAGE_KEY } from './lib/tour';
+import { useTourTarget } from './components/tour/registry';
+import { loadJSON, saveJSONStrict } from './lib/storage';
+import { toFa } from './lib/persian';
 import { Drawer } from './components/Drawer';
-import { T, useLayout } from './components/ui';
+import { T, useLayout, Sheet, Button } from './components/ui';
 import { Dashboard } from './screens/Dashboard';
 import { Attendance } from './screens/Attendance';
 import { Education } from './screens/Education';
@@ -78,6 +83,10 @@ function Shell() {
   const [stack, setStack] = useState<StackEntry[]>((initialRoute?.stack as StackEntry[]) ?? []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [askSample, setAskSample] = useState(false);
+  const tabbarRef = useTourTarget('tabbar');
+  const { clearSampleData, data: storeData } = useStore();
   const haptics = useHaptics();
 
   // نوشتن نشانی با هر حرکت (push) و شنیدن دکمهٔ بازگشت مرورگر (popstate)
@@ -129,6 +138,28 @@ function Shell() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  // راهنمای تصویری: در اولین اجرا خودکار باز می‌شود (یک‌بار در هر نصب)
+  useEffect(() => {
+    let alive = true;
+    loadJSON<{ done?: boolean }>(TOUR_STORAGE_KEY, {}).then((v) => {
+      if (alive && !v?.done) setTourOpen(true);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+
+  const closeTour = useCallback(({ permanent, finished }: { permanent: boolean; finished: boolean }) => {
+    setTourOpen(false);
+    if (permanent || finished) void saveJSONStrict(TOUR_STORAGE_KEY, { done: true, at: Date.now() });
+    setAskSample(true);
+  }, []);
+
+  const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any }) => {
+    if (!nav) return;
+    setMenuOpen(false);
+    if (nav.tab != null) { setStack([]); setTab(nav.tab); return; }
+    if (nav.screen) setStack([{ name: nav.screen, params: nav.params }]);
+  }, []);
+
   const onSearchPick = useCallback((t: SearchTarget) => {
     setMenuOpen(false);
     if (t.tab != null) { setStack([]); setTab(t.tab); return; }
@@ -169,10 +200,10 @@ function Shell() {
       case 'Sida': return <Sida onBack={goBack} />;
       case 'Sms': return <Sms onBack={goBack} />;
       case 'Links': return <Links onBack={goBack} />;
-      case 'People': return <People onBack={goBack} navigate={navigate} initialTab={top.params?.tab} />;
+      case 'People': return <People onBack={goBack} navigate={navigate} initialTab={top.params?.tab} initialClassId={top.params?.classId} focusStudentId={top.params?.studentId} />;
       case 'Documents': return <Documents onBack={goBack} />;
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
-      case 'Settings': return <Settings onBack={goBack} />;
+      case 'Settings': return <Settings onBack={goBack} onStartTour={() => setTourOpen(true)} />;
       case 'More': return <More navigate={navigate} />;
       default: return null;
     }
@@ -200,6 +231,7 @@ function Shell() {
         {stack.length === 0 && (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: (insets.bottom || 8) + 2, alignItems: 'center', pointerEvents: 'box-none' }}>
           <View
+            ref={tabbarRef as any}
             style={{
               width: barWidth,
               flexDirection: 'row-reverse',
@@ -262,6 +294,27 @@ function Shell() {
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
         <GlobalSearch visible={searchOpen} onClose={() => setSearchOpen(false)} onOpen={onSearchPick} />
+        <Onboarding visible={tourOpen} onNavigate={tourNavigate} onClose={closeTour} />
+        <Sheet visible={askSample} onClose={() => setAskSample(false)} title="داده‌های نمونه">
+          <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10, backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12 }}>
+            <Ionicons name="information-circle-outline" size={18} color={theme.primary} />
+            <T size={12} color={theme.subtext} style={{ flex: 1, lineHeight: 20 }}>
+              داده‌های نمونه (کلاس «۷/الف»، دانش‌آموزان، جلسات و اسناد نمونه) می‌توانند با اطلاعات واقعی مدرسه قاطی شوند.
+              پیشنهاد می‌شود یک‌بار پاک شوند؛ تنظیمات، آواتار، دسته‌های مالی، تقویم و چک‌لیست‌های راهنما می‌مانند.
+            </T>
+          </View>
+          <Button
+            label="پاک کردن داده‌های نمونه"
+            icon="trash-outline"
+            variant="danger"
+            onPress={() => { clearSampleData(); setAskSample(false); }}
+            style={{ marginBottom: 8 }}
+          />
+          <Button label="بعداً" icon="time-outline" variant="soft" onPress={() => setAskSample(false)} />
+          <T size={10.5} color={theme.muted} style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>
+            پیش از پاک‌کردن می‌توانی از تنظیمات یک فایل پشتیبان بگیری ({toFa(storeData.classes.length)} کلاس فعلی).
+          </T>
+        </Sheet>
       </View>
     </NavProvider>
     </SnackbarProvider>

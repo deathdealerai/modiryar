@@ -53,9 +53,11 @@ type PressProps = {
   scaleTo?: number;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** برای ثبت در دفترچهٔ اهداف آموزش (نورافکن راهنما) */
+  innerRef?: any;
 };
 
-export function PressableScale({ children, onPress, style, haptic = 'light', scaleTo = 0.965, disabled, accessibilityLabel }: PressProps) {
+export function PressableScale({ children, onPress, style, haptic = 'light', scaleTo = 0.965, disabled, accessibilityLabel, innerRef }: PressProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const haptics = useHaptics();
 
@@ -64,6 +66,7 @@ export function PressableScale({ children, onPress, style, haptic = 'light', sca
 
   return (
     <Pressable
+      ref={innerRef}
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPressIn={() => to(scaleTo)}

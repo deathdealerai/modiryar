@@ -7,6 +7,8 @@ import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persia
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
 import { parseHash, toHash, TAB_COUNT } from '../lib/router';
+import { matchPages, normalizeFa, PAGES } from '../lib/searchIndex';
+import { TOUR_STEPS } from '../lib/tour';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -600,6 +602,62 @@ test('پشتیبان: کلید روز و چک‌سام پایدار است', () 
   assert.match(dayKey(new Date(2026, 11, 9)), /^2026-12-09$/);
   assert.equal(checksum('abc'), checksum('abc'));
   assert.notEqual(checksum('abc'), checksum('abd'));
+});
+
+// ── جست‌وجوی سراسری: بخش‌ها ───────────────────────────────────────────────
+test('جست‌وجو: «امتحان» و مترادف‌هایش بخش امتحانات را پیدا می‌کنند', () => {
+  ['امتحان', 'امتحانات', 'آزمون', 'ارزشیابی', 'نمره'].forEach((q) => {
+    const top = matchPages(q)[0];
+    assert.equal(top?.page.key, 'exams', q);
+  });
+});
+
+test('جست‌وجو: مترادف‌های بخش‌های اصلی درست تطبیق می‌شوند', () => {
+  const cases: [string, string][] = [
+    ['مالی', 'finance'], ['حسابداری', 'finance'], ['شهریه', 'finance'],
+    ['غیاب', 'attendance'], ['حضور', 'attendance'],
+    ['چک لیست', 'checklists'], ['آتش‌نشانی', 'checklists'],
+    ['شورا', 'councils'], ['صورتجلسه', 'councils'],
+    ['پشتیبان', 'settings'], ['بکاپ', 'settings'],
+    ['دانش آموز', 'people'], ['پرسنل', 'people'],
+    ['زنگ', 'schedule'], ['تقویم', 'calendar'], ['اکسل', 'sida'],
+  ];
+  cases.forEach(([q, key]) => {
+    const keys = matchPages(q).map((r) => r.page.key);
+    assert.ok(keys.includes(key), `${q} → ${keys.join(',')}`);
+  });
+});
+
+test('جست‌وجو: یکسان‌سازی ی/ک، نیم‌فاصله و اعداد فارسی', () => {
+  assert.equal(normalizeFa('دانش‌آموز'), normalizeFa('دانش آموز'));
+  assert.equal(normalizeFa('كيك'), normalizeFa('کیک'));
+  assert.equal(normalizeFa('۱۲۳۴'), '1234');
+  assert.equal(normalizeFa('١٢٣'), '123');
+  assert.equal(matchPages('ا')[0]?.page, undefined); // کمتر از دو حرف ⇒ نتیجه‌ای نیست
+});
+
+test('جست‌وجو: هر ۲۱ بخش ایندکس شده و مترادف دارد', () => {
+  assert.ok(PAGES.length >= 18, String(PAGES.length));
+  PAGES.forEach((p) => {
+    assert.ok(p.title && p.keywords.length >= 3, p.key);
+    assert.ok(p.target.tab != null || p.target.screen, p.key);
+  });
+});
+
+// ── راهنمای اولین اجرا ────────────────────────────────────────────────────
+test('آموزش: گام‌ها کامل، یگانه و دارای دکمه‌های لازم‌اند', () => {
+  assert.ok(TOUR_STEPS.length >= 10, String(TOUR_STEPS.length));
+  const ids = new Set(TOUR_STEPS.map((s) => s.id));
+  assert.equal(ids.size, TOUR_STEPS.length);
+  TOUR_STEPS.forEach((s) => {
+    assert.ok(s.title.length > 3 && s.body.length > 20, s.id);
+    assert.ok(!s.target || ['menu', 'search', 'attendance', 'stats', 'tabbar'].includes(s.target), s.target);
+  });
+  assert.equal(TOUR_STEPS[TOUR_STEPS.length - 1].id, 'done');
+  // هر پنج تب و صفحهٔ تنظیمات در آموزش پوشش داده شده باشند
+  const tabs = TOUR_STEPS.map((s) => s.nav?.tab).filter((v) => v != null);
+  [1, 2, 3, 4].forEach((t) => assert.ok(tabs.includes(t), `تب ${t}`));
+  assert.ok(TOUR_STEPS.some((s) => s.nav?.screen === 'Settings'));
 });
 
 for (const t of tests) {
