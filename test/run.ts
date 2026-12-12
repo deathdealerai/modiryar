@@ -8,7 +8,7 @@ import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
 import { parseHash, toHash, TAB_COUNT } from '../lib/router';
 import { matchPages, normalizeFa, PAGES } from '../lib/searchIndex';
-import { TOUR_STEPS } from '../lib/tour';
+import { TOUR_STEPS, GUIDES, TOUR_SECTIONS } from '../lib/tour';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -651,13 +651,51 @@ test('آموزش: گام‌ها کامل، یگانه و دارای دکمه‌�
   assert.equal(ids.size, TOUR_STEPS.length);
   TOUR_STEPS.forEach((s) => {
     assert.ok(s.title.length > 3 && s.body.length > 20, s.id);
-    assert.ok(!s.target || ['menu', 'search', 'attendance', 'stats', 'tabbar'].includes(s.target), s.target);
+    assert.ok(!s.target || ['menu', 'search', 'attendance', 'stats', 'tabbar', 'help'].includes(s.target), s.target);
   });
   assert.equal(TOUR_STEPS[TOUR_STEPS.length - 1].id, 'done');
   // هر پنج تب و صفحهٔ تنظیمات در آموزش پوشش داده شده باشند
   const tabs = TOUR_STEPS.map((s) => s.nav?.tab).filter((v) => v != null);
   [1, 2, 3, 4].forEach((t) => assert.ok(tabs.includes(t), `تب ${t}`));
   assert.ok(TOUR_STEPS.some((s) => s.nav?.screen === 'Settings'));
+});
+
+// ── آموزش بخش‌به‌بخش (دکمهٔ راهنما) ───────────────────────────────────────
+test('راهنما: شش بخش خواسته‌شده با برچسب‌های دقیق', () => {
+  const titles = TOUR_SECTIONS.map((s) => s.title);
+  assert.deepEqual(titles, ['منو (همبرگری)', 'داشبورد', 'امور آموزشی', 'برنامه‌ریزی', 'امور مالی', 'تقویم']);
+  TOUR_SECTIONS.forEach((s) => {
+    assert.ok(s.icon && s.sub.length > 8, s.id);
+    assert.ok(GUIDES[s.id] && GUIDES[s.id].length >= 3, `${s.id}:${GUIDES[s.id]?.length}`);
+  });
+  assert.deepEqual(Object.keys(GUIDES).sort(), ['calendar', 'dashboard', 'education', 'finance', 'intro', 'menu', 'planner']);
+});
+
+test('راهنما: هر مجموعه گام‌های یگانه، کامل و دارای هدف/توضیح دارد', () => {
+  const allIds = new Set<string>();
+  Object.entries(GUIDES).forEach(([key, steps]) => {
+    assert.ok(steps.length >= 3 && steps.length <= 14, `${key}:${steps.length}`);
+    steps.forEach((s) => {
+      assert.ok(s.id.startsWith('g-') || key === 'intro', s.id);
+      assert.ok(s.title.length > 3 && s.body.length > 25, s.id);
+      // هر گام یا نورافکن دارد یا کارت مرکزی (تا آموزش هیچ‌وقت بی‌جا نشود)
+      assert.ok(!!s.target || s.placement === 'center' || key === 'intro', `${s.id} بدون هدف و بدون placement`);
+      assert.ok(!allIds.has(s.id), `شناسهٔ تکراری: ${s.id}`);
+      allIds.add(s.id);
+    });
+  });
+});
+
+test('راهنما: هر بخش آموزشی روی تب یا هدف درست خودش اشاره می‌کند', () => {
+  const tabOf: Record<string, number> = { education: 1, planner: 2, finance: 3, calendar: 4 };
+  Object.entries(tabOf).forEach(([id, tab]) => {
+    const steps = GUIDES[id as 'education'];
+    assert.ok(steps.some((s) => s.target === `tab-${tab}`), `${id} ⇒ tab-${tab}`);
+  });
+  // منو و داشبورد روی عناصر واقعی نوار بالای داشبورد نورافکن می‌گذارند
+  assert.ok(GUIDES.menu.some((s) => s.target === 'menu'));
+  const dashTargets = GUIDES.dashboard.map((s) => s.target).filter(Boolean);
+  ['stats', 'attendance', 'today-cards', 'search', 'tabbar'].forEach((t) => assert.ok(dashTargets.includes(t), t));
 });
 
 for (const t of tests) {

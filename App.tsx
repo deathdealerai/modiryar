@@ -19,7 +19,7 @@ import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
 import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
 import { Onboarding } from './components/Onboarding';
-import { TOUR_STORAGE_KEY } from './lib/tour';
+import { TOUR_STORAGE_KEY, GUIDES, TOUR_SECTIONS, type TourSectionId } from './lib/tour';
 import { useTourTarget } from './components/tour/registry';
 import { loadJSON, saveJSONStrict } from './lib/storage';
 import { toFa } from './lib/persian';
@@ -64,6 +64,35 @@ const TABS = [
 
 type StackEntry = { name: string; params?: any };
 
+/** دکمهٔ تب پایین — هر تب هدف نورافکن آموزش بخشی خودش را دارد (tab-0 … tab-4) */
+function TabItem({ index, item, active, theme, onPress, haptics }: { index: number; item: (typeof TABS)[number]; active: boolean; theme: any; onPress: () => void; haptics: (k: any) => void }) {
+  const targetRef = useTourTarget(`tab-${index}`);
+  return (
+    <Pressable
+      ref={targetRef as any}
+      onPress={onPress}
+      accessibilityLabel={item.label}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}
+    >
+      <Animated.View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 3,
+          paddingHorizontal: 10,
+          paddingVertical: 5,
+          borderRadius: 16,
+          backgroundColor: active ? theme.primarySoft : 'transparent',
+          transform: [{ scale: active ? 1.02 : 1 }],
+        }}
+      >
+        <Ionicons name={(active ? item.icon : item.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
+        <T size={11.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{item.label}</T>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
 function Shell() {
   const { theme, ready, saveError, clearSaveError } = useStore();
   const insets = useSafeAreaInsets();
@@ -84,6 +113,8 @@ function Shell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [guideId, setGuideId] = useState<TourSectionId | 'intro'>('intro');
+  const [helpOpen, setHelpOpen] = useState(false);
   const [askSample, setAskSample] = useState(false);
   const tabbarRef = useTourTarget('tabbar');
   const { clearSampleData, data: storeData } = useStore();
@@ -142,15 +173,25 @@ function Shell() {
   useEffect(() => {
     let alive = true;
     loadJSON<{ done?: boolean }>(TOUR_STORAGE_KEY, {}).then((v) => {
-      if (alive && !v?.done) setTourOpen(true);
+      if (alive && !v?.done) { setGuideId('intro'); setTourOpen(true); }
     }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
 
   const closeTour = useCallback(({ permanent, finished }: { permanent: boolean; finished: boolean }) => {
+    const wasIntro = guideId === 'intro';
     setTourOpen(false);
     if (permanent || finished) void saveJSONStrict(TOUR_STORAGE_KEY, { done: true, at: Date.now() });
-    setAskSample(true);
+    // پیشنهاد حذف دادهٔ نمونه فقط پس از آموزش کامل (نه آموزش‌های بخشی)
+    if (wasIntro) setAskSample(true);
+  }, [guideId]);
+
+  /** شروع یک مجموعهٔ آموزش: کامل (intro) یا آموزش یک بخش */
+  const startGuide = useCallback((id: TourSectionId | 'intro') => {
+    setHelpOpen(false);
+    setGuideId(id);
+    // کمی تأخیر تا شیت راهنما بسته شود و اندازه‌گیری هدف‌ها درست انجام شود
+    setTimeout(() => setTourOpen(true), 260);
   }, []);
 
   const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any }) => {
@@ -203,7 +244,7 @@ function Shell() {
       case 'People': return <People onBack={goBack} navigate={navigate} initialTab={top.params?.tab} initialClassId={top.params?.classId} focusStudentId={top.params?.studentId} />;
       case 'Documents': return <Documents onBack={goBack} />;
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
-      case 'Settings': return <Settings onBack={goBack} onStartTour={() => setTourOpen(true)} />;
+      case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} />;
       case 'More': return <More navigate={navigate} />;
       default: return null;
     }
@@ -211,7 +252,7 @@ function Shell() {
 
   const renderTab = () => {
     switch (tab) {
-      case 0: return <Dashboard navigate={navigate} goTab={goTab} onSearch={() => setSearchOpen(true)} />;
+      case 0: return <Dashboard navigate={navigate} goTab={goTab} onSearch={() => setSearchOpen(true)} onHelp={() => setHelpOpen(true)} />;
       case 1: return <Education navigate={navigate} />;
       case 2: return <Planner />;
       case 3: return <Finance />;
@@ -248,28 +289,17 @@ function Shell() {
               elevation: 12,
             }}
           >
-            {TABS.map((t, i) => {
-              const active = tab === i;
-              return (
-                <Pressable key={i} onPress={() => { haptics('light'); goTab(i); }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 }}>
-                  <Animated.View
-                    style={{
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 3,
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                      borderRadius: 16,
-                      backgroundColor: active ? theme.primarySoft : 'transparent',
-                      transform: [{ scale: active ? 1.02 : 1 }],
-                    }}
-                  >
-                    <Ionicons name={(active ? t.icon : t.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
-                    <T size={11.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{t.label}</T>
-                  </Animated.View>
-                </Pressable>
-              );
-            })}
+            {TABS.map((t, i) => (
+              <TabItem
+                key={i}
+                index={i}
+                item={t}
+                active={tab === i}
+                theme={theme}
+                haptics={haptics}
+                onPress={() => { haptics('light'); goTab(i); }}
+              />
+            ))}
           </View>
           </View>
         )}
@@ -294,7 +324,69 @@ function Shell() {
         <InstallBanner bottomOffset={stack.length === 0 ? 62 : 12} />
         <Drawer visible={menuOpen} onClose={() => setMenuOpen(false)} onTab={goTab} onScreen={navFromMenu} />
         <GlobalSearch visible={searchOpen} onClose={() => setSearchOpen(false)} onOpen={onSearchPick} />
-        <Onboarding visible={tourOpen} onNavigate={tourNavigate} onClose={closeTour} />
+        <Onboarding
+          visible={tourOpen}
+          steps={GUIDES[guideId]}
+          label={guideId === 'intro' ? undefined : 'آموزش بخش'}
+          onNavigate={tourNavigate}
+          onClose={closeTour}
+        />
+        <Sheet visible={helpOpen} onClose={() => setHelpOpen(false)} title="آموزش کدام قسمت رو می‌خوای؟">
+          <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <Ionicons name="help-circle-outline" size={18} color={theme.primary} />
+            <T size={11.5} color={theme.subtext} style={{ flex: 1, lineHeight: 19 }}>
+              یکی را انتخاب کن؛ همان بخش باز می‌شود و آموزش تصویری گام‌به‌گام (با نورافکن، بعدی و قبلی) اجرا می‌شود.
+            </T>
+          </View>
+          {TOUR_SECTIONS.map((sec) => (
+            <Pressable
+              key={sec.id}
+              onPress={() => startGuide(sec.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`آموزش ${sec.title}`}
+              style={({ pressed }) => ({
+                flexDirection: 'row-reverse',
+                alignItems: 'center',
+                gap: 10,
+                paddingVertical: 10,
+                paddingHorizontal: 12,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: pressed ? theme.primary : theme.border,
+                backgroundColor: pressed ? theme.primarySoft : theme.cardAlt,
+                marginBottom: 8,
+              })}
+            >
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.primary + '1A', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name={sec.icon as any} size={20} color={theme.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T size={13} weight="800">{sec.title}</T>
+                <T size={10.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>{sec.sub}</T>
+              </View>
+              <Ionicons name="chevron-back" size={18} color={theme.muted} />
+            </Pressable>
+          ))}
+          <Pressable
+            onPress={() => startGuide('intro')}
+            accessibilityRole="button"
+            accessibilityLabel="آموزش کامل از ابتدا"
+            style={({ pressed }) => ({
+              flexDirection: 'row-reverse',
+              alignItems: 'center',
+              gap: 10,
+              paddingVertical: 11,
+              paddingHorizontal: 12,
+              borderRadius: 14,
+              backgroundColor: pressed ? theme.primary : theme.primary,
+              marginTop: 4,
+            })}
+          >
+            <Ionicons name="play-circle-outline" size={20} color="#fff" />
+            <T size={13} weight="800" color="#fff" style={{ flex: 1 }}>آموزش کامل برنامه از ابتدا</T>
+            <T size={10.5} color="#fff" style={{ opacity: 0.9 }}>۱۳ گام</T>
+          </Pressable>
+        </Sheet>
         <Sheet visible={askSample} onClose={() => setAskSample(false)} title="داده‌های نمونه">
           <View style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 10, backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12, marginBottom: 12 }}>
             <Ionicons name="information-circle-outline" size={18} color={theme.primary} />

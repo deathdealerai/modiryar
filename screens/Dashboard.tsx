@@ -37,13 +37,15 @@ const MGMT_QUOTES = [
   'کارکنان را چنان پرورش ده که بتوانند بروند؛ و چنان رفتار کن که بخواهند بمانند. — ریچارد برانسون',
 ];
 
-export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string, p?: any) => void; goTab: (i: number) => void; onSearch?: () => void }) {
+export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s: string, p?: any) => void; goTab: (i: number) => void; onSearch?: () => void; onHelp?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, ready } = useStore();
   const menuTarget = useTourTarget('menu');
   const searchTarget = useTourTarget('search');
   const statsTarget = useTourTarget('stats');
+  const todayTarget = useTourTarget('today-cards');
+  const helpTarget = useTourTarget('help');
   const nav = useNav();
   const { isTablet, contentWidth } = useLayout();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -107,9 +109,14 @@ export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string,
           >
             <Ionicons name="search-outline" size={22} color={theme.primary} />
           </Pressable>
-          <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="notifications-outline" size={22} color={theme.subtext} />
-          </View>
+          <PressableScale
+            innerRef={helpTarget}
+            onPress={() => onHelp?.()}
+            accessibilityLabel="راهنما و آموزش بخش‌ها"
+            style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.primary + '1A', borderWidth: 1, borderColor: theme.primary + '40', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="help-circle-outline" size={23} color={theme.primary} />
+          </PressableScale>
         </View>
       </View>
 
@@ -128,7 +135,9 @@ export function Dashboard({ navigate, goTab, onSearch }: { navigate: (s: string,
         />
 
         {/* حلقهٔ پیشرفت کارهای امروز */}
-        <TodayProgress checklists={data.checklists} onOpen={(id) => navigate('Checklist', { id })} />
+        <View ref={todayTarget} collapsable={false}>
+          <TodayProgress checklists={data.checklists} onOpen={(id) => navigate('Checklist', { id })} />
+        </View>
 
         {/* جملهٔ روز */}
         <Stagger index={1} style={{ marginTop: 14 }}>

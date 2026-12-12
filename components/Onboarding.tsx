@@ -12,24 +12,29 @@ import { Ionicons } from '../lib/icons';
 import { useTheme } from './kit/hooks';
 import { T } from './kit/typography';
 import { toFa } from '../lib/persian';
-import { TOUR_STEPS, TourNav } from '../lib/tour';
+import { TOUR_STEPS, TourNav, TourStep } from '../lib/tour';
 import { measureTourTarget, TourRect } from './tour/registry';
 
 type Props = {
   visible: boolean;
+  /** مجموعهٔ گام‌ها؛ پیش‌فرض آموزش کامل اولین اجرا */
+  steps?: TourStep[];
+  /** عنوان کوتاه مجموعه (مثلاً «آموزش بخش امور مالی») */
+  label?: string;
   onNavigate: (nav?: TourNav) => void;
   /** بستن: done=true یعنی دیگر خودکار نشان داده نشود */
   onClose: (opts: { permanent: boolean; finished: boolean }) => void;
 };
 
-export function Onboarding({ visible, onNavigate, onClose }: Props) {
+export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props) {
+  const STEPS = steps && steps.length ? steps : TOUR_STEPS;
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<TourRect | null>(null);
 
-  const step = TOUR_STEPS[Math.min(i, TOUR_STEPS.length - 1)];
-  const isLast = i >= TOUR_STEPS.length - 1;
+  const step = STEPS[Math.min(i, STEPS.length - 1)];
+  const isLast = i >= STEPS.length - 1;
   const isFirst = i === 0;
 
   useEffect(() => {
@@ -37,7 +42,7 @@ export function Onboarding({ visible, onNavigate, onClose }: Props) {
       setI(0);
       setRect(null);
     }
-  }, [visible]);
+  }, [visible, steps]);
 
   // رفتن به مقصد گام و اندازه‌گیری هدف برای نورافکن
   useEffect(() => {
@@ -54,11 +59,11 @@ export function Onboarding({ visible, onNavigate, onClose }: Props) {
       alive = false;
       clearTimeout(t);
     };
-  }, [visible, i, step, onNavigate]);
+  }, [visible, i, step, onNavigate, steps]);
 
   const go = useCallback((delta: number) => {
-    setI((v) => Math.min(TOUR_STEPS.length - 1, Math.max(0, v + delta)));
-  }, []);
+    setI((v) => Math.min(STEPS.length - 1, Math.max(0, v + delta)));
+  }, [STEPS]);
 
   const finish = useCallback((opts: { permanent: boolean; finished: boolean }) => onClose(opts), [onClose]);
 
@@ -129,7 +134,7 @@ export function Onboarding({ visible, onNavigate, onClose }: Props) {
               </View>
               <View style={{ flex: 1 }}>
                 <T size={15} weight="800" numberOfLines={2}>{step.title}</T>
-                <T size={10.5} color={theme.muted} style={{ marginTop: 2 }}>گام {toFa(i + 1)} از {toFa(TOUR_STEPS.length)}</T>
+                <T size={10.5} color={theme.muted} style={{ marginTop: 2 }}>{label ? `${label} · ` : ''}گام {toFa(i + 1)} از {toFa(STEPS.length)}</T>
               </View>
               <Pressable onPress={() => finish({ permanent: false, finished: false })} hitSlop={10} accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close" size={17} color={theme.subtext} />
@@ -138,7 +143,7 @@ export function Onboarding({ visible, onNavigate, onClose }: Props) {
 
             {/* نوار پیشرفت */}
             <View style={{ height: 4, borderRadius: 3, backgroundColor: theme.cardAlt, overflow: 'hidden', marginBottom: 12, flexDirection: 'row-reverse' }}>
-              <View style={{ width: `${((i + 1) / TOUR_STEPS.length) * 100}%`, height: 4, backgroundColor: theme.accent }} />
+              <View style={{ width: `${((i + 1) / STEPS.length) * 100}%`, height: 4, backgroundColor: theme.accent }} />
             </View>
 
             <ScrollView style={{ maxHeight: 150 }} showsVerticalScrollIndicator={false}>
@@ -186,7 +191,7 @@ export function Onboarding({ visible, onNavigate, onClose }: Props) {
 
             {/* نقطه‌های گام */}
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 10 }}>
-              {TOUR_STEPS.map((s, idx) => (
+              {STEPS.map((s, idx) => (
                 <Pressable key={s.id} accessibilityLabel={`گام ${toFa(idx + 1)}`} onPress={() => setI(idx)} hitSlop={6}>
                   <View style={{ width: idx === i ? 16 : 5, height: 5, borderRadius: 3, backgroundColor: idx === i ? theme.primary : theme.border }} />
                 </Pressable>

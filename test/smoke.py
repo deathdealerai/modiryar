@@ -121,6 +121,48 @@ with sync_playwright() as p:
         check('دکمه‌های آموزش', False, str(e)[:120])
     fresh.close()
 
+    # ۸) دکمهٔ راهنما در نوار بالا: پاپ‌آپ شش‌گزینه‌ای و آموزش هر بخش
+    hp = browser.new_context(viewport={'width': 430, 'height': 940})
+    hp.add_init_script(
+        "try{localStorage.setItem('modiryar.install.dismissed','1');"
+        "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+        "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
+    )
+    hpage = hp.new_page()
+    hpage.on('pageerror', lambda e: errors.append(str(e)))
+    hpage.goto(BASE + '/', wait_until='networkidle')
+    hpage.wait_for_timeout(2600)
+    check('دکمهٔ راهنما جای آیکون زنگ را گرفته', hpage.get_by_label('راهنما و آموزش بخش‌ها').count() > 0)
+    try:
+        hpage.get_by_label('راهنما و آموزش بخش‌ها').click()
+        hpage.wait_for_timeout(700)
+        check('پاپ‌آپ «آموزش کدام قسمت رو می‌خوای؟» باز شد', hpage.get_by_text('آموزش کدام قسمت رو می‌خوای؟').count() > 0)
+        labels = ['منو (همبرگری)', 'داشبورد', 'امور آموزشی', 'برنامه‌ریزی', 'امور مالی', 'تقویم']
+        missing = [l for l in labels if hpage.get_by_label(f'آموزش {l}').count() == 0]
+        check('شش گزینهٔ خواسته‌شده در پاپ‌آپ هست', not missing, str(missing))
+        hpage.get_by_label('آموزش امور مالی').click()
+        hpage.wait_for_timeout(1800)
+        check('انتخاب «امور مالی» آموزش مالی را شروع می‌کند', hpage.get_by_text('تب امور مالی').count() > 0)
+        hpage.wait_for_timeout(400)
+        check('مسیر آموزش مالی نشان داده می‌شود', hpage.get_by_text('آموزش بخش · گام ۱ از ۳', exact=False).count() > 0)
+        hpage.get_by_label('گام بعدی').click()
+        hpage.wait_for_timeout(1000)
+        check('گام دوم آموزش مالی', hpage.get_by_text('ثبت سند').count() > 0)
+        hpage.get_by_label('بستن آموزش').click()
+        hpage.wait_for_timeout(800)
+        check('آموزش بخشی، پیشنهاد حذف دادهٔ نمونه نمی‌آورد', hpage.get_by_text('پاک کردن داده‌های نمونه').count() == 0)
+        # آموزش کامل هم از همان پاپ‌آپ شروع می‌شود (دکمهٔ راهنما در داشبورد است)
+        hpage.goto(BASE + '/', wait_until='networkidle')
+        hpage.wait_for_timeout(2400)
+        hpage.get_by_label('راهنما و آموزش بخش‌ها').click()
+        hpage.wait_for_timeout(600)
+        hpage.get_by_label('آموزش کامل از ابتدا').click()
+        hpage.wait_for_timeout(1600)
+        check('«آموزش کامل از ابتدا» تور ۱۳ گامی را اجرا می‌کند', hpage.get_by_text('به مدیریار خوش آمدی').count() > 0 and hpage.get_by_text('گام ۱ از ۱۳', exact=False).count() > 0)
+    except Exception as e:
+        check('مسیر دکمهٔ راهنما', False, str(e)[:140])
+    hp.close()
+
     check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
     browser.close()
 
