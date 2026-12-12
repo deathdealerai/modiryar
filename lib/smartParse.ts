@@ -44,6 +44,8 @@ export type Mapping = {
   headers: string[];              // عنوان هر ستون (اگر بود)
   columns: { index: number; header: string; role: ColRole }[];
   familyFirst: boolean;
+  /** منبع تشخیص ترتیب: سرستون، محتوای فایل، یا انتخاب دستی کاربر */
+  orderSource?: 'override' | 'header' | 'data' | 'none';
 };
 
 export type SmartResult = {
@@ -322,6 +324,34 @@ export function detectFamilyFirst(headers: string[]): boolean {
   return false;
 }
 
+/**
+ * تشخیص ترتیب نام از «خود داده‌ها» (نه از سرستون).
+ *
+ * چرا لازم شد: در PDFهای مدارس، سرستون‌ها یا وجود ندارند یا جابه‌جا/ناخوانا
+ * استخراج می‌شوند؛ در نتیجه نام‌ها به شکل «اسعدی رضا» (خانوادگی + نام)
+ * وارد اپ می‌شدند. اینجا از واژگان نام/خانوادگی استفاده می‌کنیم: اگر در بیشتر
+ * ردیف‌ها کلمهٔ اول «شهرت‌مانند» و کلمهٔ آخر «نام کوچک» باشد، یعنی فایل
+ * خانوادگی‌اول است.
+ */
+export function detectFamilyFirstFromData(names: string[]): boolean {
+  let fam = 0;
+  let name = 0;
+  for (const raw of names) {
+    const w = String(raw || '').replace(/\u200c/g, ' ').split(/\s+/).filter(Boolean);
+    if (w.length < 2) continue;
+    const a = normWord(w[0]);
+    const b = normWord(w[w.length - 1]);
+    if (!a || !b) continue;
+    const aFirst = FIRST_NAMES.has(a);
+    const aSurname = !aFirst && (SURNAMES.has(a) || looksSurname(a));
+    const bFirst = FIRST_NAMES.has(b);
+    const bSurname = !bFirst && (SURNAMES.has(b) || looksSurname(b));
+    if (aSurname && bFirst) fam += bSurname ? 1 : 3;
+    else if (aFirst && bSurname) name += aSurname ? 1 : 3;
+  }
+  return fam >= 3 && fam > name * 1.5;
+}
+
 export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean; roleOverrides?: Record<number, ColRole> } = {}): SmartResult {
   let famFirst = !!opts.familyFirst;
   const rows = (grid || []).map((r) => (r || []).map((c) => cleanText(c == null ? '' : String(c))));
@@ -348,7 +378,8 @@ export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean
   }
   const headerCells = headerRow >= 0 ? norm[headerRow] : new Array(width).fill('');
   // اگر کاربر ترتیب را دستی تعیین نکرده، از خود سرستون‌ها حدس بزن
-  if (opts.familyFirst === undefined) famFirst = detectFamilyFirst(headerCells);
+  let orderSource: 'override' | 'header' | 'data' | 'none' = opts.familyFirst === undefined ? 'none' : 'override';
+  if (opts.familyFirst === undefined && detectFamilyFirst(headerCells)) { famFirst = true; orderSource = 'header'; }
   // ستون‌هایی که سرستون‌شان صریحاً «کد/نمره/ملاحظات» است، هرگز نباید از روی داده حدس زده شوند
   const blocked = new Set<number>();
   if (headerRow >= 0) {
@@ -503,6 +534,28 @@ export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean
     out.push(st);
   }
 
+  // ۴.۵) ترتیب نام از محتوای خودِ فایل اصلاح می‌شود
+  // (وقتی سرستون نبود یا ناخوانا بود و فایل «خانوادگی + نام» نوشته شده)
+  // اگر ستون‌های «نام» و «نام خانوادگی» جدا هستند، ترتیب را همان‌ها تعیین می‌کنند؛
+  // ولی وقتی فقط یک ستون نام داریم (حتی اگر اشتباهاً «نام کوچک» برچسب خورده باشد)
+  // ترتیب را از محتوای ردیف‌ها می‌فهمیم.
+  const splitNameColumns = roles.includes('first') && roles.includes('last');
+  if (opts.familyFirst === undefined && !splitNameColumns) {
+    if (detectFamilyFirstFromData(out.map((x) => x.name))) {
+      for (const st of out) {
+        const sw = splitFamilyFirst(st.name);
+        if (sw) {
+          st.name = `${sw.first} ${sw.last}`;
+          st.firstName = sw.first;
+          st.lastName = sw.last;
+        }
+      }
+      famFirst = true;
+      orderSource = 'data';
+      warnings.push('در فایل، نام خانوادگی پیش از نام نوشته شده بود؛ ترتیب نام‌ها اصلاح شد.');
+    }
+  }
+
   // ۵) حذف تکراری‌ها
   const seen = new Set<string>();
   const students = out.filter((s) => {
@@ -520,6 +573,7 @@ export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean
       .map((role, index) => ({ index, header: headerCells[index] || '', role }))
       .filter((c) => !!c.header || (c.role !== 'other' && colValues[c.index].some((v) => v))),
     familyFirst: famFirst,
+    orderSource,
   };
 
   if (headerRow < 0) warnings.push('سرستون پیدا نشد؛ نقش ستون‌ها از روی داده‌ها حدس زده شد.');

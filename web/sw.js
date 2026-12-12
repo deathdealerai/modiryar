@@ -6,7 +6,7 @@
  *   بقیه → network با fallback به کش
  * نسخه را با هر انتشار عوض کن تا کش قدیمی پاک شود.
  */
-const VERSION = 'modiryar-v17';
+const VERSION = 'modiryar-v18';
 
 // فهرست باندل‌های هش‌دار که inject-offline.sh هنگام بیلد در همین جا تزریق می‌کند
 const BUILD_ASSETS = __BUILD_ASSETS__;
@@ -15,9 +15,9 @@ const CORE = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/icons/v2/icon-192.png',
-  '/icons/v2/icon-512.png',
-  '/icons/v2/apple-touch-icon.png',
+  '/icons/v3/icon-192.png',
+  '/icons/v3/icon-512.png',
+  '/icons/v3/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {

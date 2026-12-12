@@ -30,7 +30,9 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
               <Ionicons name="close" size={18} color={theme.subtext} />
             </Pressable>
           </View>
+          {/* flexShrink لازم است؛ وگرنه محتوای بلند از قاب شیت بیرون می‌زند و اسکرول نمی‌شود */}
           <ScrollView
+            style={{ flexShrink: 1 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
             automaticallyAdjustKeyboardInsets

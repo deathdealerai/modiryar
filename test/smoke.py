@@ -281,6 +281,49 @@ with sync_playwright() as p:
         check('مسیر دکمهٔ راهنما', False, str(e)[:140])
     hp.close()
 
+
+    # ── وارد کردن اطلاعات (CSV): تکرار، اسکرول و دکمهٔ تأیید ──────────────
+    try:
+        import tempfile, os
+        ipage = browser.new_page(viewport={'width': 430, 'height': 940}, device_scale_factor=2)
+        ipage.add_init_script(
+            "try{localStorage.setItem('modiryar.install.dismissed','1');"
+            "localStorage.setItem('modiryar.update.dismissed.v1','1');"
+            "localStorage.setItem('modiryar.tour.v1', JSON.stringify({done:true}));}catch(e){}"
+        )
+        csv = 'ردیف,نام و نام خانوادگی,نام پدر,تلفن همراه,تاریخ تولد\n'
+        csv += '1,علی رضایی,حسین,09120000001,1394/01/01\n'      # از قبل در کلاس است
+        csv += '2,دانش‌آموز آزمون,اکبر,09121234567,1394/02/02\n'   # تازه
+        f = os.path.join(tempfile.gettempdir(), 'modiryar-smoke-import.csv')
+        with open(f, 'w', encoding='utf-8') as fh:
+            fh.write(csv)
+        ipage.goto(BASE + '/#/People', wait_until='networkidle')
+        ipage.wait_for_timeout(2500)
+        before = ipage.locator('[aria-label^="پروندهٔ"]').count()
+        with ipage.expect_file_chooser() as fc:
+            ipage.get_by_label('وارد کردن اطلاعات').click()
+        fc.value.set_files(f)
+        ipage.wait_for_timeout(3000)
+        body = ipage.locator('body').inner_text()
+        check('ورود اطلاعات: دانش‌آموز تکراری شناسایی شد', 'تکراری' in body)
+        # تا انتهای شیت اسکرول می‌کنیم؛ دکمهٔ تأیید باید در دسترس شود
+        for _ in range(6):
+            ipage.mouse.move(215, 600)
+            ipage.mouse.wheel(0, 800)
+            ipage.wait_for_timeout(220)
+        confirm = ipage.get_by_text('دانش‌آموز به کلاس', exact=False).first
+        visible = confirm.count() > 0 and confirm.is_visible()
+        check('ورود اطلاعات: شیت اسکرول می‌شود و دکمهٔ تأیید در دسترس است', visible)
+        if visible:
+            confirm.click()
+            ipage.wait_for_timeout(1600)
+            after = ipage.locator('[aria-label^="پروندهٔ"]').count()
+            check('ورود اطلاعات: فقط دانش‌آموز تازه افزوده شد (بدون تکرار)', after == before + 1, f'{before}→{after}')
+            check('ورود اطلاعات: پیام خلاصه نمایش داده شد', 'افزوده شد' in ipage.locator('body').inner_text())
+        ipage.close()
+    except Exception as e:
+        check('مسیر وارد کردن اطلاعات', False, str(e)[:140])
+
     check('هیچ خطای اجرایی در صفحه رخ نداد', len(errors) == 0, '؛ '.join(errors[:2]))
     browser.close()
 

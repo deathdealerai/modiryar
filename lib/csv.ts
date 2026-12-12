@@ -8,12 +8,23 @@ export type { ParsedStudent, Mapping };
 export { rowsToStudents, toEnDigits };
 export { parseStudentGrid };
 
+/** متن CSV/TSV (فایل یا چسبانده‌شده) را به شبکهٔ متنی تبدیل می‌کند */
+export function csvTextToGrid(text: string): string[][] {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  return clean
+    .split(/\r?\n/)
+    .map((line) => splitCsvLine(line))
+    .filter((r) => r.some((c) => String(c).trim()));
+}
+
 /** متن CSV/TSV چسبانده‌شده را به دانش‌آموز تبدیل می‌کند (سازگار با نسخهٔ قبل) */
 export function parseStudents(text: string): ParsedStudent[] {
-  const lines = String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const rows = lines.map((line) => splitCsvLine(line));
-  return rowsToStudents(rows);
+  return rowsToStudents(csvTextToGrid(text));
 }
+
+/** آیا این فایل متنی است (CSV/TSV/TXT) و باید با متن‌خوان خوانده شود؟ */
+const isTextFile = (name: string, mime?: string): boolean =>
+  /\.(csv|tsv|txt)$/i.test(name || '') || /^text\//.test(mime || '');
 
 /** جداسازی سلول‌های CSV با احترام به نقل‌قول ("...") */
 function splitCsvLine(line: string): string[] {
@@ -130,6 +141,12 @@ export async function pickStudentsFile(): Promise<PickResult> {
                 .catch(() => finish({ students: [], grid: [], error: 'pdf-unsupported' }));
               return;
             }
+            if (isTextFile(f.name, f.type)) {
+              const grid = csvTextToGrid(new TextDecoder('utf-8').decode(new Uint8Array(buf)));
+              const students = rowsToStudents(grid);
+              finish({ students, grid, fileName: f.name, error: students.length ? undefined : 'empty' });
+              return;
+            }
             workbookToGrid(new Uint8Array(buf), 'array')
               .then((grid) => {
                 const students = rowsToStudents(grid);
@@ -166,6 +183,12 @@ export async function pickStudentsFile(): Promise<PickResult> {
     const uri = res.assets[0].uri;
     const name = res.assets[0].name || '';
     const isPdf = /\.pdf$/i.test(name) || (res.assets[0].mimeType || '') === 'application/pdf';
+    if (!isPdf && isTextFile(name, res.assets[0].mimeType || '')) {
+      const text = await FileSystem.readAsStringAsync(uri, { encoding: 'utf8' as any });
+      const grid = csvTextToGrid(text);
+      const students = rowsToStudents(grid);
+      return { students, grid, fileName: name, error: students.length ? undefined : 'empty' };
+    }
     const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' as any });
     if (isPdf) {
       try {

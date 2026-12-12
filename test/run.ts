@@ -12,6 +12,8 @@ import { TOUR_STEPS, GUIDES, TOUR_SECTIONS } from '../lib/tour';
 import { checklistDayReport, itemStatus, nextCheckStatus, setItemStatus, checklistDayTouched } from '../lib/domain/checklist';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
+import { parseStudentGrid, detectFamilyFirstFromData } from '../lib/smartParse';
+import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain/students';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -797,6 +799,94 @@ test('مهاجرت: حضور و غیاب و چک‌لیست روزبه‌روز 
   const empty = migrate({} as any);
   assert.deepEqual(empty.attendance, {} as any);
   assert.equal(typeof empty.checklistDays, 'object');
+});
+
+
+// ─────────────── وارد کردن اطلاعات: تکرار، تکمیل و ترتیب نام ───────────────
+const FAM_FIRST = [
+  'اسعدی علی رضا', 'باقری امیرفاضل', 'پورحسینی محمدحسن', 'جنتی امیرعلی',
+  'سبیلی دشتکی علی رضا', 'قاسمی پورمیل سفید حامد', 'موسوی رهیزی سیدمحمد',
+  'لشکری دوست علی اصغر', 'نظری علمدارلو امیرمحمد', 'کیومرثی محمدمبین',
+];
+const NAME_FIRST = ['علی رضایی', 'محمد احمدی', 'رضا کریمی', 'امیر حسینی', 'سعید مرادی', 'مهدی نوری'];
+
+test('وارد کردن اطلاعات: ترتیب «نام خانوادگی + نام» در PDF از خود داده‌ها تشخیص و اصلاح می‌شود', () => {
+  assert.equal(detectFamilyFirstFromData(FAM_FIRST), true);
+  assert.equal(detectFamilyFirstFromData(NAME_FIRST), false);
+  // سرستون گمراه‌کننده (مثل PDFهای مدرسه) هم نتیجه را خراب نمی‌کند
+  const grid = [['ردیف', 'نام و نام خانوادگی'], ...FAM_FIRST.map((n, i) => [String(i + 1), n])];
+  const r = parseStudentGrid(grid);
+  assert.equal(r.mapping.familyFirst, true);
+  assert.equal(r.mapping.orderSource, 'data');
+  const names = r.students.map((s) => s.name);
+  assert.ok(names.includes('علی رضا اسعدی'), names.join(' | '));
+  assert.ok(names.includes('سیدمحمد موسوی رهیزی'), names.join(' | '));
+  assert.ok(names.includes('حامد قاسمی پورمیل سفید'), names.join(' | '));
+  assert.ok(!names.includes('اسعدی علی رضا'));
+});
+
+test('وارد کردن اطلاعات: فایل «نام + نام خانوادگی» دست‌نخورده می‌ماند', () => {
+  const grid = [
+    ['ردیف', 'نام و نام خانوادگی', 'نام پدر'],
+    ...NAME_FIRST.map((n, i) => [String(i + 1), n, 'حسین']),
+  ];
+  const r = parseStudentGrid(grid);
+  assert.equal(r.mapping.familyFirst, false);
+  assert.deepEqual(r.students.map((s) => s.name).slice(0, 3), ['علی رضایی', 'محمد احمدی', 'رضا کریمی']);
+});
+
+test('وارد کردن اطلاعات: دانش‌آموز تکراری دوباره ثبت نمی‌شود', () => {
+  const existing = [
+    { id: 's1', name: 'علی رضایی', fatherName: 'حسین', parentPhone: '09120000001' },
+    { id: 's2', name: 'محمد  احمدی', nationalId: '0021234567' },
+  ];
+  const rows = [
+    { name: 'علی رضایی', parentPhone: '۰۹۱۲۰۰۰۰۰۰۱' },        // همان دانش‌آموز، با ارقام فارسی
+    { name: 'محمد احمدی', nationalId: '0021234567' },            // با کد ملی
+    { name: 'رضا کریمی', parentPhone: '09120000003' },           // تازه
+  ];
+  const res = mergeImportedStudents(existing as any, rows as any, () => 'new');
+  assert.equal(res.added.length, 1);
+  assert.equal(res.added[0].name, 'رضا کریمی');
+  assert.equal(res.duplicates, 2);
+  assert.deepEqual(res.statuses, ['duplicate', 'duplicate', 'new']);
+  assert.equal(res.updates.length, 0);
+});
+
+test('وارد کردن اطلاعات: فقط فیلدهای خالی پر می‌شوند و دادهٔ موجود پاک نمی‌شود', () => {
+  const existing = [{ id: 's1', name: 'علی رضایی', fatherName: 'حسین', parentPhone: '', birthDate: '' }];
+  const rows = [{
+    name: 'علی رضایی',
+    fatherName: 'محمد',            // مقدار موجود نباید عوض شود (حتی اگر در فایل متفاوت باشد)
+    parentPhone: '09121111111',    // خالی بود ⇒ پر می‌شود
+    birthDate: '1394/03/12',       // خالی بود ⇒ پر می‌شود
+  }];
+  const res = mergeImportedStudents(existing as any, rows as any, () => 'new');
+  assert.equal(res.added.length, 0);
+  assert.equal(res.updates.length, 1);
+  assert.deepEqual(res.updates[0].patch, { parentPhone: '09121111111', birthDate: '1394/03/12' });
+  assert.ok(!('fatherName' in res.updates[0].patch));
+});
+
+test('وارد کردن اطلاعات: تکرار داخل خودِ فایل هم یک‌بار ثبت می‌شود', () => {
+  const rows = [
+    { name: 'سعید مرادی', parentPhone: '' },
+    { name: 'سعید  مرادی', parentPhone: '09120000005' },
+    { name: 'مهدی نوری' },
+  ];
+  const res = mergeImportedStudents([] as any, rows as any, () => `id-${Math.random()}`);
+  assert.equal(res.added.length, 2);
+  assert.equal(res.duplicates, 1);
+  assert.equal(res.added[0].parentPhone, '09120000005'); // فیلد خالی همان ردیف تکمیل شد
+  assert.equal(mergeSummary(res as any), '۲ دانش‌آموز افزوده شد · ۱ تکراری نادیده گرفته شد');
+});
+
+test('وارد کردن اطلاعات: نام هم‌نام ولی نویسه‌های متفاوت (ي/ی، فاصلهٔ اضافه) هم شناسایی می‌شود', () => {
+  const a = identityKeys({ name: 'كريمي  رضا' } as any);
+  const b = identityKeys({ name: 'کریمی رضا' } as any);
+  assert.ok(a.some((k) => b.includes(k)));
+  const c = identityKeys({ name: 'کریمی محسن' } as any);
+  assert.ok(!a.some((k) => c.includes(k)));
 });
 
 for (const t of tests) {

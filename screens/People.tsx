@@ -13,6 +13,7 @@ import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
 import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
 import { useUndo } from '../components/kit/snackbar';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
+import { mergeImportedStudents, mergeSummary } from '../lib/domain/students';
 
 function openSms(phone: string, body?: string) {
   const sep = Platform.OS === 'ios' ? '&' : '?';
@@ -234,18 +235,29 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     }
   };
 
+  // دانش‌آموز تکراری دوباره ثبت نمی‌شود؛ فقط فیلدهای خالی‌اش پر می‌شود
   const doImport = () => {
     if (!iRows.length) return;
+    const target = (data.classes || []).find((c) => c.id === classId);
+    const res = mergeImportedStudents(target?.students || [], iRows, uid);
     update((d) => ({
       ...d,
-      classes: d.classes.map((c) => c.id !== classId ? c : {
-        ...c,
-        students: [...c.students, ...iRows.map((p) => ({ id: uid(), name: p.name, fatherName: p.fatherName, parentPhone: p.parentPhone, nationalId: p.nationalId, birthDate: p.birthDate }))],
+      classes: d.classes.map((c) => {
+        if (c.id !== classId) return c;
+        const patches = new Map(res.updates.map((u) => [u.id, u.patch]));
+        const students = c.students.map((s) => (patches.has(s.id) ? { ...s, ...patches.get(s.id)! } : s));
+        return { ...c, students: [...students, ...res.added] };
       }),
     }));
+    undo.show(mergeSummary(res), undefined, { icon: 'checkmark-circle-outline', ms: 5000 });
     setIGrid([]); setIOpen(false);
   };
   const importCount = iRows.length;
+  // پیش‌نمایش: کدام ردیف تازه است و کدام از قبل در کلاس هست
+  const importPreview = useMemo(
+    () => mergeImportedStudents(cls?.students || [], iRows, () => 'preview'),
+    [cls, iRows],
+  );
 
   const reps = cls ? cls.students.filter((s) => s.isRep) : [];
 
@@ -515,7 +527,11 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             </T>
             <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>
               <Row gap={8}><Ionicons name="document-text-outline" size={18} color={theme.primary} /><T size={13} weight="800" face="body" color={theme.primary}>{toFa(importCount)} دانش‌آموز شناسایی شد</T></Row>
-              <T size={11.5} color={theme.subtext} style={{ marginTop: 4 }}>به کلاس «{cls?.name || '—'}» افزوده می‌شوند.</T>
+              <T size={11.5} color={theme.subtext} style={{ marginTop: 4 }}>
+                {importPreview.duplicates
+                  ? `${toFa(importPreview.added.length)} نفر تازه به کلاس «${cls?.name || '—'}» افزوده می‌شوند و ${toFa(importPreview.duplicates)} نفر که از قبل در کلاس هستند، فقط اطلاعات خالی‌شان تکمیل می‌شود.`
+                  : `به کلاس «${cls?.name || '—'}» افزوده می‌شوند.`}
+              </T>
             </Card>
             {iParsed && iParsed.mapping.columns.length > 0 && (
               <Card style={{ marginBottom: 10, backgroundColor: theme.cardAlt }}>
@@ -586,20 +602,31 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                 )}
               </Card>
             )}
-            {iRows.slice(0, 6).map((r, i) => (
-              <Row key={i} gap={8} style={{ justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
-                <View style={{ flex: 1 }}>
-                  <T size={12.5} weight="600" numberOfLines={1}>{r.name}</T>
-                  <T size={11.5} color={theme.muted} numberOfLines={1}>
-                    {[r.fatherName ? `پدر: ${r.fatherName}` : '', r.nationalId ? `کد ملی ${toFa(r.nationalId)}` : '', r.parentPhone ? toFa(r.parentPhone) : ''].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ندارد'}
-                  </T>
-                </View>
-                <Ionicons name="checkmark-circle" size={17} color={theme.success} />
-              </Row>
-            ))}
-            {iRows.length > 6 && <T size={11.5} color={theme.muted} style={{ marginTop: 6 }}>و {toFa(iRows.length - 6)} نفر دیگر…</T>}
+            {iRows.map((r, i) => {
+              const dup = importPreview.statuses[i] === 'duplicate';
+              return (
+                <Row key={`${r.name}-${i}`} gap={8} style={{ justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
+                  <View style={{ flex: 1 }}>
+                    <T size={12.5} weight="600" numberOfLines={1}>{r.name}</T>
+                    <T size={11.5} color={theme.muted} numberOfLines={1}>
+                      {[r.fatherName ? `پدر: ${r.fatherName}` : '', r.nationalId ? `کد ملی ${toFa(r.nationalId)}` : '', r.parentPhone ? toFa(r.parentPhone) : ''].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ندارد'}
+                    </T>
+                  </View>
+                  <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
+                    <Ionicons name={dup ? 'refresh-circle-outline' : 'checkmark-circle'} size={17} color={dup ? theme.warning : theme.success} />
+                    <T size={10.5} weight="700" color={dup ? theme.warning : theme.success}>{dup ? 'تکراری' : 'تازه'}</T>
+                  </View>
+                </Row>
+              );
+            })}
             <View style={{ height: 12 }} />
-            <Button label={`افزودن ${toFa(importCount)} دانش‌آموز به کلاس`} icon="cloud-upload-outline" onPress={doImport} />
+            <Button
+              label={importPreview.added.length
+                ? `افزودن ${toFa(importPreview.added.length)} دانش‌آموز به کلاس`
+                : 'تکمیل اطلاعات دانش‌آموزان کلاس'}
+              icon="cloud-upload-outline"
+              onPress={doImport}
+            />
             <Button label="انتخاب فایل دیگر" icon="folder-open-outline" variant="ghost" onPress={openExcelImport} style={{ marginTop: 8 }} />
           </>
         )}
