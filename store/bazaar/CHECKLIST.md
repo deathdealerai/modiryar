@@ -7,7 +7,8 @@
 - [ ] JDK 17 نصب است → `java -version`
 - [ ] کد پروژه روی رایانه است → `npm install`
 - [ ] کلید امضا در `keystore/modiryar-release.keystore` است
-- [ ] اثر انگشت درست است → `keytool -list -v … -alias modiryar | grep SHA256` → `C6:45:F2:60:1D:…:4F:2D`
+- [ ] پشتیبان کلید (فلش + فضای ابری) گرفته شد
+- [ ] اثر انگشت درست است → `keytool -list -v … -alias modiryar | grep SHA256` → `85:F0:26:3C:…:E2:D5`
 
 ## ساخت APK
 - [ ] `bash scripts/setup-android.sh` (یک‌بار)

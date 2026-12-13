@@ -68,7 +68,7 @@ fi
 [ -n "$KS" ] && [ -f "$KS" ] || die "کلید امضا پیدا نشد. فایل modiryar-release.keystore را در keystore/ بگذار (راهنما: store/bazaar/README.md → «کلید امضا»)"
 export MODIRYAR_STORE_FILE="$KS"
 ok "کلید: $KS"
-inf "اثر انگشت مورد انتظار: C6:45:F2:60:1D:…:4F:2D (SHA256)"
+inf "اثر انگشت کلید بازار (SHA256): 85:F0:26:3C:…:E2:D5"
 
 # ---------- ۲) پروژهٔ اندروید ---------------------------------------------------
 if [ ! -f android/app/build.gradle ]; then

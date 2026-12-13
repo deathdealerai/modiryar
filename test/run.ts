@@ -1095,7 +1095,7 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
 
   // راهنما باید مسیر کلید و اثر انگشت را صریح بگوید
   const readme = readFileSync('store/bazaar/README.md', 'utf8');
-  for (const k of ['ir.moallemaneha.modiryar', 'pishkhan.cafebazaar.ir', 'C6:45:F2:60', 'privacy.html']) {
+  for (const k of ['ir.moallemaneha.modiryar', 'pishkhan.cafebazaar.ir', '85:F0:26', 'privacy.html']) {
     assert.ok(readme.includes(k), `مقدار «${k}» در راهنما نیست`);
   }
 });

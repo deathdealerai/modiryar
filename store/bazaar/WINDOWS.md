@@ -5,39 +5,33 @@
 
 ---
 
-## الف) انتقال کلید امضا (۵ دقیقه)
+## الف) کلید امضا
 
-کلید امضا هویت برنامه در بازار است. فایل `bazaar-keystore-base64.txt` (همراه پروژه به تو داده شد)
-فقط یک خط طولانی Base64 است.
+کلید امضا هویت برنامهٔ تو در بازار است و **یک‌بار برای همیشه** ساخته می‌شود.
 
-### ۱) فایل را روی رایانه ذخیره کن
-- فایل `bazaar-keystore-base64.txt` را از پنل فایل‌ها دانلود کن و در `C:\modiryar-build\` بگذار.
+### ۱) اگر کلید را از قبل داری
+فایل `modiryar-release.keystore` را در پوشهٔ `keystore\` پروژه بگذار (قدم الف/۳) و برو سراغ پشتیبان‌گیری (الف/۴).
+اثر انگشت درست: `85:F0:26:3C:06:85:20:AF:9B:BA…:E2:D5`
 
-### ۲) تبدیل به فایل keystore — PowerShell
+### ۲) اگر کلید نداری — ساختن کلید (PowerShell، بعد از نصب JDK)
 ```powershell
-cd C:\modiryar-build
-$b64 = (Get-Content .\bazaar-keystore-base64.txt -Raw) -replace '\s',''
-[IO.File]::WriteAllBytes("C:\modiryar-build\modiryar-release.keystore", [Convert]::FromBase64String($b64))
-Get-Item .\modiryar-release.keystore | Select-Object Name, Length
+$jdk=(Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory | Where-Object Name -like "jdk-17*" | Select-Object -First 1).FullName
+$kt="$jdk\bin\keytool.exe"
+New-Item -ItemType Directory -Force C:\modiryar-build | Out-Null
+& $kt -genkeypair -v -keystore C:\modiryar-build\modiryar-release.keystore `
+  -alias modiryar -keyalg RSA -keysize 2048 -validity 10950 `
+  -storepass "یک-رمز-قوی" -keypass "یک-رمز-قوی" `
+  -dname "CN=Modiryar, OU=Moallemaneha, O=Moallemaneha, L=Tehran, ST=Tehran, C=IR"
+& $kt -list -v -keystore C:\modiryar-build\modiryar-release.keystore -storepass "یک-رمز-قوی" -alias modiryar | Select-String "SHA256"
 ```
-باید `Length` حدود **2732** باشد. اگر خطا داد که متن Base64 معتبر نیست، یعنی کل خط کپی نشده؛
-دوباره فایل را کامل انتخاب/کپی کن.
 
-### ۳) بررسی اثر انگشت (مهم)
-```powershell
-& "C:\Program Files\Eclipse Adoptium\jdk-17*\bin\keytool.exe" -list -v `
-  -keystore C:\modiryar-build\modiryar-release.keystore `
-  -storepass "Modiryar1405Release!key" -alias modiryar | Select-String "SHA256"
-```
-باید ببینی:
-```
-SHA256: C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
-```
-> اگر `keytool` پیدا نشد، یعنی JDK هنوز نصب نیست → قدم ب. اگر مسیر JDK تو فرق دارد،
-> `C:\Program Files\Eclipse Adoptium\` را در Explorer ببین و مسیر درست را بگذار.
-> این مرحله را می‌توانی بعد از نصب JDK هم انجام دهی؛ خودِ فایل keystore همین حالا ساخته شده است.
+آخرین خط، اثر انگشت کلید تازه را نشان می‌دهد. همان را در یک یادداشت امن بنویس
+(اگر خواستی برای نسخهٔ بعدی هم روی همان رایانه/CI بسازی، باید بدانی کدام کلید است).
 
-### ۴) گذاشتن کلید در پروژه
+> کلید فعلی مدیریار اثر انگشت زیر را دارد و در `C:\modiryar-build\modiryar-release.keystore` ساخته شده است:
+> `85:F0:26:3C:06:85:20:AF:9B:BA:68:53:FD:6B:CD:1F:D0:89:DA:C8:71:49:4A:A1:B9:00:DC:72:B2:75:E2:D5`
+
+### ۳) گذاشتن کلید در پروژه
 ```powershell
 cd <مسیر پروژهٔ modiryar>
 New-Item -ItemType Directory -Force keystore | Out-Null
@@ -46,13 +40,17 @@ dir keystore
 ```
 > پوشهٔ `keystore/` در `.gitignore` است ⇒ روی گیت‌هاب نمی‌رود. خوب است، این فایل رمز است.
 
-### ۵) پشتیبان کلید (این کار را همین امروز بکن)
+### ۴) پشتیبان کلید (همین امروز)
 - یک کپی در **فلش‌مموری** و یک کپی در **فضای ابری خودت** (گوگل‌درایو/وان‌درایو) بگذار.
-- رمز را در جایی امن (مثلاً یک یادداشت رمزدار) نگه دار.
+- رمز را در جایی امن (یادداشت رمزدار) نگه دار.
 - **اگر این فایل و رمز گم شود، دیگر نمی‌توانی نسخهٔ جدید مدیریار را در بازار منتشر کنی.**
-- بعد از انتقال، `bazaar-keystore-base64.txt` را از `C:\modiryar-build\` پاک کن.
 
----
+### ۵) (اختیاری) استفاده در GitHub Actions
+اگر خواستی APK را روی گیت‌هاب بسازی، کلید را Base64 کن و در Secret بگذار:
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\modiryar-build\modiryar-release.keystore")) | Set-Content C:\modiryar-build\key.b64
+```
+محتوای `key.b64` را در Secret به نام `KEYSTORE_BASE64` بگذار (و رمز را در `KEYSTORE_PASSWORD`).
 
 ## ب) نصب ابزارها (یک‌بار، ۱۵ دقیقه)
 

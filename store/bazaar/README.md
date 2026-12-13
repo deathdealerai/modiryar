@@ -49,31 +49,40 @@ cd modiryar
 npm install
 ```
 
-### ۱٫۳ گذاشتن کلید امضا (مهم‌ترین قدم)
+### ۱٫۳ ساختن کلید امضا (مهم‌ترین قدم)
 
-فایل `bazaar-keystore-transfer.txt` (که همراه این پروژه به تو داده شد) شامل کلید امضا به‌صورت Base64 است.
-**این کلید هویت برنامه‌ات در بازار است؛ اگر عوض شود، بازار به‌روزرسانی نسخه‌های بعدی را قبول نمی‌کند.**
+کلید امضا **هویت برنامه** در بازار است. این کلید یک‌بار ساخته می‌شود و تا آخر عمر برنامه همان می‌ماند:
+هر نسخهٔ بعدی باید با همین کلید امضا شود، وگرنه بازار به‌روزرسانی را قبول نمی‌کند.
+اگر کلید گم شود، دیگر نمی‌توانی نسخهٔ جدید مدیریار را منتشر کنی.
+
+**کلید فعلی مدیریار قبلاً ساخته شده است.** اثر انگشت آن (برای مقایسه):
+
+```
+SHA256: 85:F0:26:3C:06:85:20:AF:9B:BA:68:53:FD:6B:CD:1F:D0:89:DA:C8:71:49:4A:A1:B9:00:DC:72:B2:75:E2:D5
+alias: modiryar   ·   RSA 2048   ·   اعتبار ۳۰ سال
+```
+
+اگر کلید را روی رایانه‌ات داری (فایل `modiryar-release.keystore`)، فقط در پروژه بگذارش:
 
 ```bash
-cd modiryar
-mkdir -p keystore
-base64 -d > keystore/modiryar-release.keystore      # متن Base64 را paste کن، بعد Ctrl+D
+mkdir -p keystore && cp /path/to/modiryar-release.keystore keystore/
 keytool -list -v -keystore keystore/modiryar-release.keystore -alias modiryar | grep SHA256
 ```
 
-باید این خط را ببینی (اثر انگشت کلید درست است):
+**اگر کلید را نداری (یا کلید تازه می‌خواهی)** — فقط برای اولین انتشار مجاز است، چون برنامه هنوز در بازار ثبت نشده:
 
+```bash
+keytool -genkeypair -v -keystore keystore/modiryar-release.keystore \
+  -alias modiryar -keyalg RSA -keysize 2048 -validity 10950 \
+  -storepass "یک-رمز-قوی" -keypass "یک-رمز-قوی" \
+  -dname "CN=Modiryar, OU=Moallemaneha, O=Moallemaneha, L=Tehran, ST=Tehran, C=IR"
 ```
-SHA256: C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
-```
 
-> رمز کلید: `Modiryar1405Release!key` (هم برای store و هم key) · Alias: `modiryar`
-> روی ویندوز در PowerShell:
-> `$b=[Convert]::FromBase64String((Get-Content key.b64 -Raw)); [IO.File]::WriteAllBytes("keystore\modiryar-release.keystore",$b)`
-
-پوشهٔ `keystore/` در `.gitignore` هست ⇒ اشتباهی روی گیت‌هاب نمی‌رود.
-
----
+> ⚠️ بعد از ساختن کلید، رمز و فایل را در **دو جای امن** (فلش + فضای ابری خودت) پشتیبان بگیر.
+> بازار برای بازیابی کلید هیچ راهی ندارد.
+> اگر رمز/alias را عوض کردی، هنگام ساخت این‌ها را ست کن:
+> `MODIRYAR_STORE_PASSWORD` · `MODIRYAR_KEY_PASSWORD` · `MODIRYAR_KEY_ALIAS`.
+> پوشهٔ `keystore/` در `.gitignore` است ⇒ اشتباهی روی گیت‌هاب نمی‌رود.
 
 ## مرحلهٔ ۲ — ساخت APK
 
