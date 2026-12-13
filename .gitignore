@@ -39,3 +39,6 @@ credentials.json
 keystore/
 dist-apk/
 .gradle-home/
+
+# ورک‌فلوها با توکن فعلی قابل push نیستند؛ منبع در tools/*.src.yml
+.github/workflows/
