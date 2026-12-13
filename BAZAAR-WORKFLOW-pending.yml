@@ -55,6 +55,13 @@ jobs:
       - name: نصب وابستگی‌ها
         run: npm ci --no-audit --no-fund
 
+      - name: نصب اجزای لازم Android SDK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" \
+            "ndk;27.1.12297006" "cmake;3.22.1" | tail -3
+
       - name: آماده‌سازی پروژهٔ اندروید (prebuild با تنظیمات app.json)
         run: npx expo prebuild --platform android --no-install
 

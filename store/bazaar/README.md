@@ -107,9 +107,11 @@ bash scripts/build-bazaar-apk.sh       # ساخت APK امضاشده
 > APK شامل دو معماری `arm64-v8a` و `armeabi-v7a` است (همهٔ گوشی‌های اندرویدی امروز).
 > اگر عجله داری: `bash scripts/build-bazaar-apk.sh --arm64-only` سریع‌تر است.
 
-### راه ب) بدون نصب هیچ‌چیز — GitHub Actions
+### راه ب) بدون نصب هیچ‌چیز — GitHub Actions ⭐ (اگر اینترنت گران است)
 
-اگر نمی‌خواهی SDK نصب کنی یا رایانه‌ات ضعیف است:
+اگر نمی‌خواهی ۳ گیگابایت Android SDK دانلود کنی، اینترنتت گران است یا رایانه‌ات ضعیف است —
+راهنمای کامل و کلیک‌به‌کلیک: [`GITHUB-BUILD.md`](GITHUB-BUILD.md) (مصرف اینترنت ≈ ۷۰ مگابایت).
+خلاصه:
 
 1. در گیت‌هاب → مخزن `modiryar` → **Add file → Create new file** → نامش را بگذار
    `.github/workflows/bazaar-apk.yml` و محتوای فایل `BAZAAR-WORKFLOW-pending.yml` را داخلش paste کن → **Commit**.

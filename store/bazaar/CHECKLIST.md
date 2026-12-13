@@ -11,6 +11,9 @@
 - [ ] اثر انگشت درست است → `keytool -list -v … -alias modiryar | grep SHA256` → `85:F0:26:3C:…:E2:D5`
 
 ## ساخت APK
+**راه ارزان (بدون نصب):** `store/bazaar/GITHUB-BUILD.md` — ورک‌فلو + ۴ Secret + Run (≈۷۰ مگابایت دانلود)
+
+**راه محلی:**
 - [ ] `bash scripts/setup-android.sh` (یک‌بار)
 - [ ] `source .env.android.sdk`
 - [ ] `bash scripts/build-bazaar-apk.sh`
