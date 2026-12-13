@@ -74,7 +74,16 @@ else
   tmpzip="${TMPDIR:-/tmp}/cmdline-tools.zip"
   inf "دانلود $CMDLINE_URL (حدود ۱۵۰ مگابایت)"
   curl -# -fL -o "$tmpzip" "$CMDLINE_URL"
-  unzip -q -o "$tmpzip" -d "$SDK/cmdline-tools"
+  if command -v unzip >/dev/null; then
+    unzip -q -o "$tmpzip" -d "$SDK/cmdline-tools"
+  elif command -v tar >/dev/null; then
+    # ویندوز ۱۰+ و مک: tar می‌تواند zip را باز کند (bsdtar)
+    tar -xf "$tmpzip" -C "$SDK/cmdline-tools"
+  elif command -v powershell >/dev/null; then
+    powershell -NoProfile -Command "Expand-Archive -Force -Path '$(cygpath -w "$tmpzip")' -DestinationPath '$(cygpath -w "$SDK/cmdline-tools")'"
+  else
+    bad "برای باز کردن فایل zip به unzip یا tar نیاز است"; exit 1
+  fi
   rm -f "$tmpzip"
   mv -f "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest" 2>/dev/null || true
   ok "نصب شد"
@@ -94,12 +103,14 @@ ok "پلتفرم و NDK نصب شد"
 # ---------- ۴) تنظیم مسیر برای Gradle -----------------------------------------
 printf '\n%s[۴/۴] تنظیم پروژه%s\n' "$B" "$N"
 mkdir -p "$ROOT/android"
-echo "sdk.dir=$SDK" > "$ROOT/android/local.properties"
+# در فایل properties، بک‌اسلش ویندوز باید به اسلش تبدیل شود
+SDK_FWD="$(printf '%s' "$SDK" | sed 's|\\\\|/|g')"
+echo "sdk.dir=$SDK_FWD" > "$ROOT/android/local.properties"
 ok "android/local.properties نوشته شد"
 cat >> "$ROOT/.env.android.sdk" <<EOF
 # این فایل را در .gitignore نگه دار (فقط مسیر محلی است)
-export ANDROID_HOME="$SDK"
-export ANDROID_SDK_ROOT="$SDK"
+export ANDROID_HOME="$SDK_FWD"
+export ANDROID_SDK_ROOT="$SDK_FWD"
 EOF
 ok "مسیر در .env.android.sdk ثبت شد (برای اجرای بعدی: source .env.android.sdk)"
 

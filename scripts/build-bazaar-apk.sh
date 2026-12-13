@@ -87,7 +87,8 @@ if grep -q 'versionCode ' "$GRADLE_FILE"; then
   rm -f "$GRADLE_FILE.bak"
   ok "versionCode=$VCODE و versionName=$VER هم‌گام شد"
 fi
-echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+SDK_FWD="$(printf '%s' "$ANDROID_HOME" | sed 's|\\\\|/|g')"
+echo "sdk.dir=$SDK_FWD" > android/local.properties
 
 # ---------- ۳) ساخت ------------------------------------------------------------
 printf '\n%s[۳/۵] کامپایل — چند دقیقه طول می‌کشد (ABI: %s)%s\n' "$B" "$ABI" "$N"
