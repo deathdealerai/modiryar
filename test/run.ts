@@ -3,6 +3,7 @@
  * بدون وابستگی جدید (tsx + assert داخلی Node) تا در هر ماشینی اجرا شود.
  */
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
@@ -1063,6 +1064,40 @@ test('سیاست حریم خصوصی وجود دارد و در بیلد وب ک�
   // تنظیمات باید راه ورود به آن داشته باشد
   const settingsSrc = readFileSync('screens/Settings.tsx', 'utf8');
   assert.ok(settingsSrc.includes('سیاست حریم خصوصی'), 'ردیف سیاست حریم خصوصی در تنظیمات نیست');
+});
+
+test('بستهٔ انتشار کافه‌بازار کامل است', () => {
+  const must = [
+    'store/bazaar/README.md',
+    'store/bazaar/listing-fa.md',
+    'store/bazaar/permissions-justification.md',
+    'store/bazaar/icon-512.png',
+    'store/bazaar/feature-graphic.png',
+    'scripts/setup-android.sh',
+    'scripts/build-bazaar-apk.sh',
+    'tools/store-screenshots.py',
+    'web/privacy.html',
+  ];
+  for (const f of must) assert.ok(existsSync(f), `فایل بستهٔ انتشار نیست: ${f}`);
+
+  // حداقل ۶ تصویر صفحه‌نمایش ۱۰۸۰×۱۹۲۰
+  const shots = readdirSync('store/bazaar/screenshots').filter((f) => f.endsWith('.png'));
+  assert.ok(shots.length >= 6, `تصاویر صفحه‌نمایش کم است: ${shots.length}`);
+
+  // اسکریپت‌ها نباید نسخه یا مسیر ثابت داشته باشند
+  const build = readFileSync('scripts/build-bazaar-apk.sh', 'utf8');
+  assert.ok(build.includes("require('./app.json').expo.version"), 'نسخهٔ APK باید از app.json خوانده شود');
+  assert.ok(!/versionCode 20/.test(build), 'نسخهٔ ثابت در اسکریپت ساخت مانده است');
+  assert.ok(build.includes('apksigner'), 'اسکریپت باید امضا را بررسی کند');
+  const setup = readFileSync('scripts/setup-android.sh', 'utf8');
+  assert.ok(setup.includes('ndk;27.1.12297006'), 'نسخهٔ NDK باید با پروژه هم‌گام باشد');
+  assert.ok(setup.includes('platforms;android-36'), 'پلتفرم باید با compileSdk هم‌گام باشد');
+
+  // راهنما باید مسیر کلید و اثر انگشت را صریح بگوید
+  const readme = readFileSync('store/bazaar/README.md', 'utf8');
+  for (const k of ['ir.moallemaneha.modiryar', 'pishkhan.cafebazaar.ir', 'C6:45:F2:60', 'privacy.html']) {
+    assert.ok(readme.includes(k), `مقدار «${k}» در راهنما نیست`);
+  }
 });
 
 for (const t of tests) {

@@ -34,3 +34,8 @@ builds/
 # eas local credentials
 credentials.json
 .vercel
+
+.env.android.sdk
+keystore/
+dist-apk/
+.gradle-home/

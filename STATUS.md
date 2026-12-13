@@ -407,3 +407,17 @@ PDF (پنجرهٔ چاپ با محتوای درست)، PNG (۱۸۰KB، ارقا�
 `/home/user/modiryar-1020-preview.png` · تصاویر فروشگاه در `store/bazaar/`
 
 **انتشار:** GitHub + Vercel · `https://modiryar-app.vercel.app` → `version.json` = 1.0.20 / 20 · `/privacy.html` ۲۰۰ · سرویس‌ورکر `modiryar-v21` · پیش‌نمایش زنده روی پورت ۴۱۸۰
+
+## افزودهٔ ۱٫۰٫۲۰ — «ساخت APK روی رایانهٔ کاربر و انتشار قدم‌به‌قدم»
+
+| # | فایل | کار |
+|---|---|---|
+| ۱ | `scripts/setup-android.sh` | نصب خودکار Android SDK (platform 36 + build-tools 36.0.0 + NDK 27.1 + cmake) با پذیرش مجوزها؛ نوشتن `android/local.properties` و `.env.android.sdk`. |
+| ۲ | `scripts/build-bazaar-apk.sh` | ساخت APK امضاشده با کلید محلی: پیدا کردن کلید از `keystore/` یا متغیرهای محیطی، هم‌گام‌کردن `versionCode/versionName` با `app.json`، prebuild در صورت نبود `android/`، `assembleRelease`، `zipalign`، `apksigner verify` و ثبت `sha256` در `dist-apk/SHA256-<ver>.txt`. |
+| ۳ | `store/bazaar/README.md` | راهنمای کامل ۶ مرحله‌ای: پیش‌نیازها، دو مسیر ساخت (محلی / GitHub Actions)، ثبت برنامه، پر کردن فروشگاه، ارسال برای بازبینی، نسخه‌های بعدی + جدول خطاهای رایج. |
+| ۴ | `store/bazaar/CHECKLIST.md` | چک‌لیست یک‌صفحه‌ای تیک‌زدنی. |
+| ۵ | `bazaar-keystore-transfer.txt` (بیرون از مخزن) | کلید امضا به‌صورت Base64 + رمز/alias/اثر انگشت + روش بازگردانی در لینوکس/مک/ویندوز/GitHub Secrets. |
+| ۶ | `package-lock.json` | نسخه ۱٫۰٫۲۰ هم‌گام شد (برای `npm ci` در CI). |
+| ۷ | `test/run.ts` | تست تازه: کامل بودن بستهٔ انتشار، نبود نسخهٔ ثابت در اسکریپت‌ها، هم‌گامی NDK/پلتفرم با پروژه. |
+
+**سنجه‌ها:** **۸۲/۸۲** تست واحد · `tsc` پاک · اسکریپت‌ها `bash -n` سبز.
