@@ -405,3 +405,5 @@ PDF (پنجرهٔ چاپ با محتوای درست)، PNG (۱۸۰KB، ارقا�
 ### پیش‌نمایش
 
 `/home/user/modiryar-1020-preview.png` · تصاویر فروشگاه در `store/bazaar/`
+
+**انتشار:** GitHub + Vercel · `https://modiryar-app.vercel.app` → `version.json` = 1.0.20 / 20 · `/privacy.html` ۲۰۰ · سرویس‌ورکر `modiryar-v21` · پیش‌نمایش زنده روی پورت ۴۱۸۰
