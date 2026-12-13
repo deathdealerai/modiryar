@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 /**
  * مدیریار — دستیار مدیریت مدرسه
  * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
@@ -17,8 +18,12 @@
  */
 export const DISTRIBUTION: 'bazaar' | 'direct' = 'bazaar';
 
-/** آیا این نسخه از فروشگاه نصب می‌شود؟ (پس خودبه‌روزرسانی بیرونی ندارد) */
-export const IS_STORE_BUILD = DISTRIBUTION === 'bazaar';
+/**
+ * آیا این نسخه از فروشگاه نصب می‌شود؟ (پس خودبه‌روزرسانی بیرونی ندارد)
+ * روی وب همیشه «نه» است؛ نسخهٔ وب از همان میزبان به‌روز می‌شود.
+ */
+export const IS_STORE_APP_BUILD = DISTRIBUTION === 'bazaar' && Platform.OS !== 'web';
+export const IS_STORE_BUILD = IS_STORE_APP_BUILD;
 
 /** نام فروشگاه هدف (برای نمایش به کاربر) */
 export const STORE_NAME = 'کافه‌بازار';
