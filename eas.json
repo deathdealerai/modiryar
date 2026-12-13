@@ -42,6 +42,19 @@
       "ios": {
         "simulator": false
       }
+    },
+    "bazaar": {
+      "distribution": "store",
+      "channel": "bazaar",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "local",
+        "gradleCommand": ":app:assembleRelease",
+        "image": "latest"
+      },
+      "env": {
+        "EXPO_NO_DOTENV": "1"
+      }
     }
   },
   "submit": {
@@ -55,6 +68,11 @@
         "appleId": "REPLACE_WITH_APPLE_ID_EMAIL",
         "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
         "appleTeamId": "REPLACE_WITH_APPLE_TEAM_ID"
+      }
+    },
+    "bazaar": {
+      "android": {
+        "track": "internal"
       }
     }
   }

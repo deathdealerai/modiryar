@@ -1,0 +1,79 @@
+# ⚠️ این فایل عمداً در ریشه است، نه در .github/workflows/.
+# دلیل: توکن فعلی گیت‌هاب مجوز «workflow» ندارد و push فایل‌های داخل
+# .github/workflows/ را رد می‌کند (همان مشکلی که برای CI-workflow-pending.yml بود).
+# برای فعال‌شدن: توکنی با scope «workflow» بساز و این فایل را به
+# .github/workflows/bazaar-apk.yml منتقل کن.
+# =============================================================================
+#  مدیریار — ساخت APK امضاشدهٔ کافه‌بازار روی GitHub Actions
+#
+#  چرا؟ سهمیهٔ بیلد ابری EAS تمام شده و سندباکس توسعه هم رم کافی برای
+#  کامپایل اندروید ندارد. این ورک‌فلو همان کار را روی رانر گیت‌هاب (۷ گیگ رم)
+#  انجام می‌دهد و خروجی امضاشده را به‌عنوان Artifact می‌گذارد.
+#
+#  راه‌اندازی (یک‌بار):
+#    ۱) کلید امضا را Base64 کن:
+#         base64 -w0 /home/user/modiryar-keystore/modiryar-release.keystore > ks.b64
+#    ۲) در Settings → Secrets and variables → Actions این‌ها را بساز:
+#         KEYSTORE_BASE64   = محتوای ks.b64
+#         KEYSTORE_PASSWORD = رمز کلید
+#         KEY_ALIAS         = modiryar
+#         KEY_PASSWORD      = رمز کلید (اگر متفاوت است)
+#    ۳) Actions → «APK کافه‌بازار» → Run workflow
+#    ۴) فایل modiryar-<version>-bazaar.apk را از Artifactها بردار و در پنل بازار بارگذاری کن
+#
+#  نکته: کلید امضا هرگز در مخزن گذاشته نمی‌شود؛ فقط از Secret خوانده می‌شود.
+# =============================================================================
+name: APK کافه‌بازار
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: 'معماری‌ها (پیش‌فرض: arm64-v8a,armeabi-v7a)'
+        required: false
+        default: 'arm64-v8a,armeabi-v7a'
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: نصب وابستگی‌ها
+        run: npm ci --no-audit --no-fund
+
+      - name: آماده‌سازی پروژهٔ اندروید (prebuild با تنظیمات app.json)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: نوشتن کلید امضا از Secret
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "MODIRYAR_STORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "MODIRYAR_STORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "MODIRYAR_KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "MODIRYAR_KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+
+      - name: ساخت APK
+        run: bash scripts/build-bazaar-apk.sh --abi="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
+
+      - name: بارگذاری خروجی
+        uses: actions/upload-artifact@v4
+        with:
+          name: modiryar-bazaar-apk
+          path: |
+            dist-apk/*.apk
+            dist-apk/*.txt
+          if-no-files-found: error

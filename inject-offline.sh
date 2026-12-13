@@ -42,6 +42,13 @@ mkdir -p "$DIST/icons"
 cp "$SRC/manifest.webmanifest" "$DIST/manifest.webmanifest"
 cp -r "$SRC"/icons/. "$DIST/icons/"
 
+# صفحه‌های ایستای وب (سیاست حریم خصوصی) — برای بازبینی فروشگاه‌ها لازم است
+for f in "$SRC"/*.html; do
+  [ -f "$f" ] || continue
+  cp "$f" "$DIST/$(basename "$f")"
+  echo "→ صفحهٔ ایستا کپی شد: $(basename "$f")"
+done
+
 # فونت‌های WOFF2 (همان فونت کامل، فقط فشرده) — در وب همین‌ها بارگذاری می‌شوند
 if [ -d "$SRC/fonts" ]; then
   mkdir -p "$DIST/fonts"
@@ -134,7 +141,7 @@ fi
 
 # سلامت‌سنجی
 ok=1
-for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/version.json" "$DIST/icons/v4/icon-192.png" "$DIST/icons/v4/icon-512.png" "$DIST/icons/v4/maskable-512.png"; do
+for f in "$DIST/manifest.webmanifest" "$DIST/sw.js" "$DIST/version.json" "$DIST/privacy.html" "$DIST/icons/v4/icon-192.png" "$DIST/icons/v4/icon-512.png" "$DIST/icons/v4/maskable-512.png"; do
   [ -f "$f" ] || { echo "✗ نبود: $f"; ok=0; }
 done
 grep -q 'manifest.webmanifest' "$HTML" || { echo "✗ لینک manifest در index.html نیست"; ok=0; }

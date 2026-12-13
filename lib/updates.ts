@@ -25,6 +25,7 @@ import {
   type UpdateInfo,
 } from './domain/versions';
 import { Platform } from 'react-native';
+import { IS_STORE_BUILD } from './distribution';
 
 /**
  * نسخهٔ جاری برنامه — «مرجع واحد» در کد.
@@ -32,7 +33,7 @@ import { Platform } from 'react-native';
  * بسته‌بندی می‌آید و ممکن است با app.json همگام نباشد؛ test/run.ts همگامی
  * این عدد با app.json را بررسی می‌کند.
  */
-export const APP_VERSION = '1.0.19';
+export const APP_VERSION = '1.0.20';
 
 /** نشانی پیش‌فرض فایل نسخه (نسخهٔ بومی: سایت رسمی) */
 export const DEFAULT_VERSION_URL = 'https://modiryar-app.vercel.app/version.json';
@@ -49,6 +50,16 @@ export function isNewerVersionOrSame(remote: string, current: string = APP_VERSI
   return isNewerVersion(remote, current);
 }
 
+/**
+ * آیا برنامه اجازهٔ بررسی به‌روزرسانی از بیرون فروشگاه را دارد؟
+ * نسخهٔ کافه‌بازار: خیر — به‌روزرسانی فقط از خود بازار انجام می‌شود.
+ * نسخهٔ وب: بله (همیشه از همان میزبان).
+ */
+export function externalUpdateAllowed(): boolean {
+  if (Platform.OS === 'web') return true;
+  return !IS_STORE_BUILD;
+}
+
 /** نشانی فایل نسخه: در وب از همان میزبان، در نسخهٔ نصب‌شده از سایت رسمی */
 export function versionFeedUrl(): string {
   try {
@@ -58,11 +69,13 @@ export function versionFeedUrl(): string {
   } catch {
     // میزبان در دسترس نیست → نشانی رسمی
   }
-  return DEFAULT_VERSION_URL;
+  // نسخهٔ فروشگاه: هیچ نشانی‌ای خوانده نمی‌شود (نشانی خالی)
+  return externalUpdateAllowed() ? DEFAULT_VERSION_URL : '';
 }
 
 /** خواندن فایل نسخه از سایت (با محدودیت زمانی) */
 export async function fetchUpdateInfo(timeoutMs = 6000, url: string = versionFeedUrl()): Promise<UpdateInfo | null> {
+  if (!url) return null; // نسخهٔ فروشگاه → بررسی بیرونی انجام نمی‌شود
   try {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;

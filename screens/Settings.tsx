@@ -17,11 +17,15 @@ import { toFa, todayJalali } from '../lib/persian';
 // نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
 import { APP_VERSION } from '../lib/updates';
 import { useUndo } from '../components/kit/snackbar';
+import { INSTAGRAM_URL, TELEGRAM_URL } from '../lib/social';
+import { IS_STORE_BUILD, STORE_NAME, STORE_APP_URL } from '../lib/distribution';
 
-const INSTA = 'https://www.instagram.com/moallemaneha?knvt=MWFvbjkyNXY2ZHk5eg==';
-const TELE = 'http://T.me/moallemaneha_edu';
+// نشانی شبکه‌های اجتماعی از «مرجع واحد» lib/social.ts خوانده می‌شود
+const INSTA = INSTAGRAM_URL;
+const TELE = TELEGRAM_URL;
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
+const PRIVACY_URL = `${APP_URL}privacy.html`;
 
 
 export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
@@ -389,6 +393,12 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
               <Row gap={6} style={{ backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, justifyContent: 'center' }}><Ionicons name="logo-github" size={20} color={theme.text} /><T weight="700" color={theme.text} size={13}>گیت‌هاب</T></Row>
             </Pressable>
           </Row>
+          <Pressable onPress={() => open(PRIVACY_URL)} style={{ marginTop: 12 }}>
+            <Row gap={8} style={{ backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Ionicons name="shield-checkmark-outline" size={18} color={theme.primary} />
+              <T weight="700" color={theme.text} size={13}>سیاست حریم خصوصی</T>
+            </Row>
+          </Pressable>
         </Card>
 
         <SectionHeader icon="calendar-outline" title="تقویم و آلارم‌ها" subtitle="نمایش تاریخ، شروع هفته و هشدار آلارم‌ها" />
@@ -462,9 +472,11 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
         <ListRow
           icon="cloud-download-outline"
           iconColor={theme.success}
-          title="دریافت جدیدترین نسخه"
-          subtitle={`نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
-          onPress={() => openExternalUrl(`${APP_URL}?v=${APP_VERSION}`)}
+          title={IS_STORE_BUILD ? `به‌روزرسانی از ${STORE_NAME}` : 'دریافت جدیدترین نسخه'}
+          subtitle={IS_STORE_BUILD
+            ? `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — نسخهٔ تازه از صفحهٔ برنامه در ${STORE_NAME} نصب می‌شود`
+            : `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
+          onPress={() => openExternalUrl(IS_STORE_BUILD ? STORE_APP_URL : `${APP_URL}?v=${APP_VERSION}`)}
           right={<Ionicons name="arrow-up-circle-outline" size={20} color={theme.success} />}
           style={{ marginBottom: 8 }}
         />

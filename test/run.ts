@@ -993,6 +993,78 @@ test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخ�
   assert.ok(/from '\.\.\/lib\/updates'/.test(settingsSrc), 'Settings باید APP_VERSION را از lib/updates بگیرد');
 });
 
+test('پیوندهای رسمی معلمانه‌ها در «مرجع واحد» ثبت شده‌اند', () => {
+  const socialSrc = readFileSync('lib/social.ts', 'utf8');
+  const linksSrc = readFileSync('screens/Links.tsx', 'utf8');
+  const settingsSrc = readFileSync('screens/Settings.tsx', 'utf8');
+  assert.ok(socialSrc.includes("https://www.instagram.com/moallemaneha'"), 'نشانی اینستاگرام نادرست است');
+  assert.ok(socialSrc.includes("https://t.me/moallemaneha_edu'"), 'نشانی تلگرام نادرست است');
+  // نشانی‌ها نباید پارامتر ردیابی داشته باشند
+  assert.ok(!/instagram\.com\/[^'"?]+\?/.test(socialSrc), 'پارامتر اضافی در نشانی اینستاگرام مانده است');
+  assert.ok(!socialSrc.includes('T.me') && !socialSrc.includes('http://'), 'تلگرام باید https و t.me (حروف کوچک) باشد');
+  assert.ok(/from '\.\.\/lib\/social'/.test(linksSrc), 'صفحهٔ پیوندها باید از lib/social بخواند');
+  assert.ok(/from '\.\.\/lib\/social'/.test(settingsSrc), 'تنظیمات باید از lib/social بخواند');
+  // نام و شناسهٔ کاربری هر دو شبکه
+  assert.ok(socialSrc.includes('اینستاگرام معلمانه‌ها') && socialSrc.includes('تلگرام معلمانه‌ها'), 'نام شبکه‌ها کامل نیست');
+  assert.ok(socialSrc.includes("handle: 'moallemaneha'") && socialSrc.includes("handle: 'moallemaneha_edu'"), 'شناسهٔ کاربری نادرست است');
+  assert.ok(!/instagram\.com\/moallemaneha\?/.test(settingsSrc), 'نشانی قدیمی دارای پارامتر در تنظیمات مانده است');
+});
+
+test('نسخهٔ بازار: مسیر توزیع، خاموشی OTA و نبود خودبه‌روزرسانی بیرونی', () => {
+  const appJson = JSON.parse(readFileSync('app.json', 'utf8'));
+  const distSrc = readFileSync('lib/distribution.ts', 'utf8');
+  const updatesSrc = readFileSync('lib/updates.ts', 'utf8');
+  const m = distSrc.match(/DISTRIBUTION: 'bazaar' \| 'direct' = '(bazaar|direct)'/);
+  assert.ok(m, 'DISTRIBUTION در lib/distribution.ts پیدا نشد');
+  assert.equal(appJson.expo.extra.distribution, m![1], 'app.json و lib/distribution هم‌گام نیستند');
+  if (m![1] === 'bazaar') {
+    assert.equal(appJson.expo.updates.enabled, false, 'در نسخهٔ بازار OTA باید خاموش باشد');
+    assert.ok(/IS_STORE_BUILD/.test(updatesSrc), 'lib/updates باید حالت فروشگاه را در نظر بگیرد');
+    assert.ok(/externalUpdateAllowed/.test(updatesSrc), 'تابع externalUpdateAllowed لازم است');
+  }
+  // پروفایل بیلد بازار در eas.json
+  const eas = JSON.parse(readFileSync('eas.json', 'utf8'));
+  assert.ok(eas.build.bazaar, 'پروفایل bazaar در eas.json نیست');
+  assert.equal(eas.build.bazaar.android.buildType, 'apk');
+  assert.equal(eas.build.bazaar.android.credentialsSource, 'local', 'بازار باید با کلید محلی امضا شود');
+});
+
+test('مجوزهای اندروید کمینه و بدون مجوز پرخطر است', () => {
+  const appJson = JSON.parse(readFileSync('app.json', 'utf8'));
+  const perms: string[] = appJson.expo.android.permissions;
+  assert.ok(perms.length <= 10, `تعداد مجوزها زیاد است: ${perms.length}`);
+  const banned = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'CAMERA', 'READ_CONTACTS', 'READ_PHONE_STATE', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'SYSTEM_ALERT_WINDOW'];
+  for (const b of banned) {
+    assert.ok(!perms.some((p) => p.includes(b)), `مجوز ممنوع در فهرست است: ${b}`);
+  }
+  const blocked: string[] = appJson.expo.android.blockedPermissions || [];
+  assert.ok(blocked.some((p) => p.includes('READ_MEDIA_VIDEO')), 'READ_MEDIA_VIDEO باید مسدود باشد');
+  assert.ok(blocked.some((p) => p.includes('READ_MEDIA_AUDIO')), 'READ_MEDIA_AUDIO باید مسدود باشد');
+  assert.equal(appJson.expo.android.allowBackup, false, 'پشتیبان ابری سیستم باید خاموش باشد');
+  // مانیفست محلی هم نباید مجوز حذف‌شده داشته باشد
+  const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+  assert.ok(!manifest.includes('SYSTEM_ALERT_WINDOW'), 'SYSTEM_ALERT_WINDOW در مانیفست مانده است');
+  assert.ok(!manifest.includes('READ_MEDIA_VIDEO'), 'READ_MEDIA_VIDEO در مانیفست مانده است');
+  assert.ok(manifest.includes('maxSdkVersion="28"'), 'مجوزهای حافظهٔ قدیمی باید maxSdkVersion داشته باشند');
+});
+
+test('سیاست حریم خصوصی وجود دارد و در بیلد وب کپی می‌شود', () => {
+  const privacy = readFileSync('web/privacy.html', 'utf8');
+  assert.ok(privacy.includes('سیاست حریم خصوصی'), 'عنوان صفحه پیدا نشد');
+  assert.ok(privacy.includes('modiryar-app.vercel.app/privacy.html'), 'نشانی صفحه در متن نیست');
+  // باید همهٔ موارد الزامی فروشگاه را پوشش دهد
+  for (const k of ['دسترسی', 'حذف', 'تماس', 'دانش‌آموزان', 'با ما']) {
+    assert.ok(privacy.includes(k), `بخش «${k}» در سیاست حریم خصوصی نیست`);
+  }
+  assert.ok(privacy.includes('instagram.com/moallemaneha') && privacy.includes('t.me/moallemaneha_edu'), 'راه‌های تماس در سیاست نیست');
+  const inject = readFileSync('inject-offline.sh', 'utf8');
+  assert.ok(inject.includes('$SRC"/*.html'), 'inject-offline باید صفحه‌های ایستا را کپی کند');
+  assert.ok(inject.includes('privacy.html'), 'privacy.html در سلامت‌سنجی بیلد نیست');
+  // تنظیمات باید راه ورود به آن داشته باشد
+  const settingsSrc = readFileSync('screens/Settings.tsx', 'utf8');
+  assert.ok(settingsSrc.includes('سیاست حریم خصوصی'), 'ردیف سیاست حریم خصوصی در تنظیمات نیست');
+});
+
 for (const t of tests) {
   try {
     t.fn();

@@ -6,6 +6,7 @@ import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
 import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, LinkItem } from '../lib/store';
+import { SOCIAL_LINKS } from '../lib/social';
 
 export function Links({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
@@ -21,6 +22,12 @@ export function Links({ onBack }: { onBack: () => void }) {
     return s ? data.links.filter((l) => `${l.title} ${l.url}`.includes(s)) : data.links;
   }, [data.links, q]);
 
+  // شبکه‌های اجتماعی «معلمانه‌ها» — ثابت و غیرقابل حذف (بخشی از هویت برنامه)
+  const social = useMemo(() => {
+    const s = q.trim();
+    return s ? SOCIAL_LINKS.filter((l) => `${l.title} ${l.handle} ${l.url}`.includes(s)) : SOCIAL_LINKS;
+  }, [q]);
+
   const save = () => { if (!form.title.trim() || !form.url.trim()) return; update((d) => ({ ...d, links: [...d.links, { ...form, id: uid() }] })); setOpen(false); };
   const remove = (id: string) => update((d) => ({ ...d, links: d.links.filter((e) => e.id !== id) }));
   // نشانی بی‌طرح با https تکمیل می‌شود و طرح‌های ناامن باز نمی‌شوند
@@ -31,9 +38,32 @@ export function Links({ onBack }: { onBack: () => void }) {
       <Header title="پیوندها" subtitle="دسترسی سریع به سامانه‌ها" onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SearchField value={q} onChangeText={setQ} placeholder="جستجوی عنوان یا نشانی" />
-        {filtered.length === 0 ? (
+        {social.length > 0 && (
+          <>
+            <SectionHeader icon="share-social-outline" title="شبکه‌های اجتماعی معلمانه‌ها" subtitle="صفحه‌های رسمی — هر وقت خواستی دنبال کن" />
+            {social.map((l) => (
+              <Card key={l.id} accessibilityLabel={`بازکردن ${l.title}`} style={{ marginBottom: 10, paddingVertical: 12 }} onPress={() => go(l.url)}>
+                <Row style={{ justifyContent: 'space-between' }}>
+                  <Row gap={12} style={{ flex: 1 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: l.color + '1F', alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name={l.icon as any} size={20} color={l.color} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T weight="700" numberOfLines={1}>{l.title}</T>
+                      <T size={12} color={theme.muted} numberOfLines={1} style={{ marginTop: 2, writingDirection: 'ltr', textAlign: 'right' }}>{l.handle}</T>
+                    </View>
+                  </Row>
+                  <Row gap={10}>
+                    <Ionicons name="open-outline" size={20} color={l.color} />
+                  </Row>
+                </Row>
+              </Card>
+            ))}
+          </>
+        )}
+        {filtered.length === 0 && social.length === 0 ? (
           <EmptyState icon="link-outline" title={q ? 'نتیجه‌ای پیدا نشد' : 'پیوندی ثبت نشده'} subtitle={q ? 'عبارت دیگری را امتحان کنید' : 'با دکمه + سامانهٔ پرکاربردت را اضافه کن'} />
-        ) : (
+        ) : filtered.length === 0 ? null : (
           <>
             <SectionHeader icon="apps-outline" title="سامانه‌ها" subtitle={`${data.links.length} پیوند`} />
             {filtered.map((l) => (
