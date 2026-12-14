@@ -151,6 +151,7 @@ export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن'
         onPressIn={() => to(0.92)}
         onPressOut={() => to(1)}
         onPress={onPress}
+        accessibilityRole="button"
         accessibilityLabel={label}
         style={{ width: SIZE, height: SIZE, borderRadius: RADIUS, overflow: 'hidden' }}
       >

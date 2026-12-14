@@ -17,9 +17,9 @@
 - [ ] `bash scripts/setup-android.sh` (یک‌بار)
 - [ ] `source .env.android.sdk`
 - [ ] `bash scripts/build-bazaar-apk.sh`
-- [ ] خروجی: `dist-apk/modiryar-1.0.20-bazaar.apk`
+- [ ] خروجی: `dist-apk/modiryar-1.0.21-bazaar.apk`
 - [ ] «امضا معتبر است ✓» دیده شد
-- [ ] `versionCode=20 versionName=1.0.20` در خروجی `aapt2` بود
+- [ ] `versionCode=21 versionName=1.0.21` در خروجی `aapt2` بود
 
 ## پنل بازار
 - [ ] حساب توسعه‌دهنده ساخته و احراز هویت شد

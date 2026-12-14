@@ -105,8 +105,8 @@ bash scripts/build-bazaar-apk.sh
 ```
 ✓ zipalign انجام شد
 ✓ امضا معتبر است
-  فایل:  dist-apk/modiryar-1.0.20-bazaar.apk (…)
-  بسته:  ir.moallemaneha.modiryar · نسخه 1.0.20 (20)
+  فایل:  dist-apk/modiryar-1.0.21-bazaar.apk (…)
+  بسته:  ir.moallemaneha.modiryar · نسخه 1.0.21 (21)
 ```
 
 ### اگر خطا داد
@@ -130,7 +130,7 @@ bash scripts/build-bazaar-apk.sh
 
 1. [pishkhan.cafebazaar.ir](https://pishkhan.cafebazaar.ir) → ساخت حساب توسعه‌دهنده (حقیقی) → احراز هویت.
 2. برنامهٔ جدید با نام بستهٔ **`ir.moallemaneha.modiryar`**.
-3. آپلود `dist-apk\modiryar-1.0.20-bazaar.apk`.
+3. آپلود `dist-apk\modiryar-1.0.21-bazaar.apk`.
 4. متن‌ها و تصاویر از `store/bazaar/`: `listing-fa.md` · `icon-512.png` · `feature-graphic.png` · `screenshots\`
 5. سیاست حریم خصوصی: `https://modiryar-app.vercel.app/privacy.html`
 6. «ارسال برای بازبینی».

@@ -6,7 +6,7 @@
  *   بقیه → network با fallback به کش
  * نسخه را با هر انتشار عوض کن تا کش قدیمی پاک شود.
  */
-const VERSION = 'modiryar-v21';
+const VERSION = 'modiryar-v22';
 
 // فهرست باندل‌های هش‌دار که inject-offline.sh هنگام بیلد در همین جا تزریق می‌کند
 const BUILD_ASSETS = __BUILD_ASSETS__;

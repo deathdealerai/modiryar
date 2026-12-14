@@ -53,7 +53,9 @@ export function Finance() {
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const undo = useUndo();
-  const { contentWidth } = useLayout();
+  const { contentWidth, width } = useLayout();
+  // در نمایشگرهای باریک (≤۳۷۰px) کارت‌های خلاصه زیر هم می‌آیند تا عدد بریده نشود
+  const stackSummary = width < 380;
   const haptics = useHaptics();
 
   // view: home → (income|expense) → category
@@ -212,29 +214,33 @@ export function Finance() {
           <T size={15} weight="800">خلاصهٔ مالی</T>
           <T size={11.5} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
         </Row>
-        <Row gap={8} style={{ marginTop: 12 }}>
-          <View style={{ flex: 1, backgroundColor: theme.success + '12', borderRadius: 16, padding: 12 }}>
-            <Row gap={5} style={{ alignItems: 'center' }}>
-              <Ionicons name="arrow-down-circle" size={15} color={theme.success} />
-              <T size={11.5} color={theme.success} weight="700">دریافتی</T>
-            </Row>
-            <T size={15} weight="800" color={theme.success} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
-          </View>
-          <View style={{ flex: 1, backgroundColor: theme.danger + '12', borderRadius: 16, padding: 12 }}>
-            <Row gap={5} style={{ alignItems: 'center' }}>
-              <Ionicons name="arrow-up-circle" size={15} color={theme.danger} />
-              <T size={11.5} color={theme.danger} weight="700">پرداختی</T>
-            </Row>
-            <T size={15} weight="800" color={theme.danger} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(totals.expense)} تومان</T>
-          </View>
-          <View style={{ flex: 1, backgroundColor: theme.primarySoft, borderRadius: 16, padding: 12 }}>
-            <Row gap={5} style={{ alignItems: 'center' }}>
-              <Ionicons name="wallet" size={15} color={theme.primary} />
-              <T size={11.5} color={theme.primary} weight="700">{totals.balance < 0 ? 'بدهی' : 'مانده'}</T>
-            </Row>
-            <T size={15} weight="800" color={theme.primary} style={{ marginTop: 6 }} numberOfLines={1}>{shortMoney(Math.abs(totals.balance))} تومان</T>
-          </View>
-        </Row>
+        <View style={{ marginTop: 12, flexDirection: stackSummary ? 'column' : 'row', gap: 8 }}>
+          {[
+            { key: 'income', label: 'دریافتی', value: shortMoney(totals.income), color: theme.success, icon: 'arrow-down-circle', bg: theme.success + '12' },
+            { key: 'expense', label: 'پرداختی', value: shortMoney(totals.expense), color: theme.danger, icon: 'arrow-up-circle', bg: theme.danger + '12' },
+            { key: 'balance', label: totals.balance < 0 ? 'بدهی' : 'مانده', value: shortMoney(Math.abs(totals.balance)), color: theme.primary, icon: 'wallet', bg: theme.primarySoft },
+          ].map((it) => (
+            <View
+              key={it.key}
+              style={{
+                flex: 1,
+                backgroundColor: it.bg,
+                borderRadius: 16,
+                padding: 12,
+                ...(stackSummary ? { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' } : null),
+              }}
+            >
+              <Row gap={5} style={{ alignItems: 'center' }}>
+                <Ionicons name={it.icon as any} size={15} color={it.color} />
+                <T size={11.5} weight="700" color={it.color}>{it.label}</T>
+              </Row>
+              <View style={{ flexDirection: stackSummary ? 'row-reverse' : 'column', alignItems: stackSummary ? 'baseline' : 'flex-start', gap: 4, marginTop: stackSummary ? 0 : 6 }}>
+                <T size={16} weight="800" color={it.color} numberOfLines={1} style={{ flexShrink: 1 }}>{it.value}</T>
+                <T size={10.5} weight="700" color={it.color} numberOfLines={1} style={{ marginTop: stackSummary ? 0 : 1 }}>تومان</T>
+              </View>
+            </View>
+          ))}
+        </View>
       </Card>
       </View>
 
@@ -330,7 +336,7 @@ export function Finance() {
       </Card>
 
       <T size={11.5} color={theme.muted} style={{ marginTop: 12, marginBottom: 8, lineHeight: 18 }}>
-        برای جابه‌جایی ترتیب، دسته را بگیر و بکش · برای ویرایش، ۴ ثانیه نگه دار
+        برای ثبت سند، یک دسته را باز کنید و دکمهٔ + را بزنید · برای جابه‌جایی ترتیب، دسته را بگیر و بکش · برای ویرایش، ۴ ثانیه نگه دار
       </T>
 
       <SortableList

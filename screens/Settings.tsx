@@ -299,7 +299,7 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
             {modes.map((m) => {
               const active = themeMode === m.key;
               return (
-                <Pressable key={m.key} onPress={() => setThemeMode(m.key)} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: active ? theme.primary : 'transparent', alignItems: 'center', gap: 4 }}>
+                <Pressable key={m.key} onPress={() => setThemeMode(m.key)} accessibilityRole="button" accessibilityLabel={`تم ${m.label}`} accessibilityState={{ selected: active }} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: active ? theme.primary : 'transparent', alignItems: 'center', gap: 4 }}>
                   <Ionicons name={m.icon as any} size={20} color={active ? '#fff' : theme.muted} />
                   <T size={12} weight="700" color={active ? '#fff' : theme.subtext}>{m.label}</T>
                 </Pressable>

@@ -158,8 +158,23 @@ export function seed(): DataShape {
       { id: 'ec8', name: 'بیمه‌ها', color: '#B4C7F7' },
       { id: 'ec9', name: 'سایر پرداخت‌ها', color: '#D2D2D2' },
     ],
-    receipts: [],
-    payments: [],
+    // اسناد نمونهٔ مالی — تا تب «امور مالی» و خلاصهٔ داشبورد از روز اول عدد واقعی نشان دهد
+    receipts: [
+      { id: uid(), categoryId: 'ic1', title: 'مشارکت اولیا برای تجهیز کلاس', amount: 3500000, dateKey: shift(-6), note: 'نقدی — توسط نمایندهٔ اولیا', year: YEAR },
+      { id: uid(), categoryId: 'ic2', title: 'سرانهٔ دولتی — نوبت اول', amount: 12000000, dateKey: shift(-20), note: 'واریز به حساب مدرسه', year: YEAR },
+      { id: uid(), categoryId: 'ic3', title: 'کمک خیّر برای کتابخانه', amount: 5000000, dateKey: shift(-12), note: 'خرید کتاب و قفسه', year: YEAR },
+      { id: uid(), categoryId: 'ic1', title: 'مشارکت اولیا — ایاب و ذهاب اردو', amount: 2000000, dateKey: shift(-3), year: YEAR },
+      { id: uid(), categoryId: 'ic4', title: 'فروش کاغذ باطله', amount: 850000, dateKey: shift(-9), year: YEAR },
+    ],
+    payments: [
+      { id: uid(), categoryId: 'ec1', title: 'خرید مواد شوینده و دستمال', amount: 1250000, dateKey: shift(-7), invoiceNo: '۱۴۰۵-۱۲۳', note: 'فاکتور فروشگاه تعاونی', year: YEAR },
+      { id: uid(), categoryId: 'ec2', title: 'توپ و تور والیبال', amount: 4800000, dateKey: shift(-11), invoiceNo: '۱۴۰۵-۱۴۱', year: YEAR },
+      { id: uid(), categoryId: 'ec3', title: 'کاغذ، خودکار و پاک‌کن', amount: 2300000, dateKey: shift(-4), year: YEAR },
+      { id: uid(), categoryId: 'ec4', title: 'دفتر و پروندهٔ اداری', amount: 960000, dateKey: shift(-15), year: YEAR },
+      { id: uid(), categoryId: 'ec5', title: 'تعمیر آبخوری طبقهٔ دوم', amount: 1500000, dateKey: shift(-8), note: 'لوله‌کشی و شیر فلکه', year: YEAR },
+      { id: uid(), categoryId: 'ec6', title: 'ویدئو پروژکتور کلاس ۱۰۲', amount: 7200000, dateKey: shift(-18), invoiceNo: '۱۴۰۵-۱۸۷', year: YEAR },
+      { id: uid(), categoryId: 'ec8', title: 'بیمهٔ آتش‌سوزی ساختمان', amount: 2100000, dateKey: shift(-22), year: YEAR },
+    ],
     calendarSettings: { mode: 'jalali', weekStart: 'saturday', showOccasions: true, persianDigits: true, alarmVibrate: true, alarmSound: true },
     classVisits: [],
     plans: [
