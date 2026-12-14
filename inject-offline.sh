@@ -49,6 +49,13 @@ for f in "$SRC"/*.html; do
   echo "→ صفحهٔ ایستا کپی شد: $(basename "$f")"
 done
 
+# قاعدهٔ بازنویسی Vercel: مسیر /assets/node_modules/... روی هاست‌ها نادیده گرفته می‌شود،
+# پس به آینهٔ /assets/fonts-expo/ بازنویسی می‌شود (محلی هم preview_server همین کار را می‌کند).
+if [ -f "$SRC/vercel.json" ]; then
+  cp "$SRC/vercel.json" "$DIST/vercel.json"
+  echo "→ vercel.json (بازنویسی مسیر فونت‌های expo) کپی شد"
+fi
+
 # فونت‌های WOFF2 (همان فونت کامل، فقط فشرده) — در وب همین‌ها بارگذاری می‌شوند
 if [ -d "$SRC/fonts" ]; then
   mkdir -p "$DIST/fonts"

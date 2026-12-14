@@ -62,6 +62,13 @@ if [ "$DO_VC" = 1 ]; then
   echo "  پروژه: ${VERCEL_PROJECT}"
   # اگر پروژه به همان مخزن گیت‌هاب وصل است، push خودش بیلد را راه می‌اندازد؛
   # وگرنه نسخهٔ آمادهٔ site/ را مستقیم آپلود می‌کنیم.
+  # مهم: site/ یک کپی کهنه بود و باعث می‌شد نسخهٔ قدیمی منتشر شود؛ همیشه از dist تازه‌سازی می‌شود.
+  if [ -f dist/version.json ]; then
+    echo "  همگام‌سازی dist → site (نسخهٔ $(python3 -c "import json;print(json.load(open('dist/version.json'))['version'])"))"
+    rm -rf site && cp -a dist site
+  else
+    echo "  ✗ dist/ پیدا نشد؛ اول «npm run build:web» را اجرا کن."; exit 4
+  fi
   npx --yes vercel@latest deploy site --prod --yes --token="$VERCEL_TOKEN" --name "$VERCEL_PROJECT" 2>&1 | tail -6
 fi
 

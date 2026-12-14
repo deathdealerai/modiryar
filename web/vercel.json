@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/assets/node_modules/(.*)",
+      "destination": "/assets/fonts-expo/$1"
+    }
+  ]
+}
