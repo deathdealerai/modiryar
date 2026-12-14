@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Header } from '../components/Header';
@@ -14,16 +14,21 @@ import { useTourTarget } from '../components/tour/registry';
 type Seg = 'attendance' | 'students' | 'teachers' | 'schedule' | 'exams';
 
 /** «امور آموزشی» — حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی در یک جا */
-export function Education({ navigate }: { navigate: (s: string, p?: any) => void }) {
+export function Education({ navigate, onHelp, segmentRequest }: { navigate: (s: string, p?: any) => void; onHelp?: () => void; /** راهنما می‌تواند سگمنت مقصد را خودش انتخاب کند */ segmentRequest?: { key: string; n: number } }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { contentWidth } = useLayout();
   const [seg, setSeg] = useState<Seg>('attendance');
   const tSeg = useTourTarget('edu-seg');
 
+  // اگر راهنما بخش مشخصی را می‌خواهد (مثلاً برنامهٔ امتحانی)، همان را باز کن
+  useEffect(() => {
+    if (segmentRequest) setSeg(segmentRequest.key as Seg);
+  }, [segmentRequest]);
+
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="امور آموزشی" subtitle="حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی" />
+      <Header title="امور آموزشی" subtitle="حضور و غیاب، دانش‌آموزان، پرسنل مدرسه، برنامه کلاسی و برنامه امتحانی" help={onHelp} />
       <View ref={tSeg} collapsable={false} style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Segmented
           tourPrefix="edu"

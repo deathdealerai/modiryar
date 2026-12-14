@@ -20,7 +20,7 @@ import { SnackbarProvider } from './components/kit/snackbar';
 import { ContactSheetProvider } from './components/ContactSheet';
 import { GlobalSearch, SearchTarget } from './components/GlobalSearch';
 import { Onboarding } from './components/Onboarding';
-import { TOUR_STORAGE_KEY, GUIDES, TOUR_SECTIONS, type TourSectionId } from './lib/tour';
+import { TOUR_STORAGE_KEY, GUIDES, TOUR_SECTIONS, TOUR_STEPS, type TourSectionId } from './lib/tour';
 import { useTourTarget } from './components/tour/registry';
 import { loadJSON, saveJSONStrict } from './lib/storage';
 import { toFa } from './lib/persian';
@@ -44,6 +44,7 @@ import { Sida } from './screens/Sida';
 import { Sms } from './screens/Sms';
 import { Links } from './screens/Links';
 import { Settings } from './screens/Settings';
+import { About } from './screens/About';
 import { People } from './screens/People';
 import { Documents } from './screens/Documents';
 import { Checklist } from './screens/Checklist';
@@ -196,10 +197,14 @@ function Shell() {
     setTimeout(() => setTourOpen(true), 260);
   }, []);
 
-  const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any; menu?: boolean }) => {
+  // درخواست انتخاب سگمنت داخل «امور آموزشی» از سوی راهنما (گام‌های edu-*)
+  const [eduSegReq, setEduSegReq] = useState<{ key: string; n: number } | undefined>(undefined);
+
+  const tourNavigate = useCallback((nav?: { tab?: number; screen?: string; params?: any; menu?: boolean; seg?: string }) => {
     if (!nav) { setMenuOpen(false); return; }
     if (nav.menu != null) setMenuOpen(!!nav.menu);
     else setMenuOpen(false);
+    if (nav.seg) setEduSegReq((prev) => ({ key: nav.seg as string, n: (prev?.n ?? 0) + 1 }));
     if (nav.tab != null) { setStack([]); setTab(nav.tab); return; }
     if (nav.screen) setStack([{ name: nav.screen, params: nav.params }]);
   }, []);
@@ -248,6 +253,7 @@ function Shell() {
       case 'Documents': return <Documents onBack={goBack} />;
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
       case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} />;
+      case 'About': return <About onBack={goBack} />;
       case 'More': return <More navigate={navigate} />;
       default: return null;
     }
@@ -256,10 +262,10 @@ function Shell() {
   const renderTab = () => {
     switch (tab) {
       case 0: return <Dashboard navigate={navigate} goTab={goTab} onSearch={() => setSearchOpen(true)} onHelp={() => setHelpOpen(true)} />;
-      case 1: return <Education navigate={navigate} />;
-      case 2: return <Planner />;
-      case 3: return <Finance />;
-      case 4: return <Calendar />;
+      case 1: return <Education navigate={navigate} onHelp={() => startGuide('education')} segmentRequest={eduSegReq} />;
+      case 2: return <Planner onHelp={() => startGuide('planner')} />;
+      case 3: return <Finance onHelp={() => startGuide('finance')} />;
+      case 4: return <Calendar onHelp={() => startGuide('calendar')} />;
       default: return null;
     }
   };
@@ -388,7 +394,7 @@ function Shell() {
           >
             <Ionicons name="play-circle-outline" size={20} color="#fff" />
             <T size={13} weight="800" color="#fff" style={{ flex: 1 }}>آموزش کامل برنامه از ابتدا</T>
-            <T size={10.5} color="#fff" style={{ opacity: 0.9 }}>۱۳ گام</T>
+            <T size={10.5} color="#fff" style={{ opacity: 0.9 }}>{toFa(String(TOUR_STEPS.length))} گام</T>
           </Pressable>
         </Sheet>
         <Sheet visible={askSample} onClose={() => setAskSample(false)} title="داده‌های نمونه">

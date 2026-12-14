@@ -43,7 +43,7 @@ const KIND_META: Record<Kind, { label: string; one: string; color: string; icon:
   expense: { label: 'پرداخت‌ها', one: 'پرداختی', color: '#C22B31', icon: 'arrow-up-circle', tint: '#FDECEC' },
 };
 
-export function Finance() {
+export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   // اهداف راهنمای تصویری
   const tSummary = useTourTarget('fin-summary');
   const tIncome = useTourTarget('fin-income');
@@ -446,6 +446,7 @@ export function Finance() {
         title={title}
         subtitle={subtitle}
         onBack={kind ? goBack : undefined}
+        help={onHelp}
       />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 150, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>

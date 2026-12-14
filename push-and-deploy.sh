@@ -38,7 +38,7 @@ if [ "$DO_GH" = 1 ]; then
   if [ "$CODE" = "404" ]; then
     NAME="${GITHUB_REPO#*/}"
     curl -s -o /tmp/gh_new.json -H "Authorization: token ${GITHUB_TOKEN}" -H "Accept: application/vnd.github+json" \
-      -d "{\"name\":\"${NAME}\",\"private\":false,\"description\":\"مدیریار — دستیار هوشمند مدیریت مدرسه\"}" \
+      -d "{\"name\":\"${NAME}\",\"private\":false,\"description\":\"مدیریار — دستیار مدیر مدرسه\"}" \
       https://api.github.com/user/repos >/dev/null
     echo "  مخزن ساخته شد: ${GITHUB_REPO}"
     sleep 2

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, Platform } from 'react-native';
+import { View, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
@@ -41,7 +41,7 @@ const emptyTask = (): PlannerTask => ({
  * ثبت کار، اولویت، بازهٔ زمانی، تاریخ اجرا، مسئول اجرا از پرسنل مدرسه،
  * ارزیابی کار و اشتراک‌گذاری گزارش متنی در پیام‌رسان‌ها و شبکه‌های اجتماعی.
  */
-export function Planner() {
+export function Planner({ onHelp }: { onHelp?: () => void } = {}) {
   // اهداف راهنمای تصویری
   const tStats = useTourTarget('plan-stats');
   const tFilter = useTourTarget('plan-filter');
@@ -51,6 +51,8 @@ export function Planner() {
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
   const { contentWidth } = useLayout();
+  const { width: winW } = useWindowDimensions();
+  const narrow = winW < 400;
   const undo = useUndo();
 
   const plans = data.plans || [];
@@ -138,15 +140,27 @@ export function Planner() {
       <Header
         title="برنامه ریزی"
         subtitle="پلنر حرفه‌ای مدیر — ثبت، اولویت‌بندی، اجرا و ارزیابی کارها"
+        help={onHelp}
         right={(
           <Pressable
             ref={tShare as any}
             onPress={shareReport}
             accessibilityLabel="اشتراک‌گذاری گزارش"
-            style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.22)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' }}
+            style={{
+              flexDirection: 'row-reverse',
+              alignItems: 'center',
+              gap: 6,
+              // در نمایشگر باریک، دکمهٔ «گزارش» فقط آیکون می‌شود تا زیرعنوان هدر جا داشته باشد
+              paddingHorizontal: narrow ? 10 : 12,
+              paddingVertical: 9,
+              borderRadius: 14,
+              backgroundColor: 'rgba(255,255,255,0.22)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.18)',
+            }}
           >
             <Ionicons name="share-social-outline" size={18} color="#fff" />
-            <T size={12} weight="700" color="#fff">گزارش</T>
+            {!narrow && <T size={12} weight="700" color="#fff">گزارش</T>}
           </Pressable>
         )}
       />

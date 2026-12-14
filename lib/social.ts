@@ -45,3 +45,61 @@ export const SOCIAL_LINKS: SocialLink[] = [
     icon: 'paper-plane',
   },
 ];
+
+// ---------------------------------------------------------------------------
+// راه‌های ارتباطی پدیدآورنده — «مرجع واحد» صفحهٔ «درباره ما»
+// (ایمیل و سیویلیکا در کنار شبکه‌های اجتماعی؛ هر کدام رنگ و آیکون خودش)
+// ---------------------------------------------------------------------------
+
+export const CONTACT_EMAIL = 'mahdihematiedu@gmail.com';
+export const CIVILICA_URL = 'https://civilica.com/p/78040/';
+
+export type ContactLink = {
+  /** شناسهٔ پایدار (برای کلید فهرست) */
+  id: 'instagram' | 'telegram' | 'email' | 'civilica';
+  /** عنوانی که کاربر می‌بیند */
+  title: string;
+  /** زیرنویس (شناسه یا نشانی کوتاه) */
+  subtitle: string;
+  /** نشانی کامل و تمیز */
+  url: string;
+  /** رنگ مخصوص همان راه ارتباطی */
+  color: string;
+  /** نام آیکون Ionicons */
+  icon: string;
+};
+
+export const CONTACT_LINKS: ContactLink[] = [
+  {
+    id: 'instagram',
+    title: 'اینستاگرام معلمانه‌ها',
+    subtitle: '@moallemaneha',
+    url: INSTAGRAM_URL,
+    color: '#E1306C',
+    icon: 'logo-instagram',
+  },
+  {
+    id: 'telegram',
+    title: 'تلگرام معلمانه‌ها',
+    subtitle: '@moallemaneha_edu',
+    url: TELEGRAM_URL,
+    color: '#229ED9',
+    icon: 'paper-plane',
+  },
+  {
+    id: 'email',
+    title: 'ایمیل',
+    subtitle: CONTACT_EMAIL,
+    url: `mailto:${CONTACT_EMAIL}`,
+    color: '#EA4335',
+    icon: 'mail-outline',
+  },
+  {
+    id: 'civilica',
+    title: 'سیویلیکا',
+    subtitle: 'civilica.com/p/78040',
+    url: CIVILICA_URL,
+    color: '#0F766E',
+    icon: 'document-text-outline',
+  },
+];

@@ -40,7 +40,7 @@ export const OCCASIONS: Record<string, string> = {
   '12-25': 'روز بزرگداشت پروین اعتصامی', '12-29': 'روز ملی شدن صنعت نفت',
 };
 
-export function Calendar() {
+export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
   // اهداف راهنمای تصویری
   const tMonth = useTourTarget('cal-month');
   const tUpcoming = useTourTarget('cal-upcoming');
@@ -156,7 +156,7 @@ export function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" />
+      <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" help={onHelp} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {!!toast && (
           <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>

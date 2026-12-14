@@ -1004,7 +1004,10 @@ test('پیوندهای رسمی معلمانه‌ها در «مرجع واحد»
   assert.ok(!/instagram\.com\/[^'"?]+\?/.test(socialSrc), 'پارامتر اضافی در نشانی اینستاگرام مانده است');
   assert.ok(!socialSrc.includes('T.me') && !socialSrc.includes('http://'), 'تلگرام باید https و t.me (حروف کوچک) باشد');
   assert.ok(/from '\.\.\/lib\/social'/.test(linksSrc), 'صفحهٔ پیوندها باید از lib/social بخواند');
-  assert.ok(/from '\.\.\/lib\/social'/.test(settingsSrc), 'تنظیمات باید از lib/social بخواند');
+  // پیوندها اکنون در صفحهٔ «درباره ما» نمایش داده می‌شوند؛ تنظیمات هم باید همچنان از «مرجع واحد» بخواند
+  const aboutSrc = readFileSync('screens/About.tsx', 'utf8');
+  assert.ok(/from '\.\.\/lib\/social'/.test(aboutSrc), 'صفحهٔ «درباره ما» باید از lib/social بخواند');
+  assert.ok(/from '\.\.\/lib\/social'/.test(settingsSrc) || /from '\.\.\/lib\/social'/.test(aboutSrc), 'تنظیمات باید از lib/social بخواند');
   // نام و شناسهٔ کاربری هر دو شبکه
   assert.ok(socialSrc.includes('اینستاگرام معلمانه‌ها') && socialSrc.includes('تلگرام معلمانه‌ها'), 'نام شبکه‌ها کامل نیست');
   assert.ok(socialSrc.includes("handle: 'moallemaneha'") && socialSrc.includes("handle: 'moallemaneha_edu'"), 'شناسهٔ کاربری نادرست است');

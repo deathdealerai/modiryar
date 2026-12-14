@@ -17,19 +17,23 @@ import { toFa, todayJalali } from '../lib/persian';
 // نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
 import { APP_VERSION } from '../lib/updates';
 import { useUndo } from '../components/kit/snackbar';
-import { INSTAGRAM_URL, TELEGRAM_URL } from '../lib/social';
+import { useNav } from '../lib/nav';
 import { IS_STORE_BUILD, STORE_NAME, STORE_APP_URL } from '../lib/distribution';
 
 // نشانی شبکه‌های اجتماعی از «مرجع واحد» lib/social.ts خوانده می‌شود
-const INSTA = INSTAGRAM_URL;
-const TELE = TELEGRAM_URL;
 const GITHUB = 'https://github.com/deathdealerai';
 const APP_URL = 'https://modiryar-app.vercel.app/';
 const PRIVACY_URL = `${APP_URL}privacy.html`;
 
+/** شمار گزینه‌های داخل «پیشرفته» — برای متن ردیف بازکننده */
+const ADVANCED_COUNT = 5;
+
 
 export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
   const theme = useTheme();
+  const nav = useNav();
+  // گزینه‌های پیشرفته به‌صورت پیش‌فرض بسته است تا تنظیمات شلوغ نباشد
+  const [advOpen, setAdvOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData } = useStore();
   const snack = useUndo();
@@ -343,63 +347,52 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
           </Row>
         </Card>
 
-        <View style={{ marginTop: 10, flexDirection: 'row-reverse', flexWrap: 'wrap', rowGap: 14, justifyContent: 'space-between' }}>
-          {AVATARS.map((a) => {
-            const active = (data.profile.avatarId || (data.profile.gender === 'female' ? 'female-happy' : 'male-happy')) === a.id;
-            const pair = THEME_BY_AVATAR[a.id];
-            const ringColor = active ? theme.primary : theme.border;
-            return (
-              <Pressable
-                key={a.id}
-                onPress={() => setAvatar(a.id, a.gender)}
-                accessibilityLabel={`انتخاب آواتار ${a.id}`}
-                style={{ width: '31%', alignItems: 'center' }}
-              >
-                <View style={{ width: '100%', aspectRatio: 1, borderRadius: 999, borderWidth: active ? 3.5 : 2, borderColor: ringColor, padding: 3, backgroundColor: theme.card }}>
-                  <Image source={a.source} style={{ width: '100%', height: '100%', borderRadius: 999 }} />
-                </View>
-                {/* نشانهٔ کوچک رنگ تمِ همان آواتار */}
-                <View style={{ flexDirection: 'row-reverse', gap: 4, marginTop: 6 }}>
-                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.light.primary, borderWidth: active ? 2 : 0, borderColor: theme.text }} />
-                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.light.accent }} />
-                  <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: pair.dark.primary }} />
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <SectionTitle t="درباره اپلیکیشن" />
-        <Card>
-          <Row gap={12} style={{ marginBottom: 12 }}>
-            <Image source={require('../assets/avatar.png')} style={{ width: 56, height: 56, borderRadius: 28, borderWidth: 2, borderColor: theme.primary }} />
-            <View style={{ flex: 1 }}>
-              <T weight="800" size={16}>مهدی همتی علمدارلو</T>
-              <T size={13} color={theme.muted}>کارشناس ارشد مدیریت آموزشی</T>
-            </View>
-          </Row>
-          <View style={{ backgroundColor: theme.cardAlt, borderRadius: 12, padding: 14, borderRightWidth: 3, borderRightColor: theme.primary }}>
-            <T size={14} color={theme.subtext} style={{ lineHeight: 26 }}>«با احترام تقدیم می‌کنم به تمام مدیران پرتلاش و سخت‌کوش مدرسه، امید به اینکه باری از دوششان بردارد.»</T>
+        {(['male', 'female'] as const).map((g) => (
+          <View key={g} style={{ marginTop: 10, flexDirection: 'row-reverse', flexWrap: 'wrap', rowGap: 12, justifyContent: 'space-between' }}>
+            {AVATARS.filter((a) => a.gender === g).map((a) => {
+              const active = (data.profile.avatarId || (data.profile.gender === 'female' ? 'female-happy' : 'male-happy')) === a.id;
+              const pair = THEME_BY_AVATAR[a.id];
+              const ringColor = active ? theme.primary : theme.border;
+              return (
+                <Pressable
+                  key={a.id}
+                  onPress={() => setAvatar(a.id, a.gender)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`انتخاب آواتار ${a.id}`}
+                  style={{ width: '15.5%', alignItems: 'center' }}
+                >
+                  <View style={{ width: '100%', aspectRatio: 1, borderRadius: 999, borderWidth: active ? 3 : 1.5, borderColor: ringColor, padding: 2, backgroundColor: theme.card }}>
+                    <Image source={a.source} style={{ width: '100%', height: '100%', borderRadius: 999 }} />
+                  </View>
+                  {/* نشانهٔ کوچک رنگ تمِ همان آواتار */}
+                  <View style={{ flexDirection: 'row-reverse', gap: 3, marginTop: 5 }}>
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pair.light.primary, borderWidth: active ? 1.5 : 0, borderColor: theme.text }} />
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pair.light.accent }} />
+                    <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: pair.dark.primary }} />
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-          <T size={13} weight="700" color={theme.subtext} style={{ marginTop: 14, marginBottom: 8 }}>راه‌های ارتباطی</T>
-          <Row gap={10}>
-            <Pressable onPress={() => open(INSTA)} style={{ flex: 1 }}>
-              <Row gap={6} style={{ backgroundColor: '#E1306C18', borderRadius: 12, paddingVertical: 12, justifyContent: 'center' }}><Ionicons name="logo-instagram" size={20} color="#E1306C" /><T weight="700" color="#E1306C" size={13}>اینستاگرام</T></Row>
-            </Pressable>
-            <Pressable onPress={() => open(TELE)} style={{ flex: 1 }}>
-              <Row gap={6} style={{ backgroundColor: '#229ED918', borderRadius: 12, paddingVertical: 12, justifyContent: 'center' }}><Ionicons name="paper-plane" size={20} color="#229ED9" /><T weight="700" color="#229ED9" size={13}>تلگرام</T></Row>
-            </Pressable>
-            <Pressable onPress={() => open(GITHUB)} style={{ flex: 1 }}>
-              <Row gap={6} style={{ backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, justifyContent: 'center' }}><Ionicons name="logo-github" size={20} color={theme.text} /><T weight="700" color={theme.text} size={13}>گیت‌هاب</T></Row>
-            </Pressable>
-          </Row>
-          <Pressable onPress={() => open(PRIVACY_URL)} style={{ marginTop: 12 }}>
-            <Row gap={8} style={{ backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 12, justifyContent: 'center' }}>
-              <Ionicons name="shield-checkmark-outline" size={18} color={theme.primary} />
-              <T weight="700" color={theme.text} size={13}>سیاست حریم خصوصی</T>
-            </Row>
-          </Pressable>
-        </Card>
+        ))}
+
+        <SectionTitle t="درباره" />
+        <ListRow
+          icon="information-circle-outline"
+          title="درباره ما"
+          subtitle="پدیدآورنده و راه‌های ارتباطی"
+          onPress={() => nav?.navigate('About')}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="shield-checkmark-outline"
+          title="سیاست حریم خصوصی"
+          subtitle="داده‌ها روی گوشی خودت می‌ماند"
+          onPress={() => open(PRIVACY_URL)}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
 
         <SectionHeader icon="calendar-outline" title="تقویم و آلارم‌ها" subtitle="نمایش تاریخ، شروع هفته و هشدار آلارم‌ها" />
         <ListRow
@@ -427,24 +420,6 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
           subtitle={alarmPerm === 'granted' ? 'اعلان متنی + صدا + ویبره روی دستگاه فعال است' : 'برای دریافت آلارم، اجازهٔ اعلان لازم است'}
           onPress={() => { void ensureAlarmPermission().then(setAlarmPerm); }}
           right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="sync-outline"
-          iconColor={theme.primary}
-          title="همگام‌سازی آلارم‌ها با گوشی"
-          subtitle="همهٔ آلارم‌های آیندهٔ تقویم از نو زمان‌بندی می‌شوند"
-          onPress={() => void resyncAlarms()}
-          right={<Ionicons name="refresh-outline" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="play-circle-outline"
-          iconColor={theme.accent}
-          title="آلارم آزمایشی (۸ ثانیه بعد)"
-          subtitle="برای اطمینان از کارکرد صدا و ویبره؛ می‌توانی برنامه را ببندی"
-          onPress={() => void testAlarm()}
-          right={<Ionicons name="alarm-outline" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
         {!!alarmsMsg && (
@@ -510,28 +485,11 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
           style={{ marginBottom: 8 }}
         />
         <ListRow
-          icon="time-outline"
-          title="بازگشت به پشتیبان خودکار"
-          subtitle={autoMeta.lastAt ? `بازیابی نسخهٔ ${faWhen(autoMeta.lastAt)} — برای وقتی چیزی اشتباه پاک شده` : 'بدون نسخهٔ خودکار'}
-          onPress={autoMeta.lastAt ? restoreAuto : undefined}
-          right={<Ionicons name="chevron-back" size={20} color={autoMeta.lastAt ? theme.muted : theme.border} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
           icon="share-social-outline"
           iconColor={theme.accent}
           title="اشتراک‌گذاری برنامه"
           subtitle="ارسال نشانی/فایل نصب با پیام‌رسان‌ها، بلوتوث و شبکه‌های اجتماعی دستگاه"
           onPress={busy ? undefined : doShareApp}
-          right={<Ionicons name="paper-plane-outline" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="share-outline"
-          iconColor={theme.accent}
-          title="اشتراک‌گذاری بک‌آپ"
-          subtitle="ارسال مستقیم فایل پشتیبان با برنامه‌های نصب‌شده روی دستگاه"
-          onPress={busy ? undefined : doShareBackup}
           right={<Ionicons name="paper-plane-outline" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
@@ -546,6 +504,63 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
             style={{ marginBottom: 8 }}
           />
         )}
+        <SectionHeader icon="construct-outline" title="گزینه‌های پیشرفته" subtitle="کارهای فنی و کم‌کاربرد — به‌صورت پیش‌فرض بسته است" />
+        <ListRow
+          icon={advOpen ? 'chevron-up' : 'chevron-down'}
+          title={advOpen ? 'بستن گزینه‌های پیشرفته' : `نمایش ${toFa(String(ADVANCED_COUNT))} گزینهٔ پیشرفته`}
+          subtitle="همگام‌سازی و آزمون آلارم، بازگشت به پشتیبان خودکار، اشتراک‌گذاری فایل پشتیبان، گیت‌هاب"
+          onPress={() => setAdvOpen((v) => !v)}
+          right={<Ionicons name={advOpen ? 'chevron-up' : 'chevron-down'} size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        {advOpen && (
+          <View style={{ marginBottom: 4 }}>
+        <ListRow
+          icon="sync-outline"
+          iconColor={theme.primary}
+          title="همگام‌سازی آلارم‌ها با گوشی"
+          subtitle="همهٔ آلارم‌های آیندهٔ تقویم از نو زمان‌بندی می‌شوند"
+          onPress={() => void resyncAlarms()}
+          right={<Ionicons name="refresh-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="play-circle-outline"
+          iconColor={theme.accent}
+          title="آلارم آزمایشی (۸ ثانیه بعد)"
+          subtitle="برای اطمینان از کارکرد صدا و ویبره؛ می‌توانی برنامه را ببندی"
+          onPress={() => void testAlarm()}
+          right={<Ionicons name="alarm-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="time-outline"
+          title="بازگشت به پشتیبان خودکار"
+          subtitle={autoMeta.lastAt ? `بازیابی نسخهٔ ${faWhen(autoMeta.lastAt)} — برای وقتی چیزی اشتباه پاک شده` : 'بدون نسخهٔ خودکار'}
+          onPress={autoMeta.lastAt ? restoreAuto : undefined}
+          right={<Ionicons name="chevron-back" size={20} color={autoMeta.lastAt ? theme.muted : theme.border} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="share-outline"
+          iconColor={theme.accent}
+          title="اشتراک‌گذاری بک‌آپ"
+          subtitle="ارسال مستقیم فایل پشتیبان با برنامه‌های نصب‌شده روی دستگاه"
+          onPress={busy ? undefined : doShareBackup}
+          right={<Ionicons name="paper-plane-outline" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        <ListRow
+          icon="logo-github"
+          title="گیت‌هاب"
+          subtitle="deathdealerai"
+          onPress={() => open(GITHUB)}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+          </View>
+        )}
+
         {!!saveError && (
           <Card style={{ marginBottom: 10, backgroundColor: theme.danger + '14', borderColor: theme.danger + '40' }}>
             <Row gap={8} style={{ alignItems: 'flex-start' }}>
@@ -603,7 +618,7 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
 
         <View style={{ alignItems: 'center', marginTop: 24 }}>
           <T size={13} weight="700" color={theme.muted}>مدیریار</T>
-          <T size={12} color={theme.muted}>نسخه {toFa(APP_VERSION)} • دستیار هوشمند مدیریت مدرسه</T>
+          <T size={12} color={theme.muted}>نسخه {toFa(APP_VERSION)} • دستیار مدیر مدرسه</T>
           <T size={12} weight="700" color={theme.subtext} style={{ marginTop: 6 }}>سازنده: مهدی همتی علمدارلو</T>
         </View>
       </ScrollView>

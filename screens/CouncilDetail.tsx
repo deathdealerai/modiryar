@@ -107,7 +107,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
       s.absentees ? `غایبان: ${s.absentees}` : '',
       s.decisions.length ? `مصوبات:\n${s.decisions.map((d, i) => `${toFa(i + 1)}. ${d.text}`).join('\n')}` : '',
       '',
-      'مدیریار — دستیار هوشمند مدیریت مدرسه',
+      'مدیریار — دستیار مدیر مدرسه',
     ].filter(Boolean);
     return lines.join('\n');
   };

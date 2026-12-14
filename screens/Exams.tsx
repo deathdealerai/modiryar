@@ -63,7 +63,7 @@ export function Exams({ onBack, embedded = false }: { onBack?: () => void; embed
       `📌 وضعیت: ${e.done ? 'برگزار شده' : 'برگزار نشده'}`,
       data.profile.school ? `🏫 ${data.profile.school}` : '',
       '',
-      'مدیریار — دستیار هوشمند مدیریت مدرسه',
+      'مدیریار — دستیار مدیر مدرسه',
     ].filter(Boolean);
     const r = await shareText(`امتحان ${e.subject}`, lines.join('\n'));
     flash(r === 'copied' ? 'متن امتحان کپی شد؛ در پیام‌رسان بچسبانید.' : r === 'failed' ? 'اشتراک‌گذاری ممکن نشد.' : 'متن امتحان آمادهٔ اشتراک‌گذاری شد.');

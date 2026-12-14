@@ -7,7 +7,7 @@ import { T, useTheme, Row } from './ui';
 import { useNav } from '../lib/nav';
 import { R, primaryGradient } from '../lib/theme';
 
-export function Header({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode }) {
+export function Header({ title, subtitle, onBack, right, help }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode; /** آموزش اختصاصی همین بخش (کنار منوی همبرگری) */ help?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const nav = useNav();
@@ -44,6 +44,26 @@ export function Header({ title, subtitle, onBack, right }: { title: string; subt
         </Row>
 
         <Row gap={10}>
+          {help && (
+            <Pressable
+              onPress={help}
+              hitSlop={16}
+              accessibilityRole="button"
+              accessibilityLabel="راهنمای این بخش"
+              style={({ pressed }) => ({
+                width: 46,
+                height: 46,
+                borderRadius: 15,
+                backgroundColor: pressed ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.20)',
+              })}
+            >
+              <Ionicons name="help-circle-outline" size={24} color="#fff" />
+            </Pressable>
+          )}
           {right}
           {nav?.openMenu && (
             <Pressable

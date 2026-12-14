@@ -31,6 +31,7 @@ const MORE_ITEMS: DrawerItem[] = [
   { label: 'پیامک', icon: 'chatbubbles-outline', action: { kind: 'screen', name: 'Sms' } },
   { label: 'پیوندها', icon: 'link-outline', action: { kind: 'screen', name: 'Links' } },
   { label: 'اسناد بالادستی', icon: 'library-outline', action: { kind: 'screen', name: 'Documents' } },
+  { label: 'درباره ما', icon: 'information-circle-outline', action: { kind: 'screen', name: 'About' } },
   { label: 'تنظیمات', icon: 'settings-outline', action: { kind: 'screen', name: 'Settings' } },
   { label: 'همهٔ امکانات (نمای شبکه‌ای)', icon: 'apps-outline', action: { kind: 'screen', name: 'More' } },
 ];
