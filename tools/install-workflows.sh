@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  مدیریار — نصب هر دو ورک‌فلوی گیت‌هاب در مسیر درست
+#  مدیریار — نصب ورک‌فلوی ساخت APK در مسیر درست
 #
 #  چرا؟ توکنِ محیط توسعهٔ فعلی مجوز «workflow» ندارد و اجازهٔ push فایل‌های
 #  داخل .github/workflows/ را نمی‌دهد. از داخل GitHub Codespaces (یا روی
@@ -24,7 +24,8 @@ install_one() { # $1 = منبع، $2 = مقصد
 
 echo "نصب ورک‌فلوها:"
 install_one "BAZAAR-WORKFLOW-pending.yml" ".github/workflows/bazaar-apk.yml"
-install_one "tools/ci-build.src.yml"       ".github/workflows/build.yml" || true
+# توجه: tools/ci-build.src.yml قدیمی است (بر پایهٔ EAS) و عمداً نصب نمی‌شود؛
+# شرط job-level با secrets در آن نامعتبر است و ورک‌فلو را از کار می‌اندازد.
 
 echo
 echo "قدم بعدی:"
