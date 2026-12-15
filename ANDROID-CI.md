@@ -12,8 +12,8 @@
 | ورک‌فلوی ساخت (۱۴ گام) | ✅ نوشته شد: `.github/workflows/bazaar-apk.yml` (منبع: `BAZAAR-WORKFLOW-pending.yml`) |
 | تزریق امضای release در `build.gradle` | ✅ `scripts/ci-inject-signing.py` — روی قالب تازهٔ prebuild آزموده شد |
 | خواندن اثر انگشت گواهی APK | ✅ `scripts/apk-cert-sha256.py` — روی APK واقعی ۱٫۰٫۱۰ آزموده شد |
-| Variable دروازهٔ امضا | ✅ `EXPECTED_CERT_SHA256 = 30:C9:00:56:…:0D:8C` (اثر انگشت نسخهٔ منتشرشده) |
-| Secretهای چهارگانه | ⚠️ نام‌ها در مخزن وجود دارند، ولی محتوایشان از بیرون قابل خواندن نیست |
+| Variable دروازهٔ امضا | ✅ `EXPECTED_CERT_SHA256 = C6:45:F2:60:…:4F:2D` (کلید رسمی بازار) |
+| Secretهای چهارگانه | ✅ با کلید محلی بازار گذاشته شد (`tools/set-signing-secrets.py`) |
 | **فعال‌شدن ورک‌فلو** | ⛔ توکن فعلی مجوز `workflow` ندارد (پاسخ API: 404) — یک قدم دستی لازم است |
 
 ---
@@ -35,32 +35,35 @@
 
 > بررسی سریع درستی: بعد از کامیت، در تب **Actions** باید «APK اندروید (بازار)» را ببینی.
 
-## قدم ۲ — کلید امضا را در Secret بگذار
+## قدم ۲ — کلید امضا (انجام شد ✅)
 
-کلیدی که باید استفاده شود، **همان کلیدی است که نسخهٔ منتشرشده با آن امضا شده**:
-`30:C9:00:56:7E:74:79:45:CF:44:E3:E9:E2:18:24:30:A1:7B:09:C6:54:55:5B:FC:28:1C:97:32:B7:32:0D:8C`
+کلید رسمی بازار **همان کلید محلی پروژه** است (نه کلید EAS):
 
-این کلید در expo.dev ساخته شده: expo.dev → پروژهٔ modiryar → Credentials → Android → *Download keystore*.
-(کلید یدکی داخل سندباکس، اثر انگشت `C6:45:F2:…:4F:2D` دارد و کلید میزکار تو
-`85:F0:26:…:E2:D5`؛ **هیچ‌کدام** کلید منتشرشده نیستند — با آن‌ها APK ساخته شود،
-بازار به‌روزرسانی را رد می‌کند.)
+```
+فایل:      modiryar-keystore/modiryar-release.keystore
+alias:     modiryar          RSA 2048 · اعتبار ۳۰ سال
+رمز:       Modiryar1405Release!key
+SHA-256:   C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
+```
 
-بعد یکی از این دو:
+این ۴ Secret با همین کلید در مخزن گذاشته شد: `KEYSTORE_BASE64` · `KEYSTORE_PASSWORD` ·
+`KEY_ALIAS` · `KEY_PASSWORD` — و Variable `EXPECTED_CERT_SHA256` هم روی همان اثر انگشت
+تنظیم شد، پس اگر روزی کلید دیگری در Secret برود، کار **پیش از** رسیدن APK به بازار شکست می‌خورد.
+
+برای عوض‌کردن کلید در آینده (مثلاً روی رایانهٔ خودت):
 
 ```bash
-# الف) اسکریپت (توصیه‌شده) — کلید را می‌خواند، رمز می‌کند، Secret می‌گذارد
 pip install pynacl
-python3 tools/set-signing-secrets.py --keystore /path/to/modiryar-release.keystore \
-        --alias <alias> --expected 30:C9:00:56:7E:74:79:45:CF:44:E3:E9:E2:18:24:30:A1:7B:09:C6:54:55:5B:FC:28:1C:97:32:B7:32:0D:8C
+GITHUB_TOKEN=<توکن با مجوز repo> python3 tools/set-signing-secrets.py \
+   --keystore /path/to/modiryar-release.keystore --alias modiryar \
+   --expected C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
 ```
 
-```text
-# ب) پنل گیت‌هاب → Settings → Secrets and variables → Actions
-KEYSTORE_BASE64    = base64 فایل .keystore   (base64 -w0 file.keystore)
-KEYSTORE_PASSWORD  = رمز مخزن کلید
-KEY_ALIAS          = نام کلید در مخزن
-KEY_PASSWORD       = رمز کلید (اگر یکی است، همان رمز مخزن)
-```
+> ⚠️ **یک هشدار جدی:** APKهای تست قبلی (۱٫۰٫۵ تا ۱٫۰٫۱۰ در پوشهٔ خانه) با کلید EAS
+> (`30:C9:00:56:…`) امضا شده‌اند. اگر روی گوشی کسی نصب‌اند، پیش از نصب APK تازه باید
+> حذفشان کنی — اندروید اجازهٔ نصب دو برنامهٔ هم‌نام با دو امضای متفاوت را نمی‌دهد.
+> از این به بعد **همهٔ** نسخه‌های بازار با کلید `C6:45:F2:…` امضا می‌شوند؛ روی ویندوز هم
+> همین فایل را استفاده کن، نه کلید قدیمی میزکار (`85:F0:26:…`).
 
 ## قدم ۳ — ساخت
 

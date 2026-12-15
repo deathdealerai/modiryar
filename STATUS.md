@@ -432,3 +432,25 @@ alias: modiryar · RSA 2048 · اعتبار ۳۰ سال · رمز پیش‌فر�
 ```
 
 این اثرانگشت در `store/bazaar/README.md`، `store/bazaar/WINDOWS.md`، `store/bazaar/CHECKLIST.md` و پیام `scripts/build-bazaar-apk.sh` جایگزین اثرانگشت کلید قدیمی شد (کلید قدیمی فقط برای نمایش محلی ۱٫۰٫۹ استفاده شده بود). فایل‌های انتقال Base64 کلید قدیمی از ورک‌اسپیس حذف شدند تا رمزی سرگردان نماند.
+
+## ۱٫۲٫۰ — ساخت APK روی گیت‌هاب و تصمیم کلید امضا
+
+**کلید رسمی بازار = کلید محلی پروژه** (`modiryar-keystore/modiryar-release.keystore` · alias `modiryar` · RSA 2048 · ۳۰ سال).
+
+```
+SHA256: C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
+```
+
+- چرا: برنامه هنوز در پنل بازار بارگذاری نشده (وضعیت ۱٫۰٫۲۰)، پس هیچ امضای ثبت‌شده‌ای در بازار وجود ندارد و کلید آزاد است.
+- APKهای تست ۱٫۰٫۵ تا ۱٫۰٫۱۰ با کلید EAS (`30:C9:00:56:…:0D:8C`) امضا شده‌اند؛ این‌ها **نسخهٔ بازار نیستند** و روی گوشی‌هایی که نصب‌اند باید پیش از نصب نسخهٔ تازه حذف شوند.
+- اثر انگشت `85:F0:26:…` که پیش‌تر در مستندات بازار ثبت شده بود، به کلید محلی واقعی (`C6:45:F2:…`) اصلاح شد.
+
+| قطعه | کار |
+|---|---|
+| `.github/workflows/bazaar-apk.yml` (منبع: `BAZAAR-WORKFLOW-pending.yml`) | ورک‌فلوی ۱۴ گامی: prebuild → تزریق امضا → assembleRelease → بررسی اثر انگشت → Artifact |
+| `scripts/ci-inject-signing.py` | تزریق `signingConfigs.release` از env؛ رفع تلهٔ امضای دیباگ در قالب تازهٔ prebuild |
+| `scripts/apk-cert-sha256.py` | خواندن گواهی امضای APK (v2/v3/v1) و دروازهٔ `--expect` |
+| `tools/set-signing-secrets.py` | گذاشتن ۴ Secret + Variable با libsodium sealed box (بدون فایل موقت) |
+| `ANDROID-CI.md` | راهنمای فعال‌سازی، جدول خطاها، آزمون خط تولید با `sign=debug` |
+
+**مانع باقی‌مانده:** توکن فعلی گیت‌هاب مجوز `workflow` ندارد (`refusing to allow a Personal Access Token to create or update workflow`)، پس فایل ورک‌فلو باید یک‌بار از مرورگر کامیت شود.

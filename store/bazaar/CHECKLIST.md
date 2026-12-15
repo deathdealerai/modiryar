@@ -8,7 +8,7 @@
 - [ ] کد پروژه روی رایانه است → `npm install`
 - [ ] کلید امضا در `keystore/modiryar-release.keystore` است
 - [ ] پشتیبان کلید (فلش + فضای ابری) گرفته شد
-- [ ] اثر انگشت درست است → `keytool -list -v … -alias modiryar | grep SHA256` → `85:F0:26:3C:…:E2:D5`
+- [ ] اثر انگشت درست است → `keytool -list -v … -alias modiryar | grep SHA256` → `C6:45:F2:60:1D:16:38:23:90…:4F:2D`
 
 ## ساخت APK
 **راه ارزان (بدون نصب):** `store/bazaar/GITHUB-BUILD.md` — ورک‌فلو + ۴ Secret + Run (≈۷۰ مگابایت دانلود)
