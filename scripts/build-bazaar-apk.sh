@@ -67,7 +67,14 @@ if [ -z "$KS" ]; then
 fi
 [ -n "$KS" ] && [ -f "$KS" ] || die "کلید امضا پیدا نشد. فایل modiryar-release.keystore را در keystore/ بگذار (راهنما: store/bazaar/README.md → «کلید امضا»)"
 export MODIRYAR_STORE_FILE="$KS"
-ok "کلید: $KS"
+if [ -z "${MODIRYAR_STORE_PASSWORD:-}" ] && [ -f "$(dirname "$KS")/KEYSTORE-INFO.txt" ]; then
+  MODIRYAR_STORE_PASSWORD="$(awk -F': *' '/Store pass/{print $2; exit}' "$(dirname "$KS")/KEYSTORE-INFO.txt" | tr -d '\r')"
+fi
+[ -n "${MODIRYAR_STORE_PASSWORD:-}" ] || die "رمز کلید تنظیم نشده: MODIRYAR_STORE_PASSWORD را بگذار (یا KEYSTORE-INFO.txt کنار کلید)"
+export MODIRYAR_STORE_PASSWORD
+export MODIRYAR_KEY_ALIAS="${MODIRYAR_KEY_ALIAS:-modiryar}"
+export MODIRYAR_KEY_PASSWORD="${MODIRYAR_KEY_PASSWORD:-$MODIRYAR_STORE_PASSWORD}"
+ok "کلید: $KS (alias: $MODIRYAR_KEY_ALIAS)"
 FP="$(timeout 15 keytool -list -v -keystore "$KS" -storepass "${MODIRYAR_STORE_PASSWORD:-}" \
       -alias "${MODIRYAR_KEY_ALIAS:-modiryar}" 2>/dev/null </dev/null | awk '/SHA256:/{print $2; exit}')"
 [ -n "$FP" ] && inf "اثر انگشت کلید امضا (SHA256): $FP" || inf "اثر انگشت خوانده نشد (کلید/alias/رمز را بررسی کن)"
@@ -84,11 +91,13 @@ fi
 
 # هم‌گام‌کردن نسخه در build.gradle (بیلد محلی بدون prebuild هم درست باشد)
 GRADLE_FILE=android/app/build.gradle
+GRADLE_FILE_DIR=android/app/src/main
 if grep -q 'versionCode ' "$GRADLE_FILE"; then
   sed -i.bak -E "s/versionCode [0-9]+/versionCode $VCODE/; s/versionName \"[^\"]+\"/versionName \"$VER\"/" "$GRADLE_FILE"
   rm -f "$GRADLE_FILE.bak"
   ok "versionCode=$VCODE و versionName=$VER هم‌گام شد"
 fi
+python3 scripts/fix-android-manifest.py "$GRADLE_FILE_DIR/AndroidManifest.xml" || true
 SDK_FWD="$(printf '%s' "$ANDROID_HOME" | sed 's|\\\\|/|g')"
 echo "sdk.dir=$SDK_FWD" > android/local.properties
 

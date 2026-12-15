@@ -90,6 +90,9 @@ jobs:
       - name: ساخت پروژهٔ اندروید از app.json
         run: npx expo prebuild --platform android --no-install
 
+      - name: اصلاح مانیفست (سیاست کمینهٔ مجوزها)
+        run: python3 scripts/fix-android-manifest.py
+
       - name: نوشتن کلید امضا از Secret
         if: steps.key.outputs.sign == 'release'
         env:

@@ -1209,10 +1209,14 @@ test('مجوزهای اندروید کمینه و بدون مجوز پرخطر �
   assert.ok(blocked.some((p) => p.includes('READ_MEDIA_VIDEO')), 'READ_MEDIA_VIDEO باید مسدود باشد');
   assert.ok(blocked.some((p) => p.includes('READ_MEDIA_AUDIO')), 'READ_MEDIA_AUDIO باید مسدود باشد');
   assert.equal(appJson.expo.android.allowBackup, false, 'پشتیبان ابری سیستم باید خاموش باشد');
-  // مانیفست محلی هم نباید مجوز حذف‌شده داشته باشد
+  // مانیفست محلی: مجوزهای ممنوع یا نباشند یا صریحاً با tools:node="remove" حذف شده باشند
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
-  assert.ok(!manifest.includes('SYSTEM_ALERT_WINDOW'), 'SYSTEM_ALERT_WINDOW در مانیفست مانده است');
-  assert.ok(!manifest.includes('READ_MEDIA_VIDEO'), 'READ_MEDIA_VIDEO در مانیفست مانده است');
+  for (const perm of ['SYSTEM_ALERT_WINDOW', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO']) {
+    const lines = manifest.split('\n').filter((l) => l.includes(perm));
+    for (const l of lines) {
+      assert.ok(l.includes('tools:node="remove"'), `مجوز ممنوع «${perm}» در مانیفست فعال است`);
+    }
+  }
   assert.ok(manifest.includes('maxSdkVersion="28"'), 'مجوزهای حافظهٔ قدیمی باید maxSdkVersion داشته باشند');
 });
 
