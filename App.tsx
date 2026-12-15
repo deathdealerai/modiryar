@@ -3,7 +3,7 @@
  * طراحی و توسعه: مهدی همتی علمدارلو (Mahdi Hemmati Alamdarloo)
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Pressable, Platform, Animated, BackHandler } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -23,7 +23,8 @@ import { Onboarding } from './components/Onboarding';
 import { TOUR_STORAGE_KEY, GUIDES, TOUR_SECTIONS, TOUR_STEPS, type TourSectionId } from './lib/tour';
 import { useTourTarget } from './components/tour/registry';
 import { loadJSON, saveJSONStrict } from './lib/storage';
-import { toFa } from './lib/persian';
+import { toFa, todayKeyJ } from './lib/persian';
+import { loadDailyConfig, syncDailyMessages } from './lib/dailyMessages';
 import { Drawer } from './components/Drawer';
 import { T, useLayout, Sheet, Button } from './components/ui';
 import { Dashboard } from './screens/Dashboard';
@@ -45,6 +46,7 @@ import { Sms } from './screens/Sms';
 import { Links } from './screens/Links';
 import { Settings } from './screens/Settings';
 import { About } from './screens/About';
+import { WeeklyReport } from './screens/WeeklyReport';
 import { People } from './screens/People';
 import { Documents } from './screens/Documents';
 import { Checklist } from './screens/Checklist';
@@ -67,7 +69,7 @@ const TABS = [
 type StackEntry = { name: string; params?: any };
 
 /** دکمهٔ تب پایین — هر تب هدف نورافکن آموزش بخشی خودش را دارد (tab-0 … tab-4) */
-function TabItem({ index, item, active, theme, onPress, haptics }: { index: number; item: (typeof TABS)[number]; active: boolean; theme: any; onPress: () => void; haptics: (k: any) => void }) {
+function TabItem({ index, item, active, theme, onPress, haptics, badge }: { index: number; item: (typeof TABS)[number]; active: boolean; theme: any; onPress: () => void; haptics: (k: any) => void; /** نشان قرمز «کاری روی زمین مانده» */ badge?: boolean }) {
   const targetRef = useTourTarget(`tab-${index}`);
   return (
     <Pressable
@@ -88,7 +90,17 @@ function TabItem({ index, item, active, theme, onPress, haptics }: { index: numb
           transform: [{ scale: active ? 1.02 : 1 }],
         }}
       >
-        <Ionicons name={(active ? item.icon : item.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
+        <View>
+          <Ionicons name={(active ? item.icon : item.iconOff) as any} size={21} color={active ? theme.primary : theme.muted} />
+          {badge && (
+            <View
+              style={{
+                position: 'absolute', top: -2, left: -3, width: 8, height: 8, borderRadius: 4,
+                backgroundColor: theme.danger, borderWidth: 1.5, borderColor: theme.dark ? theme.card : '#FFFFFF',
+              }}
+            />
+          )}
+        </View>
         <T size={11.5} weight={active ? '800' : '500'} color={active ? theme.primary : theme.muted} numberOfLines={1}>{item.label}</T>
       </Animated.View>
     </Pressable>
@@ -120,6 +132,25 @@ function Shell() {
   const [askSample, setAskSample] = useState(false);
   const tabbarRef = useTourTarget('tabbar');
   const { clearSampleData, data: storeData } = useStore();
+
+  // پیام‌های روزانه (شنبه–چهارشنبه ۸:۰۰، جمعه–سه‌شنبه ۱۸:۰۰، پنجشنبه گزارش هفته)
+  useEffect(() => {
+    if (!ready) return undefined;
+    let alive = true;
+    void (async () => {
+      const cfg = await loadDailyConfig();
+      if (!alive) return;
+      await syncDailyMessages(cfg);
+    })();
+    return () => { alive = false; };
+  }, [ready]);
+
+  // نشان تب «امور آموزشی»: تا وقتی حضور امروز ثبت نشده، قرمز می‌ماند
+  const todayAttendanceDone = useMemo(() => {
+    const key = todayKeyJ();
+    const day = (storeData as any)?.attendance?.[key];
+    return !!day && Object.keys(day).length > 0;
+  }, [storeData]);
   const haptics = useHaptics();
 
   // نوشتن نشانی با هر حرکت (push) و شنیدن دکمهٔ بازگشت مرورگر (popstate)
@@ -255,6 +286,7 @@ function Shell() {
       case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} />;
       case 'About': return <About onBack={goBack} />;
       case 'More': return <More navigate={navigate} />;
+      case 'WeeklyReport': return <WeeklyReport onBack={goBack} />;
       default: return null;
     }
   };
@@ -307,6 +339,7 @@ function Shell() {
                 active={tab === i}
                 theme={theme}
                 haptics={haptics}
+                badge={i === 1 && !todayAttendanceDone}
                 onPress={() => { haptics('light'); goTab(i); }}
               />
             ))}

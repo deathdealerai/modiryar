@@ -105,8 +105,8 @@ bash scripts/build-bazaar-apk.sh
 ```
 ✓ zipalign انجام شد
 ✓ امضا معتبر است
-  فایل:  dist-apk/modiryar-1.0.21-bazaar.apk (…)
-  بسته:  ir.moallemaneha.modiryar · نسخه 1.0.21 (21)
+  فایل:  dist-apk/modiryar-1.2.0-bazaar.apk (…)
+  بسته:  ir.moallemaneha.modiryar · نسخه 1.2.0 (10200)
 ```
 
 ### اگر خطا داد
@@ -130,17 +130,17 @@ bash scripts/build-bazaar-apk.sh
 
 1. [pishkhan.cafebazaar.ir](https://pishkhan.cafebazaar.ir) → ساخت حساب توسعه‌دهنده (حقیقی) → احراز هویت.
 2. برنامهٔ جدید با نام بستهٔ **`ir.moallemaneha.modiryar`**.
-3. آپلود `dist-apk\modiryar-1.0.21-bazaar.apk`.
+3. آپلود `dist-apk\modiryar-1.2.0-bazaar.apk`.
 4. متن‌ها و تصاویر از `store/bazaar/`: `listing-fa.md` · `icon-512.png` · `feature-graphic.png` · `screenshots\`
 5. سیاست حریم خصوصی: `https://modiryar-app.vercel.app/privacy.html`
 6. «ارسال برای بازبینی».
 
 ---
 
-## برای نسخهٔ بعدی (۱٫۰٫۲۱)
+## برای نسخهٔ بعدی (۱٫۲٫۱)
 
-1. در `app.json`: `"version": "1.0.21"` و `"versionCode": 21`
-2. در `lib/updates.ts`: `APP_VERSION = '1.0.21'`
+1. در `app.json`: `"version": "1.2.0"` و `"versionCode": 10200` (قاعده: major×10000 + minor×100 + patch)
+2. در `lib/updates.ts`: `APP_VERSION = '1.2.0'`
 3. در `web/version.json`: `version` و `versionCode`
 4. `npm test` (باید همه سبز باشد) → `bash scripts/build-bazaar-apk.sh`
 5. در پنل بازار: «نسخهٔ جدید» → آپلود APK تازه. **همان کلید، همان رمز.**

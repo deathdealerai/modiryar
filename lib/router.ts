@@ -19,7 +19,7 @@ export const TAB_COUNT = 5;
 /** صفحه‌هایی که از راه نشانی اجازهٔ باز شدن دارند (سفیدلیست) */
 export const SCREEN_NAMES = [
   'Exams', 'Schedule', 'Meetings', 'Visits', 'Councils', 'CouncilDetail', 'ClassVisit',
-  'Sida', 'Sms', 'Links', 'People', 'Documents', 'Checklist', 'Settings', 'More', 'About',
+  'Sida', 'Sms', 'Links', 'People', 'Documents', 'Checklist', 'Settings', 'More', 'About', 'WeeklyReport',
 ] as const;
 
 const ID_PARAMS = new Set(['CouncilDetail', 'Checklist']);

@@ -14,6 +14,7 @@ const ITEMS = [
   { key: 'Sms', label: 'پیامک', desc: 'قالب‌های آماده', icon: 'chatbubbles-outline', color: '#0E7C86' },
   { key: 'Links', label: 'پیوندها', desc: 'دسترسی به سامانه‌ها', icon: 'link-outline', color: '#0891B2' },
   { key: 'Documents', label: 'اسناد بالادستی', desc: 'اسناد و آیین‌نامه‌های رسمی', icon: 'library-outline', color: '#B45309' },
+  { key: 'WeeklyReport', label: 'گزارش هفتگی', desc: 'یک صفحه از کل هفته — متن، PDF و تصویر', icon: 'stats-chart-outline', color: '#4B3FA8' },
   { key: 'Settings', label: 'تنظیمات', desc: 'پیکربندی و درباره اپلیکیشن', icon: 'settings-outline', color: '#6B7280' },
 ];
 

@@ -10,6 +10,11 @@ import { filterYear, inYear } from '../lib/yearFilter';
 import { parseHash, toHash, TAB_COUNT } from '../lib/router';
 import { matchPages, normalizeFa, PAGES } from '../lib/searchIndex';
 import { TOUR_STEPS, GUIDES, TOUR_SECTIONS } from '../lib/tour';
+import { computeStreak, dayHasRecords, recordedDays, streakMessage } from '../lib/habit';
+import { minutesOfDay, isPastReminder, untilReminder, displayTime, DEFAULT_REMINDER } from '../lib/reminder';
+import { buildWeeklyReport, weekWindowOf, weeklyReportText, weeklyReportHtml, weeklyPoster } from '../lib/weeklyReport';
+import { buildSetup } from '../lib/setup';
+import { dailyMessages, dailySummary, WD, MORNING_TEXT, EVENING_TEXT, WEEKLY_TEXT, DEFAULT_DAILY } from '../lib/dailyPlan';
 import { checklistDayReport, itemStatus, nextCheckStatus, setItemStatus, checklistDayTouched } from '../lib/domain/checklist';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
@@ -654,7 +659,7 @@ test('جست‌وجو: هر ۲۱ بخش ایندکس شده و مترادف دا
 
 // همهٔ اهدافی که نورافکن رویشان می‌افتد باید در دفترچهٔ اهداف ثبت‌شده باشند
 const KNOWN_TOUR_TARGETS = [
-  'menu', 'search', 'attendance', 'stats', 'today-cards', 'tabbar', 'help',
+  'menu', 'search', 'attendance', 'stats', 'today-cards', 'tabbar', 'help', 'streak', 'desk', 'weekly',
   'tab-0', 'tab-1', 'tab-2', 'tab-3', 'tab-4',
   'edu-seg', 'edu-attendance', 'edu-students', 'edu-teachers', 'edu-schedule', 'edu-exams',
   'att-class', 'att-voice', 'att-counts', 'att-quick', 'att-report',
@@ -974,6 +979,163 @@ test('حذف داده‌های نمونه: حضور و غیاب دانش‌آم�
   assert.deepEqual(day, { 'u-st-9': 'present' });
 });
 
+test('زنجیره: روز بدون ثبت، زنجیره را نمی‌شمارد', () => {
+  assert.equal(dayHasRecords(undefined), false);
+  assert.equal(dayHasRecords({}), false);
+  assert.equal(dayHasRecords({ c1: {} }), false);
+  assert.equal(dayHasRecords({ c1: { s1: 'present' } }), true);
+  assert.deepEqual(recordedDays({ '1405-09-01': { c1: {} }, '1405-09-02': { c1: { s1: 'absent' } } }), ['1405-09-02']);
+});
+
+test('زنجیره: روزهای پیاپی تا امروز و بلندترین زنجیره', () => {
+  const today = '1405-09-23';
+  const att = {
+    '1405-09-20': { c1: { s1: 'present' } },
+    '1405-09-21': { c1: { s1: 'present' } },
+    '1405-09-22': { c1: { s1: 'present' } },
+    '1405-09-23': { c1: { s1: 'present' } },
+  };
+  const info = computeStreak(att, today);
+  assert.equal(info.current, 4);
+  assert.equal(info.todayDone, true);
+  assert.equal(info.best, 4);
+  assert.equal(info.total, 4);
+  assert.equal(info.week.length, 7);
+  assert.equal(info.week[6].isToday, true);
+  assert.equal(info.week[6].done, true);
+});
+
+test('زنجیره: امروز ثبت نشده → از دیروز شمرده می‌شود (فرصت جبران)', () => {
+  const today = '1405-09-23';
+  const att = {
+    '1405-09-21': { c1: { s1: 'present' } },
+    '1405-09-22': { c1: { s1: 'late' } },
+  };
+  const info = computeStreak(att, today);
+  assert.equal(info.todayDone, false);
+  assert.equal(info.yesterdayDone, true);
+  assert.equal(info.current, 2);
+  assert.ok(streakMessage(info).includes('ثبت کن'));
+});
+
+test('زنجیره: فاصلهٔ دو روزه، زنجیره را صفر می‌کند', () => {
+  const info = computeStreak({ '1405-09-18': { c1: { s1: 'present' } } }, '1405-09-23');
+  assert.equal(info.current, 0);
+  assert.equal(info.best, 1);
+  assert.equal(info.todayDone, false);
+});
+
+test('یادآور روزانه: پارس ساعت و تصمیم «الان یادآوری شود؟»', () => {
+  assert.equal(minutesOfDay('07:30'), 450);
+  assert.equal(minutesOfDay('23:59'), 1439);
+  assert.equal(minutesOfDay('7:5'), null);
+  assert.equal(minutesOfDay('24:00'), null);
+  assert.equal(displayTime('07:30'), '۷:۳۰');
+  assert.equal(DEFAULT_REMINDER.enabled, false);
+  const at = (h: number, m: number) => new Date(2026, 0, 1, h, m, 0, 0);
+  assert.equal(isPastReminder(at(8, 0), '07:30'), true);
+  assert.equal(isPastReminder(at(7, 0), '07:30'), false);
+  assert.equal(isPastReminder(at(7, 30), '07:30'), true);
+  const next = untilReminder(at(7, 0), '07:30');
+  assert.ok(next && next.getHours() === 7 && next.getMinutes() === 30, 'ساعت یادآوری امروز باید ۷:۳۰ باشد');
+  assert.equal(untilReminder(at(9, 0), '07:30'), null);
+});
+
+test('گزارش هفتگی: بازهٔ شنبه تا جمعه و جمع‌های درست', () => {
+  const d: any = seed();
+  const w = weekWindowOf('1405-09-23');
+  assert.ok(w.from <= '1405-09-23' && w.to >= '1405-09-23', 'امروز باید داخل هفته باشد');
+  // حضور دو روز از هفته را ثبت می‌کنیم
+  const cls = d.classes[0];
+  const sid = cls.students[0].id;
+  d.attendance = {
+    [w.from]: { [cls.id]: { [sid]: 'present' } },
+    [w.to]: { [cls.id]: { [sid]: 'absent' } },
+  };
+  d.finance = [
+    { id: 'f1', kind: 'income', title: 'کمک', amount: 1000000, dateKey: w.from },
+    { id: 'f2', kind: 'expense', title: 'خرید', amount: 400000, dateKey: w.to },
+  ];
+  const r = buildWeeklyReport(d, '1405-09-23');
+  assert.equal(r.daysRecorded, 2);
+  assert.equal(r.attendance.present, 1);
+  assert.equal(r.attendance.absent, 1);
+  assert.equal(r.finance.income, 1000000);
+  assert.equal(r.finance.expense, 400000);
+  assert.equal(r.finance.balance, 600000);
+  assert.equal(r.topAbsent[0].name, cls.students[0].name);
+  const txt = weeklyReportText(r);
+  assert.ok(txt.includes('گزارش هفتگی') && txt.includes('درصد حضور') === false, 'متن باید عنوان گزارش را داشته باشد');
+  assert.ok(weeklyReportHtml(r).includes('dir="rtl"'));
+  const poster = weeklyPoster(r);
+  assert.equal(poster.kpis.length, 4);
+});
+
+test('گزارش هفتگی: هفتهٔ خالی هم بدون خطا ساخته می‌شود', () => {
+  const d: any = seed();
+  d.attendance = {};
+  const r = buildWeeklyReport(d, '1405-09-23');
+  assert.equal(r.daysRecorded, 0);
+  assert.equal(r.attendance.presentPercent, 0);
+  assert.ok(r.highlights.length > 0);
+  assert.ok(weeklyReportText(r).length > 50);
+});
+
+test('راه‌اندازی مدرسه: درصد و قدم بعدی', () => {
+  const empty: any = { profile: { school: '', manager: '' }, classes: [], teachers: [], attendance: {}, schedule: [], finance: [], receipts: [], payments: [], events: [], plans: [] };
+  const p0 = buildSetup(empty);
+  assert.equal(p0.percent, 0);
+  assert.ok(p0.next && p0.next.id === 'profile');
+
+  const full: any = {
+    profile: { school: 'دبیرستان شهید کاظمی', manager: 'مهدی همتی' },
+    classes: [{ id: 'c1', name: 'هفتم ۱', students: [{ id: 's1', name: 'علی' }] }],
+    teachers: [{ id: 't1', name: 'دبیر' }],
+    attendance: { '1405-09-23': { c1: { s1: 'present' } } },
+    schedule: [{ id: 'sc1' }],
+    finance: [{ id: 'f1', kind: 'income', amount: 1, dateKey: '1405-09-23' }],
+    receipts: [], payments: [],
+    events: [{ id: 'e1' }],
+    plans: [{ id: 'p1', status: 'open' }],
+  };
+  const p1 = buildSetup(full);
+  assert.equal(p1.percent, 100);
+  assert.equal(p1.complete, true);
+  assert.equal(p1.next, null);
+});
+
+test('پیام‌های روزانه: روزها، ساعت‌ها و متن‌های دقیق', () => {
+  const list = dailyMessages();
+  assert.equal(list.length, 11, 'پنج صبح + پنج عصر + پنجشنبه');
+
+  const morning = list.filter((m) => m.body === MORNING_TEXT.body);
+  const evening = list.filter((m) => m.body === EVENING_TEXT.body);
+  const weekly = list.filter((m) => m.body === WEEKLY_TEXT.body);
+
+  // شنبه تا چهارشنبه ۸:۰۰
+  assert.deepEqual(morning.map((m) => m.weekday).sort(), [WD.sat, WD.sun, WD.mon, WD.tue, WD.wed].sort());
+  morning.forEach((m) => { assert.equal(m.hour, 8); assert.equal(m.minute, 0); });
+  assert.equal(morning[0].title, 'صبح بخیر');
+  assert.equal(morning[0].body, 'برنامه امروزت رو چک کردی؟');
+
+  // جمعه تا سه‌شنبه ۱۸:۰۰
+  assert.deepEqual(evening.map((m) => m.weekday).sort(), [WD.fri, WD.sat, WD.sun, WD.mon, WD.tue].sort());
+  evening.forEach((m) => { assert.equal(m.hour, 18); assert.equal(m.minute, 0); });
+  assert.equal(evening[0].body, 'برنامه فرداتو تنظیم کردی؟');
+
+  // پنجشنبه‌ها گزارش هفته (تنها پیام پنجشنبه)
+  assert.equal(weekly.length, 1);
+  assert.equal(weekly[0].weekday, WD.thu);
+  assert.equal(weekly[0].hour, 18);
+  assert.equal(weekly[0].body, 'گزارش هفته‌ای که گذشت رو نمی‌خوای؟');
+  assert.equal(list.filter((m) => m.weekday === WD.thu).length, 1, 'پنجشنبه فقط یک پیام');
+
+  // شناسه‌ها یکتا و خلاصهٔ تنظیمات سه ردیف
+  assert.equal(new Set(list.map((m) => m.id)).size, list.length);
+  assert.equal(dailySummary().length, 3);
+  assert.equal(DEFAULT_DAILY.enabled, true);
+});
+
 test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخهٔ برنامه یکی است', () => {
   const appJson = JSON.parse(readFileSync('app.json', 'utf8'));
   const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -986,8 +1148,10 @@ test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخ�
   assert.equal(appJson.expo.version, version);
   assert.equal(pkg.version, version);
   assert.equal(versionJson.version, version);
-  assert.equal(appJson.expo.android.versionCode, Number(version.split('.')[2]));
-  assert.equal(versionJson.versionCode, Number(version.split('.')[2]));
+  // قاعدهٔ versionCode: major*10000 + minor*100 + patch  (یکنوا و مستقل از شمارهٔ patch)
+  const [maj, min, pat] = version.split('.').map((x) => Number(x));
+  assert.equal(appJson.expo.android.versionCode, maj * 10000 + min * 100 + pat);
+  assert.equal(versionJson.versionCode, maj * 10000 + min * 100 + pat);
   // تنظیمات نباید عدد نسخهٔ جدا داشته باشد (باگ: «نسخه ۱٫۰٫۹» و «۱٫۰٫۱۳» ثابت)
   assert.ok(!/const APP_VERSION\s*=/.test(settingsSrc), 'عدد نسخهٔ جدا در Settings.tsx مانده است');
   assert.ok(!/نسخه ۱٫۰\./.test(settingsSrc), 'نسخهٔ ثابت فارسی در Settings.tsx مانده است');

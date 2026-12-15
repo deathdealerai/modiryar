@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, RefreshControl, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
@@ -15,6 +15,17 @@ import { birthdaysOn, BirthdayPerson, ageLabel } from '../lib/birthday';
 import { examsOnDate } from '../lib/domain/exams';
 import { schoolDaySummary } from '../lib/domain/attendance';
 import { OCCASIONS } from './Calendar';
+import { StreakCard } from '../components/StreakCard';
+import { TodayDesk, DeskStep } from '../components/TodayDesk';
+import { SetupCard } from '../components/SetupCard';
+import { buildSetup } from '../lib/setup';
+import { computeStreak, AttendanceMap } from '../lib/habit';
+import {
+  DEFAULT_REMINDER, REMINDER_NUDGE_KEY, ReminderConfig, displayTime,
+  isPastReminder, loadReminder, untilReminder,
+} from '../lib/reminder';
+import { loadJSON, saveJSONStrict } from '../lib/storage';
+import { cancel, scheduleAt, testNotification } from '../lib/notify';
 
 const MGMT_QUOTES = [
   'مدیریت یعنی انجام درست کارها؛ رهبری یعنی انجام کارهای درست. — پیتر دراکر',
@@ -55,6 +66,84 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
   const dateLabel = formatJalali(jy, jm, jd);
   const todayOccasion = OCCASIONS[`${String(jm).padStart(2, '0')}-${String(jd).padStart(2, '0')}`];
   const mgmtQuote = useMemo(() => MGMT_QUOTES[Math.floor(Math.random() * MGMT_QUOTES.length)], []);
+
+  // — عادت روزانه: زنجیرهٔ ثبت حضور —
+  const streak = useMemo(() => computeStreak(data.attendance as AttendanceMap, todayKey), [data.attendance, todayKey]);
+  const streakTarget = useTourTarget('streak');
+  const deskTarget = useTourTarget('desk');
+  const weeklyTarget = useTourTarget('weekly');
+
+  // — درصد راه‌اندازی مدرسه —
+  const setup = useMemo(() => buildSetup(data), [data]);
+
+  // — میز کار امروز: سه قدم —
+  const deskSteps: DeskStep[] = useMemo(() => {
+    const plans = (data.plans || []) as any[];
+    const planTodayDone = plans.some((p) => p.status === 'done' && (p.dueDate === todayKey || p.startDate === todayKey));
+    const planExists = plans.some((p) => p.dueDate === todayKey || p.startDate === todayKey);
+    const checklistToday = data.checklistDays?.[todayKey] || {};
+    const checklistDone = Object.values(checklistToday).some((rec) => rec && Object.values(rec).some((v) => v === 'done'));
+    const firstChecklist = data.checklists[0];
+    return [
+      {
+        id: 'att',
+        title: 'حضور امروز را ثبت کن',
+        hint: streak.todayDone ? 'ثبت شد' : '۳۰ ثانیه — مبنای گزارش ماهانه',
+        done: streak.todayDone,
+        icon: 'checkmark-done-outline',
+        onPress: () => goTab(1),
+      },
+      {
+        id: 'plan',
+        title: planExists ? 'کار امروز برنامه‌ریزی' : 'یک کار برای امروز بنویس',
+        hint: planTodayDone ? 'انجام شد' : 'کارهای امروز را از پلنر ببین',
+        done: planTodayDone,
+        icon: 'checkbox-outline',
+        onPress: () => goTab(2),
+      },
+      {
+        id: 'check',
+        title: 'یک آیتم چک‌لیست امروز',
+        hint: checklistDone ? 'انجام شد' : 'بهداشت، نیروی انسانی، اجرایی، خرید',
+        done: checklistDone,
+        icon: 'list-outline',
+        onPress: () => (firstChecklist ? navigate('Checklist', { id: firstChecklist.id }) : goTab(0)),
+      },
+    ];
+  }, [data, streak.todayDone, todayKey, goTab, navigate]);
+
+  // — یادآور روزانه —
+  const [reminder, setReminder] = useState<ReminderConfig>(DEFAULT_REMINDER);
+  const [clock, setClock] = useState(() => new Date());
+  const [nudgeClosed, setNudgeClosed] = useState(false);
+  useEffect(() => { let alive = true; void loadReminder().then((cfg) => { if (alive) setReminder(cfg); }); return () => { alive = false; }; }, []);
+  useEffect(() => {
+    const t = setInterval(() => setClock(new Date()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const reminderDue = reminder.enabled && !streak.todayDone && isPastReminder(clock, reminder.time);
+
+  // نوتیفیکیشن یادآور، روزی یک بار
+  useEffect(() => {
+    if (!reminderDue || !ready) return undefined;
+    let alive = true;
+    void (async () => {
+      const seen = await loadJSON<{ day?: string }>(REMINDER_NUDGE_KEY, {});
+      if (!alive || seen?.day === todayKey) return;
+      await saveJSONStrict(REMINDER_NUDGE_KEY, { day: todayKey, at: Date.now() });
+      testNotification('حضور امروز ثبت نشده', `یادآور ساعت ${displayTime(reminder.time)} — زنجیرهٔ ${toFa(streak.current)} روزه در خطر است.`);
+    })();
+    return () => { alive = false; };
+  }, [reminderDue, ready, todayKey, reminder.time, streak.current]);
+
+  // اگر برنامه باز بماند، سر ساعت یادآوری نوتیفیکیشن بده
+  useEffect(() => {
+    if (!reminder.enabled) return undefined;
+    const at = untilReminder(new Date(), reminder.time);
+    if (!at) return undefined;
+    scheduleAt('daily-reminder', at, 'مدیریار', 'حضور امروز را ثبت کن');
+    return () => cancel('daily-reminder');
+  }, [reminder.enabled, reminder.time]);
 
   const stats = useMemo(() => {
     const totalStudents = data.classes.reduce((a, c) => a + c.students.length, 0);
@@ -133,6 +222,73 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
           attendance={attendanceToday}
           onAttend={() => goTab(1)}
         />
+
+        {/* عادت روزانه: زنجیرهٔ ثبت + یادآور */}
+        <View ref={streakTarget as any} collapsable={false}>
+          <StreakCard info={streak} onAttend={() => goTab(1)} />
+        </View>
+        {/* میز کار امروز */}
+        <View ref={deskTarget as any} collapsable={false}>
+          <TodayDesk steps={deskSteps} />
+        </View>
+
+        {/* درصد راه‌اندازی مدرسه */}
+        <SetupCard
+          progress={setup}
+          onGo={(step) => {
+            if (step.target.screen) navigate(step.target.screen, step.target.params);
+            else if (step.target.tab != null) goTab(step.target.tab);
+          }}
+        />
+
+        {reminderDue && !nudgeClosed && (
+          <Card style={{ marginTop: 12, padding: 12, borderRadius: 18, backgroundColor: theme.warning + '14', borderColor: theme.warning + '55' }}>
+            <Row gap={10} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="alarm-outline" size={19} color={theme.warning} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T size={12.5} weight="800" color={theme.text}>یادآور روزانه — ساعت {displayTime(reminder.time)}</T>
+                <T size={11.5} color={theme.subtext} style={{ marginTop: 3, lineHeight: 19 }}>
+                  حضور امروز ثبت نشده؛ همین حالا ۳۰ ثانیه وقت بگذار تا گزارش ماهانه‌ات کامل بماند.
+                </T>
+                <Pressable
+                  onPress={() => goTab(1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="رفتن به ثبت حضور"
+                  style={({ pressed }) => ({ marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: pressed ? theme.warning + 'DD' : theme.warning })}
+                >
+                  <T size={11.5} weight="800" color="#fff">ثبت حضور امروز</T>
+                </Pressable>
+              </View>
+              <Pressable onPress={() => setNudgeClosed(true)} accessibilityLabel="بستن یادآور" hitSlop={10}>
+                <Ionicons name="close" size={16} color={theme.muted} />
+              </Pressable>
+            </Row>
+          </Card>
+        )}
+
+        {/* گزارش هفتگی — یک ضربه تا ارسال */}
+        <Pressable
+          ref={weeklyTarget as any}
+          onPress={() => navigate('WeeklyReport')}
+          accessibilityRole="button"
+          accessibilityLabel="گزارش هفتگی مدرسه"
+          style={({ pressed }) => ({ marginTop: 12, opacity: pressed ? 0.9 : 1 })}
+        >
+          <Card style={{ padding: 12, borderRadius: 18, backgroundColor: theme.primarySoft, borderColor: theme.primary + '33' }}>
+            <Row gap={10} style={{ alignItems: 'center' }}>
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.primary + '22', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="document-text-outline" size={20} color={theme.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <T size={12.5} weight="800">گزارش هفتگی مدرسه</T>
+                <T size={10.5} color={theme.subtext} style={{ marginTop: 2 }}>
+                  خلاصهٔ هفته آماده است — متن، PDF با سربرگ یا تصویر برای گروه
+                </T>
+              </View>
+              <Ionicons name="chevron-back" size={18} color={theme.primary} />
+            </Row>
+          </Card>
+        </Pressable>
 
         {/* حلقهٔ پیشرفت کارهای امروز */}
         <View ref={todayTarget} collapsable={false}>

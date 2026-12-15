@@ -14,6 +14,14 @@ import { getAutoMeta, readAutoBackup, runAutoBackup, stampBackup, AutoMeta } fro
 import { loadJSON, saveJSONStrict, removeKey } from '../lib/storage';
 import { syncAlarms, alarmPermissionStatus, ensureAlarmPermission, fireTestAlarm, scheduledAlarmCount, alarmsSupported, AlarmPermission } from '../lib/alarms';
 import { toFa, todayJalali } from '../lib/persian';
+import { TimePicker } from '../components/TimePicker';
+import { DEFAULT_REMINDER, ReminderConfig, displayTime, loadReminder, saveReminder } from '../lib/reminder';
+import { ensurePermission, notificationsSupported, testNotification } from '../lib/notify';
+import {
+  DailyConfig, DEFAULT_DAILY, dailySummary, dailySupported, loadDailyConfig, saveDailyConfig,
+  syncDailyMessages, dailyScheduledCount, dailyPermission,
+} from '../lib/dailyMessages';
+import { notifyNow } from '../lib/alarms';
 // نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
 import { APP_VERSION } from '../lib/updates';
 import { useUndo } from '../components/kit/snackbar';
@@ -29,11 +37,59 @@ const PRIVACY_URL = `${APP_URL}privacy.html`;
 const ADVANCED_COUNT = 5;
 
 
+/** سوییچ کوچک — بدون وابستگی به کنترل‌های بومی */
+function Toggle({ on, color, border, muted }: { on: boolean; color: string; border: string; muted: string }) {
+  return (
+    <View
+      style={{
+        width: 46, height: 27, borderRadius: 14, padding: 3,
+        backgroundColor: on ? color : border,
+        alignItems: on ? 'flex-end' : 'flex-start',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: 21, height: 21, borderRadius: 11, backgroundColor: on ? '#fff' : muted }} />
+    </View>
+  );
+}
+
 export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
   const theme = useTheme();
   const nav = useNav();
   // گزینه‌های پیشرفته به‌صورت پیش‌فرض بسته است تا تنظیمات شلوغ نباشد
   const [advOpen, setAdvOpen] = useState(false);
+  // یادآور روزانه
+  const [rem, setRem] = useState<ReminderConfig>(DEFAULT_REMINDER);
+  const [remTime, setRemTime] = useState(false);
+  const [notifyOk, setNotifyOk] = useState<boolean | null>(null);
+  // پیام‌های روزانه
+  const [daily, setDaily] = useState<DailyConfig>(DEFAULT_DAILY);
+  const [dailyStatus, setDailyStatus] = useState<string>('');
+  const [dailyCount, setDailyCount] = useState<number | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const cfg = await loadDailyConfig();
+      if (!alive) return;
+      setDaily(cfg);
+      setDailyCount(await dailyScheduledCount());
+    })();
+    return () => { alive = false; };
+  }, []);
+  const applyDaily = async (next: DailyConfig, ask: boolean) => {
+    setDaily(next);
+    void saveDailyConfig(next);
+    const r = await syncDailyMessages(next, { requestPermission: ask });
+    setDailyStatus(r.message);
+    setDailyCount(await dailyScheduledCount());
+  };
+  React.useEffect(() => { let alive = true; void loadReminder().then((c) => { if (alive) setRem(c); }); return () => { alive = false; }; }, []);
+  const applyRem = (next: ReminderConfig) => { setRem(next); void saveReminder(next); };
+  const toggleReminder = () => {
+    const next = { ...rem, enabled: !rem.enabled };
+    applyRem(next);
+    if (next.enabled) { void ensurePermission().then((ok) => setNotifyOk(ok)); }
+  };
   const insets = useSafeAreaInsets();
   const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData } = useStore();
   const snack = useUndo();
@@ -430,6 +486,88 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
             </Row>
           </Card>
         )}
+
+        <SectionHeader icon="chatbubbles-outline" title="پیام‌های روزانه" subtitle="در نسخهٔ نصب‌شده روی گوشی، سر ساعت مقرر اعلان می‌رسد" />
+        <ListRow
+          icon="notifications-outline"
+          iconColor={theme.primary}
+          title="پیام‌های روزانه"
+          subtitle={
+            dailySupported()
+              ? daily.enabled
+                ? 'روشن است — حتی وقتی برنامه بسته باشد پیام می‌رسد'
+                : 'خاموش است؛ با یک ضربه روشن کن'
+              : 'فقط در نسخهٔ اندروید/iOS؛ در مرورگر اعلان زمان‌بندی‌شده ممکن نیست'
+          }
+          onPress={() => void applyDaily({ enabled: !daily.enabled }, true)}
+          right={<Toggle on={daily.enabled} color={theme.primary} border={theme.border} muted={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        {dailySummary().map((row) => (
+          <Card key={row.when} style={{ marginBottom: 8, padding: 12, borderRadius: 16, backgroundColor: theme.primarySoft, borderColor: theme.primary + '2E' }}>
+            <Row gap={8} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="time-outline" size={15} color={theme.primary} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <T size={11} weight="800" color={theme.primary}>{row.when}</T>
+                <T size={11.5} color={theme.subtext} style={{ marginTop: 3, lineHeight: 19 }}>«{row.text}»</T>
+              </View>
+            </Row>
+          </Card>
+        ))}
+        {dailyCount != null && daily.enabled && (
+          <T size={10.5} color={theme.muted} style={{ marginHorizontal: 4, marginBottom: 8, lineHeight: 18 }}>
+            {dailyCount > 0 ? `${toFa(dailyCount)} اعلان هفتگی در گوشی زمان‌بندی شده است.` : (dailyStatus || 'هنوز اعلانی زمان‌بندی نشده است.')}
+          </T>
+        )}
+        <ListRow
+          icon="paper-plane-outline"
+          iconColor={theme.success}
+          title="نمایش یک نمونه"
+          subtitle="برای اطمینان از نمایش اعلان روی همین دستگاه"
+          onPress={() => { void notifyNow('صبح بخیر', 'برنامه امروزت رو چک کردی؟', { kind: 'daily-preview' }); }}
+          right={<Ionicons name="send-outline" size={18} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+
+        <SectionHeader icon="alarm-outline" title="یادآور روزانه" subtitle="اگر حضور روز ثبت نشود، برنامه خودش یادت می‌اندازد" />
+        <ListRow
+          icon="notifications-outline"
+          iconColor={theme.primary}
+          title="یادآور ثبت حضور"
+          subtitle={rem.enabled ? `هر روز ساعت ${displayTime(rem.time)} — اگر حضور ثبت نشده باشد` : 'خاموش است؛ با یک ضربه روشن کن'}
+          onPress={toggleReminder}
+          right={<Toggle on={rem.enabled} color={theme.primary} border={theme.border} muted={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+        {rem.enabled && (
+          <>
+            <ListRow
+              icon="time-outline"
+              iconColor={theme.accent}
+              title="ساعت یادآوری"
+              subtitle="زمانی که معمولاً پیش از شروع کلاس‌ها در مدرسه‌ای"
+              onPress={() => setRemTime(true)}
+              right={<T size={13} weight="800" color={theme.primary}>{displayTime(rem.time)}</T>}
+              style={{ marginBottom: 8 }}
+            />
+            <ListRow
+              icon="notifications-circle-outline"
+              iconColor={theme.success}
+              title="آزمایش یادآور"
+              subtitle={notificationsSupported() ? (notifyOk === false ? 'اجازهٔ اعلان مرورگر داده نشده — از تنظیمات مرورگر فعال کن' : 'برای اطمینان از نمایش اعلان روی همین دستگاه') : 'در نسخهٔ نصب‌شده روی گوشی، اعلان سیستمی نمایش داده می‌شود'}
+              onPress={() => { void ensurePermission().then((ok) => { setNotifyOk(ok); if (ok) testNotification('مدیریار', `یادآور ساعت ${displayTime(rem.time)} — حضور امروز ثبت نشده`); }); }}
+              right={<Ionicons name="paper-plane-outline" size={19} color={theme.muted} />}
+              style={{ marginBottom: 8 }}
+            />
+          </>
+        )}
+        <TimePicker
+          visible={remTime}
+          value={rem.time}
+          title="ساعت یادآوری روزانه"
+          onClose={() => setRemTime(false)}
+          onPick={(t) => { setRemTime(false); applyRem({ ...rem, time: t }); }}
+        />
 
         <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت • پشتیبان خودکار: ${autoMeta.lastAt ? faWhen(autoMeta.lastAt) : 'هنوز ساخته نشده'}`} />
 
