@@ -5,6 +5,8 @@ import { Image } from 'expo-image';
 import { Ionicons } from '../lib/icons';
 import { useTourTarget } from './tour/registry';
 import { T, Row, useTheme } from './ui';
+import { heroHueFor } from '../lib/heroArt';
+import { HERO_IMAGES } from './heroArtImages';
 import { primaryGradient } from '../lib/theme';
 import { CountUp, PressableScale, useHaptics } from './motion';
 import { toFa } from '../lib/persian';
@@ -153,7 +155,7 @@ export function Hero({
 
           <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -7] }) }] }}>
             <Image
-              source={require('../assets/hero-school.png')}
+              source={HERO_IMAGES[theme.dark ? 'dark' : 'light'][heroHueFor(theme)] as any}
               style={{ width: 122, height: 122, borderRadius: 22 }}
               contentFit="cover"
               transition={400}
