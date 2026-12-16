@@ -5,15 +5,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '../lib/icons';
 import { T, useTheme, Row } from './ui';
 import { useNav } from '../lib/nav';
-import { useStore } from '../lib/store';
-import { ROLE_LABEL } from '../lib/perm';
 import { R, primaryGradient } from '../lib/theme';
 
 export function Header({ title, subtitle, onBack, right, help }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode; /** آموزش اختصاصی همین بخش (کنار منوی همبرگری) */ help?: () => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const nav = useNav();
-  const { role } = useStore();
 
   return (
     <LinearGradient
@@ -43,12 +40,6 @@ export function Header({ title, subtitle, onBack, right, help }: { title: string
           <View style={{ flex: 1 }}>
             <T size={22} weight="800" color="#fff" numberOfLines={1} style={{ lineHeight: 34 }}>{title}</T>
             {subtitle ? <T size={12.5} color="rgba(255,255,255,0.86)" numberOfLines={1} style={{ marginTop: 1 }}>{subtitle}</T> : null}
-            {role !== 'owner' ? (
-              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4, marginTop: 5, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.22)' }}>
-                <Ionicons name="person-outline" size={11} color="#fff" />
-                <T size={10.5} weight="700" color="#fff">دسترسی {ROLE_LABEL[role]}</T>
-              </View>
-            ) : null}
           </View>
         </Row>
 

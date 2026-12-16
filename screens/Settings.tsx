@@ -4,9 +4,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
-import { UserSwitchSheet } from '../components/UserSwitch';
-import { isValidPin } from '../lib/pin';
-import { ROLE_LABEL, permissionRows } from '../lib/perm';
 import { useStore, academicYearOptions, migrate, useFontScaleMode, useFontScaleSetter } from '../lib/store';
 import { openExternalUrl } from '../lib/security/urls';
 import { parseBackupText } from '../lib/security/backup';
@@ -56,6 +53,40 @@ function Toggle({ on, color, border, muted }: { on: boolean; color: string; bord
   );
 }
 
+function CollapsibleHeader({
+  title, subtitle, icon, expanded, onPress, trailing,
+}: {
+  title: string;
+  subtitle?: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  expanded: boolean;
+  onPress: () => void;
+  trailing?: React.ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ expanded }}
+      onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
+    >
+      <Row gap={10}>
+        <View style={{ width: 28, height: 28, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name={icon} size={15} color={theme.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <T size={14} weight="800">{title}</T>
+          {subtitle ? <T size={11.5} color={theme.muted} style={{ marginTop: 2, lineHeight: 18 }}>{subtitle}</T> : null}
+        </View>
+        {trailing}
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={theme.muted} />
+      </Row>
+    </Pressable>
+  );
+}
+
 export function Settings({ onBack, onStartTour, initialSection }: { onBack: () => void; onStartTour?: () => void; initialSection?: 'appearance' }) {
   const theme = useTheme();
   const nav = useNav();
@@ -68,6 +99,8 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   };
   // گزینه‌های پیشرفته به‌صورت پیش‌فرض بسته است تا تنظیمات شلوغ نباشد
   const [advOpen, setAdvOpen] = useState(false);
+  const [backupSectionOpen, setBackupSectionOpen] = useState(false);
+  const [requiredPermissionsOpen, setRequiredPermissionsOpen] = useState(false);
   // یادآور روزانه
   const [rem, setRem] = useState<ReminderConfig>(DEFAULT_REMINDER);
   const [remTime, setRemTime] = useState(false);
@@ -103,14 +136,8 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   const insets = useSafeAreaInsets();
   const {
     data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData,
-    users, me, role, can, addUser, removeUser, updateUserPin, toggleUserActive, logEvent, audit,
+    me, logEvent, audit,
   } = useStore();
-  // کاربران مدرسه (فاز ۱: مدیر + معاون روی یک دستگاه)
-  const [switchOpen, setSwitchOpen] = useState(false);
-  const [newOpen, setNewOpen] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newPin, setNewPin] = useState('');
-  const [userErr, setUserErr] = useState('');
   const snack = useUndo();
   const fontScaleMode = useFontScaleMode();
   const setFontScaleMode = useFontScaleSetter();
@@ -254,14 +281,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   };
 
   /** بازیابی پس از تأیید — با گرفتن نسخهٔ پشتیبان خودکار از وضعیت فعلی */
-  /** بررسی دسترسی مدیر برای کارهای حساس؛ پیام روشن بده و false برگردان */
-  const needOwner = (what: string): boolean => {
-    if (can('settings.profile')) return true;
-    snack.show(`«${what}» فقط با دسترسی مدیر انجام می‌شود`, undefined, { icon: 'lock-closed-outline', ms: 2600 });
-    return false;
-  };
   const applyRestore = async () => {
-    if (!needOwner('بازگردانی پشتیبان')) return;
     if (!restoreConfirm) return;
     const { _app, _savedAt, ...clean } = restoreConfirm as any;
     // ۱) وضعیت فعلی به‌عنوان «پیش از بازیابی» نگه داشته می‌شود تا قابل بازگشت باشد
@@ -286,7 +306,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   const saveManager = () => { update((d) => ({ ...d, profile: { ...d.profile, manager, personnelCode, degreeLevel, degreeField, degreeOrientation, officialYears, managementYears, phone } })); setEditManager(false); };
   const saveSchool = () => { update((d) => ({ ...d, profile: { ...d.profile, school, level, dorah, schoolCode, schoolPhone, spaceCode, nationalId, bankAccount, address, postalCode, electricBill, waterBill, gasBill, phoneBill } })); setEditSchool(false); };
   const setYear = (y: string) => {
-    if (!can('settings.year')) return void needOwner('تغییر سال تحصیلی');
     update((d) => ({ ...d, academicYear: y }));
     logEvent('settings.update', `سال تحصیلی ${y}`);
   };
@@ -464,51 +483,19 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           </View>
         ))}
 
-        <SectionTitle t="کاربران مدرسه" />
+        <SectionTitle t="کاربر برنامه" />
         <Card style={{ marginBottom: 8 }}>
           <Row gap={10} style={{ alignItems: 'center' }}>
             <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name={me.role === 'owner' ? 'shield-checkmark-outline' : 'person-outline'} size={22} color={theme.primary} />
+              <Ionicons name="shield-checkmark-outline" size={22} color={theme.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <T size={14.5} weight="800" numberOfLines={1}>{me.name}</T>
               <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>
-                {ROLE_LABEL[me.role]} · کاربر فعال{me.pinHash ? ' · رمزدار' : ''}
+                مدیر مدرسه · تنها نقش برنامه
               </T>
             </View>
-            <Button label="تغییر کاربر" variant="soft" onPress={() => setSwitchOpen(true)} />
           </Row>
-
-          {users.filter((u) => u.id !== me.id).map((u) => (
-            <Row key={u.id} gap={8} style={{ alignItems: 'center', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border }}>
-              <View style={{ flex: 1 }}>
-                <T size={13.5} weight="700">{u.name}</T>
-                <T size={11} color={theme.muted} style={{ marginTop: 2 }}>
-                  {ROLE_LABEL[u.role]} · {u.pinHash ? 'رمزدار' : 'بدون رمز'} · {u.active ? 'فعال' : 'غیرفعال'}
-                </T>
-              </View>
-              {can('users.manage') && u.role !== 'owner' ? (
-                <Row gap={6}>
-                  <Pressable onPress={() => toggleUserActive(u.id)} hitSlop={8} accessibilityLabel={`فعال یا غیرفعال‌کردن ${u.name}`}>
-                    <Ionicons name={u.active ? 'pause-circle-outline' : 'play-circle-outline'} size={20} color={theme.accent} />
-                  </Pressable>
-                  <Pressable onPress={() => removeUser(u.id)} hitSlop={8} accessibilityLabel={`حذف ${u.name}`}>
-                    <Ionicons name="trash-outline" size={19} color={theme.danger} />
-                  </Pressable>
-                </Row>
-              ) : null}
-            </Row>
-          ))}
-
-          {can('users.manage') ? (
-            <View style={{ marginTop: 12 }}>
-              <Button label="افزودن معاون" icon="person-add-outline" variant="soft" onPress={() => { setNewName(''); setNewPin(''); setUserErr(''); setNewOpen(true); }} />
-            </View>
-          ) : (
-            <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
-              مدیریت کاربران فقط با دسترسی مدیر است.
-            </T>
-          )}
         </Card>
 
         <ListRow
@@ -519,25 +506,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
-
-        <Card style={{ marginBottom: 8 }}>
-          <T size={12} weight="800" color={theme.muted} style={{ marginBottom: 8 }}>دسترسی هر نقش</T>
-          {permissionRows().map((r) => (
-            <Row key={r.action} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 }}>
-              <T size={12} color={theme.subtext} style={{ flex: 1 }} numberOfLines={2}>{r.label}</T>
-              <Row gap={10}>
-                <Row gap={3} style={{ alignItems: 'center', width: 62, justifyContent: 'flex-end' }}>
-                  <T size={10.5} color={theme.muted}>مدیر</T>
-                  <Ionicons name={r.owner ? 'checkmark-circle' : 'close-circle'} size={15} color={r.owner ? theme.success : theme.muted} />
-                </Row>
-                <Row gap={3} style={{ alignItems: 'center', width: 62, justifyContent: 'flex-end' }}>
-                  <T size={10.5} color={theme.muted}>معاون</T>
-                  <Ionicons name={r.deputy ? 'checkmark-circle' : 'close-circle'} size={15} color={r.deputy ? theme.success : theme.muted} />
-                </Row>
-              </Row>
-            </Row>
-          ))}
-        </Card>
 
         <SectionTitle t="درباره" />
         <ListRow
@@ -676,59 +644,79 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           onPick={(t) => { setRemTime(false); applyRem({ ...rem, time: t }); }}
         />
 
-        <SectionHeader icon="cloud-done-outline" title="داده‌ها و پشتیبان‌گیری" subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت • پشتیبان خودکار: ${autoMeta.lastAt ? faWhen(autoMeta.lastAt) : 'هنوز ساخته نشده'}`} />
-
-        {onStartTour && (
-          <ListRow
-            icon="school-outline"
-            iconColor={theme.accent}
-            title="راهنمای تصویری برنامه"
-            subtitle="آموزش گام‌به‌گام بخش‌های اصلی — هر وقت خواستی دوباره ببین"
-            onPress={onStartTour}
-            right={<Ionicons name="play-circle-outline" size={20} color={theme.muted} />}
-            style={{ marginBottom: 8 }}
-          />
+        <CollapsibleHeader
+          title="داده‌ها و پشتیبان‌گیری"
+          subtitle={`دستگاه فعلی: ${platformLabel()} • حجم داده: ${toFa(storageKB)} کیلوبایت • پشتیبان خودکار: ${autoMeta.lastAt ? faWhen(autoMeta.lastAt) : 'هنوز ساخته نشده'}`}
+          icon="cloud-done-outline"
+          expanded={backupSectionOpen}
+          onPress={() => setBackupSectionOpen((value) => !value)}
+        />
+        {backupSectionOpen && (
+          <View style={{ marginBottom: 4 }}>
+            {onStartTour && (
+              <ListRow
+                icon="school-outline"
+                iconColor={theme.accent}
+                title="راهنمای تصویری برنامه"
+                subtitle="آموزش گام‌به‌گام بخش‌های اصلی — هر وقت خواستی دوباره ببین"
+                onPress={onStartTour}
+                right={<Ionicons name="play-circle-outline" size={20} color={theme.muted} />}
+                style={{ marginBottom: 8 }}
+              />
+            )}
+            <ListRow
+              icon="cloud-download-outline"
+              iconColor={theme.success}
+              title={IS_STORE_BUILD ? `به‌روزرسانی از ${STORE_NAME}` : 'دریافت جدیدترین نسخه'}
+              subtitle={IS_STORE_BUILD
+                ? `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — نسخهٔ تازه از صفحهٔ برنامه در ${STORE_NAME} نصب می‌شود`
+                : `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
+              onPress={() => openExternalUrl(IS_STORE_BUILD ? STORE_APP_URL : `${APP_URL}?v=${APP_VERSION}`)}
+              right={<Ionicons name="arrow-up-circle-outline" size={20} color={theme.success} />}
+              style={{ marginBottom: 8 }}
+            />
+            <ListRow
+              icon="save-outline"
+              title="ذخیره اطلاعات"
+              subtitle="تهیهٔ نسخهٔ پشتیبان و ذخیره در پوشهٔ دانلودهای دستگاه"
+              onPress={busy ? undefined : doBackup}
+              right={busy === 'backup' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="download-outline" size={20} color={theme.muted} />}
+              style={{ marginBottom: 8 }}
+            />
+            <ListRow
+              icon="cloud-upload-outline"
+              title="بازیابی اطلاعات"
+              subtitle="بازگردانی اطلاعات از فایل پشتیبان (JSON)"
+              onPress={() => { setRestoreText(''); setRestoreOpen(true); }}
+              right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+              style={{ marginBottom: 8 }}
+            />
+            <ListRow
+              icon="shield-checkmark-outline"
+              iconColor={theme.success}
+              title="پشتیبان خودکار روزانه"
+              subtitle={
+                autoMeta.lastAt
+                  ? `آخرین نسخه: ${faWhen(autoMeta.lastAt)} • نسخهٔ ${toFa(autoMeta.count)} — هر بار که از برنامه خارج می‌شوی، خودکار به‌روز می‌شود`
+                  : 'هنوز نسخه‌ای ساخته نشده — با خارج‌شدن از برنامه، خودکار ساخته می‌شود'
+              }
+              onPress={busy ? undefined : doAutoBackupNow}
+              right={busy === 'auto' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="refresh-outline" size={20} color={theme.muted} />}
+              style={{ marginBottom: 8 }}
+            />
+            {hasPre && (
+              <ListRow
+                icon="time-outline"
+                iconColor={theme.warning}
+                title="بازگشت به وضعیت پیش از بازیابی"
+                subtitle="اگر بازیابی اشتباه بود، اطلاعات قبلی برمی‌گردد"
+                onPress={() => void undoRestore()}
+                right={<Ionicons name="arrow-undo-outline" size={20} color={theme.muted} />}
+                style={{ marginBottom: 8 }}
+              />
+            )}
+          </View>
         )}
-        <ListRow
-          icon="cloud-download-outline"
-          iconColor={theme.success}
-          title={IS_STORE_BUILD ? `به‌روزرسانی از ${STORE_NAME}` : 'دریافت جدیدترین نسخه'}
-          subtitle={IS_STORE_BUILD
-            ? `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — نسخهٔ تازه از صفحهٔ برنامه در ${STORE_NAME} نصب می‌شود`
-            : `نسخهٔ نصب‌شده: ${toFa(APP_VERSION)} — بررسی و دریافت آخرین نسخه از سایت رسمی`}
-          onPress={() => openExternalUrl(IS_STORE_BUILD ? STORE_APP_URL : `${APP_URL}?v=${APP_VERSION}`)}
-          right={<Ionicons name="arrow-up-circle-outline" size={20} color={theme.success} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="save-outline"
-          title="ذخیره اطلاعات"
-          subtitle="تهیهٔ نسخهٔ پشتیبان و ذخیره در پوشهٔ دانلودهای دستگاه"
-          onPress={busy ? undefined : doBackup}
-          right={busy === 'backup' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="download-outline" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="cloud-upload-outline"
-          title="بازیابی اطلاعات"
-          subtitle="بازگردانی اطلاعات از فایل پشتیبان (JSON)"
-          onPress={() => { setRestoreText(''); setRestoreOpen(true); }}
-          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
-        <ListRow
-          icon="shield-checkmark-outline"
-          iconColor={theme.success}
-          title="پشتیبان خودکار روزانه"
-          subtitle={
-            autoMeta.lastAt
-              ? `آخرین نسخه: ${faWhen(autoMeta.lastAt)} • نسخهٔ ${toFa(autoMeta.count)} — هر بار که از برنامه خارج می‌شوی، خودکار به‌روز می‌شود`
-              : 'هنوز نسخه‌ای ساخته نشده — با خارج‌شدن از برنامه، خودکار ساخته می‌شود'
-          }
-          onPress={busy ? undefined : doAutoBackupNow}
-          right={busy === 'auto' ? <T size={11.5} color={theme.muted}>در حال ساخت…</T> : <Ionicons name="refresh-outline" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
         <ListRow
           icon="share-social-outline"
           iconColor={theme.accent}
@@ -738,17 +726,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           right={<Ionicons name="paper-plane-outline" size={20} color={theme.muted} />}
           style={{ marginBottom: 8 }}
         />
-        {hasPre && (
-          <ListRow
-            icon="time-outline"
-            iconColor={theme.warning}
-            title="بازگشت به وضعیت پیش از بازیابی"
-            subtitle="اگر بازیابی اشتباه بود، اطلاعات قبلی برمی‌گردد"
-            onPress={() => void undoRestore()}
-            right={<Ionicons name="arrow-undo-outline" size={20} color={theme.muted} />}
-            style={{ marginBottom: 8 }}
-          />
-        )}
         <SectionHeader icon="construct-outline" title="گزینه‌های پیشرفته" subtitle="کارهای فنی و کم‌کاربرد — به‌صورت پیش‌فرض بسته است" />
         <ListRow
           icon={advOpen ? 'chevron-up' : 'chevron-down'}
@@ -828,29 +805,34 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
         )}
 
         <Card style={{ marginBottom: 10 }}>
-          <Row gap={8} style={{ marginBottom: 10 }}>
-            <Ionicons name="lock-open-outline" size={18} color={theme.subtext} />
-            <T weight="800" size={14}>دسترسی‌های لازم</T>
-            <View style={{ flex: 1 }} />
-            <Pill label={platformLabel()} color={theme.primary} bg={theme.primarySoft} />
-          </Row>
-          {permissionsReport().map((p, idx, arr) => (
-            <Row key={p.label} gap={10} style={{ alignItems: 'flex-start', paddingVertical: 9, borderBottomWidth: idx === arr.length - 1 ? 0 : 1, borderBottomColor: theme.border }}>
-              <Ionicons name={p.icon as any} size={17} color={p.state === 'unsupported' ? theme.muted : theme.success} style={{ marginTop: 2 }} />
-              <View style={{ flex: 1 }}>
-                <T size={13.5} weight="700">{p.label}</T>
-                <T size={11.5} color={theme.muted} style={{ marginTop: 2, lineHeight: 19 }}>{p.hint}</T>
-              </View>
-              <Pill
-                label={p.state === 'granted' ? 'آماده' : p.state === 'ask' ? 'با تأیید شما' : 'در این سکو نیست'}
-                color={p.state === 'granted' ? theme.success : p.state === 'ask' ? theme.warning : theme.muted}
-                bg={(p.state === 'granted' ? theme.success : p.state === 'ask' ? theme.warning : theme.muted) + '18'}
-              />
-            </Row>
-          ))}
-          <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
-            مدیریار هیچ دسترسی دائمی به فایل‌ها یا مخاطبین نمی‌گیرد؛ دسترسی فقط لحظه‌ای و به انتخاب خود شماست.
-          </T>
+          <CollapsibleHeader
+            title="دسترسی‌های لازم"
+            icon="lock-open-outline"
+            expanded={requiredPermissionsOpen}
+            onPress={() => setRequiredPermissionsOpen((value) => !value)}
+            trailing={<Pill label={platformLabel()} color={theme.primary} bg={theme.primarySoft} />}
+          />
+          {requiredPermissionsOpen && (
+            <>
+              {permissionsReport().map((p, idx, arr) => (
+                <Row key={p.label} gap={10} style={{ alignItems: 'flex-start', paddingVertical: 9, borderBottomWidth: idx === arr.length - 1 ? 0 : 1, borderBottomColor: theme.border }}>
+                  <Ionicons name={p.icon as any} size={17} color={p.state === 'unsupported' ? theme.muted : theme.success} style={{ marginTop: 2 }} />
+                  <View style={{ flex: 1 }}>
+                    <T size={13.5} weight="700">{p.label}</T>
+                    <T size={11.5} color={theme.muted} style={{ marginTop: 2, lineHeight: 19 }}>{p.hint}</T>
+                  </View>
+                  <Pill
+                    label={p.state === 'granted' ? 'آماده' : p.state === 'ask' ? 'با تأیید شما' : 'در این سکو نیست'}
+                    color={p.state === 'granted' ? theme.success : p.state === 'ask' ? theme.warning : theme.muted}
+                    bg={(p.state === 'granted' ? theme.success : p.state === 'ask' ? theme.warning : theme.muted) + '18'}
+                  />
+                </Row>
+              ))}
+              <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
+                مدیریار هیچ دسترسی دائمی به فایل‌ها یا مخاطبین نمی‌گیرد؛ دسترسی فقط لحظه‌ای و به انتخاب خود شماست.
+              </T>
+            </>
+          )}
         </Card>
 
         <Card accessibilityLabel="پاک کردن داده‌های نمونه" onPress={() => setConfirmSample(true)} style={{ marginBottom: 10 }}>
@@ -912,7 +894,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           icon="layers-outline"
           variant="danger"
           onPress={() => {
-            if (!needOwner('حذف دادهٔ نمونه')) return;
             clearSampleData();
             logEvent('data.clearSample');
             setConfirmSample(false);
@@ -928,7 +909,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
 
       <Sheet visible={confirmReset} onClose={() => setConfirmReset(false)} title="بازنشانی داده‌ها">
         <T color={theme.subtext} style={{ marginBottom: 16, lineHeight: 24 }}>آیا مطمئن هستید؟ تمام داده‌های ثبت‌شده حذف و به داده‌های نمونه بازمی‌گردد.</T>
-        <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { if (!needOwner('بازنشانی داده‌ها')) return; resetData(); logEvent('data.reset'); setConfirmReset(false); }} />
+        <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { resetData(); logEvent('data.reset'); setConfirmReset(false); }} />
       </Sheet>
       <Sheet visible={calOpen} onClose={() => setCalOpen(false)} title="تنظیم تقویم">
         <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>تقویم پیش‌فرض</T>
@@ -972,34 +953,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
         </Card>
         <Button label="بله، بازیابی کن" icon="cloud-upload-outline" variant="danger" onPress={() => void applyRestore()} style={{ marginBottom: 8 }} />
         <Button label="انصراف" icon="close" variant="soft" onPress={() => setRestoreConfirm(null)} />
-      </Sheet>
-      <UserSwitchSheet visible={switchOpen} onClose={() => setSwitchOpen(false)} />
-
-      <Sheet visible={newOpen} onClose={() => setNewOpen(false)} title="افزودن معاون">
-        <T size={12} color={theme.subtext} style={{ marginBottom: 10, lineHeight: 20 }}>
-          معاون همین داده را می‌بیند و کارهای روزانه را انجام می‌دهد؛ حذف، مالی و تنظیمات مدرسه با مدیر می‌ماند.
-        </T>
-        <Field label="نام و نام خانوادگی" value={newName} onChangeText={setNewName} placeholder="مثلاً مریم رضایی" />
-        <Field
-          label="رمز ورود (۴ تا ۸ رقم)"
-          value={newPin}
-          onChangeText={(t) => setNewPin(t.replace(/[^0-9]/g, ''))}
-          placeholder="••••"
-          keyboardType="number-pad"
-          hint="برای ورود معاون به برنامه لازم است"
-        />
-        {userErr ? <T size={12} color={theme.danger} style={{ marginBottom: 8 }}>{userErr}</T> : null}
-        <Button
-          label="افزودن"
-          icon="checkmark"
-          onPress={() => {
-            if (!newName.trim()) { setUserErr('نام را بنویسید'); return; }
-            if (!isValidPin(newPin)) { setUserErr('رمز باید ۴ تا ۸ رقم عددی باشد'); return; }
-            const r = addUser({ name: newName, role: 'deputy', pin: newPin });
-            if (!r.ok) { setUserErr(r.error || 'افزودن ناموفق بود'); return; }
-            setNewOpen(false);
-          }}
-        />
       </Sheet>
     </View>
   );

@@ -1,6 +1,6 @@
 /**
  * مدیریار — گزارش فعالیت.
- * چه کسی، چه زمانی، چه کاری کرد. برای شفافیت بین مدیر و معاون.
+ * چه کسی، چه زمانی، چه کاری کرد.
  */
 import React from 'react';
 import { View, ScrollView } from 'react-native';
@@ -9,7 +9,6 @@ import { T, Card, EmptyState, Row, Button, useTheme, useLayout } from '../compon
 import { Ionicons } from '../lib/icons';
 import { useStore } from '../lib/store';
 import { toFa, toJalali } from '../lib/persian';
-import { ROLE_LABEL } from '../lib/perm';
 
 const ACTION_LABEL: Record<string, string> = {
   'user.switch': 'ورود به برنامه',
@@ -49,8 +48,7 @@ function stamp(ts: number): string {
 export function Activity({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const { gutter, contentWidth } = useLayout();
-  const { audit, clearAudit, role, logEvent } = useStore();
-  const canClear = role === 'owner';
+  const { audit, clearAudit, logEvent } = useStore();
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -64,12 +62,12 @@ export function Activity({ onBack }: { onBack: () => void }) {
               <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                 <Row gap={8} style={{ flex: 1, alignItems: 'center' }}>
                   <View style={{ width: 30, height: 30, borderRadius: 9, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name={e.role === 'owner' ? 'shield-checkmark-outline' : 'person-outline'} size={16} color={theme.primary} />
+                    <Ionicons name="shield-checkmark-outline" size={16} color={theme.primary} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <T size={13.5} weight="700" numberOfLines={1}>{ACTION_LABEL[e.action] || e.action}</T>
                     <T size={11} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
-                      {e.userName} · {ROLE_LABEL[e.role]}
+                      {e.userName}
                       {e.detail ? ` · ${e.detail}` : ''}
                     </T>
                   </View>
@@ -80,7 +78,7 @@ export function Activity({ onBack }: { onBack: () => void }) {
           ))
         )}
 
-        {canClear && audit.length > 0 ? (
+        {audit.length > 0 ? (
           <View style={{ marginTop: 10 }}>
             <Button
               label="پاک‌کردن گزارش"

@@ -19,7 +19,7 @@ import { mergeImportedStudents, mergeSummary } from '../lib/domain/students';
 export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update, can, logEvent } = useStore();
+  const { data, update, logEvent } = useStore();
   const { contentWidth } = useLayout();
   const undo = useUndo();
   const contact = useContact();
@@ -113,11 +113,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     logEvent(sForm.id ? 'student.edit' : 'student.create', sForm.name);
     setSOpen(false);
   };
-  /** پیام «فقط مدیر» برای کارهای قفل‌شده */
-  const deny = (what: string) =>
-    undo.show(`«${what}» فقط با دسترسی مدیر انجام می‌شود`, undefined, { icon: 'lock-closed-outline' });
   const removeStudent = (id: string) => {
-    if (!can('student.delete')) return deny('حذف دانش‌آموز');
     const before = data;
     update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: c.students.filter((s) => s.id !== id) }) }));
     undo.show('دانش‌آموز حذف شد', () => update(() => before));
@@ -195,7 +191,6 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     setClassId(id); setCName(''); setCGrade(''); setCOpen(false);
   };
   const removeClass = (id: string) => {
-    if (!can('class.delete')) return deny('حذف کلاس');
     const before = data;
     update((d) => ({ ...d, classes: d.classes.filter((c) => c.id !== id) }));
     undo.show('کلاس حذف شد', () => update(() => before));
@@ -210,7 +205,6 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     setTOpen(false);
   };
   const removeTeacher = (id: string) => {
-    if (!can('teacher.delete')) return deny('حذف پرسنل');
     const before = data;
     update((d) => ({ ...d, teachers: d.teachers.filter((t) => t.id !== id) }));
     undo.show('پرسنل حذف شد', () => update(() => before));
@@ -343,7 +337,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                         </Row>
                         <Row gap={12}>
                           <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel={can('student.delete') ? 'حذف دانش‌آموز' : 'حذف دانش‌آموز — فقط مدیر'} onPress={() => removeStudent(st.id)} hitSlop={6}><Ionicons name={can('student.delete') ? 'trash-outline' : 'lock-closed-outline'} size={19} color={can('student.delete') ? theme.danger : theme.muted} /></Pressable>
+                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>

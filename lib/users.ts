@@ -1,20 +1,17 @@
 /**
  * مدیریار — کاربران مدرسه و گزارش فعالیت.
  *
- * فاز ۱ چندنویسندگی: دو نقش روی **یک دستگاه**. داده مشترک است و تنها چیزی که
- * جدا می‌شود «دسترسی» و «ردّ تغییرات» است. همگام‌سازی بین دستگاه‌ها فاز بعدی است؛
- * مدل همین‌جا طوری چیده شده که آن فاز بدون مهاجرت دردناک اضافه شود
- * (هر کاربر شناسهٔ ثابت دارد و هر تغییر می‌تواند با `by` مهر بخورد).
+ * حساب مدیر مدرسه و گزارش فعالیت را نگه می‌دارد. رکوردهای معاون از نسخه‌های
+ * قدیمی هنگام بارگذاری حذف می‌شوند؛ رویدادهای قبلی برای حفظ سابقه باقی می‌مانند.
  */
 import { uid } from './model/ids';
-import { Role } from './perm';
-import { hashPin, newSalt } from './pin';
 
+export type Role = 'owner';
 export type User = {
   id: string;
   name: string;
   role: Role;
-  /** نمک و هش رمز؛ اگر خالی باشد، ورود بدون رمز است (پیش‌فرضِ مدیر) */
+  /** اطلاعات رمز نسخه‌های چندکاربرهٔ قدیمی؛ برای سازگاری داده حفظ می‌شود. */
   pinSalt?: string;
   pinHash?: string;
   active: boolean;
@@ -36,6 +33,7 @@ export const USERS_KEY = 'modiryar.users.v1';
 export const ACTIVE_USER_KEY = 'modiryar.activeUser.v1';
 export const AUDIT_KEY = 'modiryar.audit.v1';
 export const AUDIT_LIMIT = 500;
+type StoredUser = Omit<User, 'role'> & { role: 'owner' | 'deputy' };
 
 /** کاربر پیش‌فرض: همان مدیری که نامش در پروفایل است (بدون رمز) */
 export function defaultUsers(managerName: string): User[] {
@@ -48,27 +46,6 @@ export function defaultUsers(managerName: string): User[] {
       createdAt: Date.now(),
     },
   ];
-}
-
-export function makeUser(input: { name: string; role: Role; pin?: string }): User {
-  const u: User = {
-    id: uid(),
-    name: input.name.trim(),
-    role: input.role,
-    active: true,
-    createdAt: Date.now(),
-  };
-  if (input.pin) {
-    u.pinSalt = newSalt();
-    u.pinHash = hashPin(input.pin, u.pinSalt);
-  }
-  return u;
-}
-
-export function setPin(user: User, pin?: string): User {
-  if (!pin) return { ...user, pinSalt: undefined, pinHash: undefined };
-  const salt = newSalt();
-  return { ...user, pinSalt: salt, pinHash: hashPin(pin, salt) };
 }
 
 /** افزودن رویداد به گزارش فعالیت (با سقف، قدیمی‌ترها حذف می‌شوند) */
@@ -91,22 +68,31 @@ export function pushAudit(
   return next.length > AUDIT_LIMIT ? next.slice(0, AUDIT_LIMIT) : next;
 }
 
-/** پاک‌سازی داده‌های معیوبِ ذخیره‌شده (نسخه‌های قدیمی یا دستکاری دستی) */
+function isStoredUser(value: unknown): value is StoredUser {
+  if (!value || typeof value !== 'object') return false;
+  const user = value as Record<string, unknown>;
+  return typeof user.id === 'string'
+    && user.id.trim().length > 0
+    && typeof user.name === 'string'
+    && (user.role === 'owner' || user.role === 'deputy');
+}
+
+/** حساب‌های معاونِ نسخه‌های قدیمی حذف و تنها حساب مدیر نگه داشته می‌شود. */
 export function normalizeUsers(raw: unknown, managerName: string): User[] {
-  const arr = Array.isArray(raw) ? (raw as User[]) : [];
-  const ok = arr.filter((u) => u && typeof u.id === 'string' && typeof u.name === 'string' && (u.role === 'owner' || u.role === 'deputy'));
-  if (!ok.some((u) => u.role === 'owner')) {
-    return [...defaultUsers(managerName), ...ok];
-  }
-  // فقط یک مدیر مجاز است؛ مدیرهای اضافی (دستکاری دستی) به معاون تبدیل می‌شوند
-  let seenOwner = false;
-  const fixed = ok.map((u) => {
-    if (u.role !== 'owner') return u;
-    if (!seenOwner) {
-      seenOwner = true;
-      return { ...u, active: true };
-    }
-    return { ...u, role: 'deputy' as Role };
-  });
-  return fixed.length ? fixed : defaultUsers(managerName);
+  const owner = Array.isArray(raw)
+    ? raw.find((user): user is StoredUser => isStoredUser(user) && user.role === 'owner')
+    : undefined;
+  if (!owner) return defaultUsers(managerName);
+  const name = managerName.trim() || owner.name.trim() || 'مدیر مدرسه';
+  const pin = typeof owner.pinSalt === 'string' && typeof owner.pinHash === 'string'
+    ? { pinSalt: owner.pinSalt, pinHash: owner.pinHash }
+    : {};
+  return [{
+    id: owner.id,
+    name,
+    role: 'owner',
+    active: true,
+    createdAt: Number.isFinite(owner.createdAt) ? owner.createdAt : Date.now(),
+    ...pin,
+  }];
 }
