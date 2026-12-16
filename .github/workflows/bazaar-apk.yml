@@ -1,0 +1,186 @@
+# =============================================================================
+#  مدیریار — ساخت APK امضاشدهٔ کافه‌بازار روی GitHub Actions
+#
+#  چرا اینجا؟ ساخت اندروید به Android SDK + JDK + رم نیاز دارد؛ سندباکس توسعه
+#  این‌ها را ندارد و سهمیهٔ بیلد ابری EAS هم محدود است. رانر گیت‌هاب (۷ گیگ رم)
+#  همان کار را می‌کند و APK امضاشده را به‌عنوان Artifact می‌گذارد.
+#
+#  Secretهای لازم (Settings → Secrets and variables → Actions):
+#     KEYSTORE_BASE64    محتوای base64 فایل .keystore
+#     KEYSTORE_PASSWORD  رمز مخزن کلید
+#     KEY_ALIAS          نام کلید در مخزن (مثلاً modiryar)
+#     KEY_PASSWORD       رمز کلید (اگر با رمز مخزن یکی است، همان را بگذار)
+#
+#  Variable اختیاری ولی به‌شدت توصیه‌شده:
+#     EXPECTED_CERT_SHA256 = اثر انگشت SHA-256 گواهی نسخهٔ منتشرشده
+#     (اگر APK با گواهی دیگری امضا شده باشد، کار پیش از هر بارگذاری شکست می‌خورد)
+#
+#  ساخت سریع Secretها بدون دست‌زدن به پنل:  bash tools/set-signing-secrets.sh
+#
+#  نکته: کلید امضا هرگز در مخزن گذاشته نمی‌شود؛ فقط از Secret خوانده می‌شود.
+# =============================================================================
+name: APK اندروید (بازار)
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: 'معماری‌ها'
+        required: false
+        default: 'arm64-v8a,armeabi-v7a'
+      sign:
+        description: 'release = APK امضاشده برای بازار · debug = فقط آزمون خط تولید (قابل انتشار نیست)'
+        required: true
+        default: 'release'
+        type: choice
+        options: [release, debug]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: ساخت APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: بررسی آماده‌بودن کلید امضا
+        id: key
+        env:
+          KS: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          SIGN="${{ github.event.inputs.sign || 'release' }}"
+          if [ "$SIGN" = "release" ] && [ -z "$KS" ]; then
+            echo "::error title=کلید امضا تنظیم نشده::Secret به نام KEYSTORE_BASE64 خالی است."
+            echo "راه سریع: bash tools/set-signing-secrets.sh (یا پنل GitHub → Secrets)"
+            echo "برای آزمون خط تولید بدون کلید: این ورک‌فلو را با sign=debug اجرا کن."
+            exit 1
+          fi
+          echo "sign=$SIGN" >> "$GITHUB_OUTPUT"
+          echo "✓ حالت: $SIGN"
+
+      - name: نصب وابستگی‌ها
+        run: npm ci --no-audit --no-fund
+
+      - name: نصب اجزای لازم Android SDK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools" | tail -3
+
+      - name: ساخت پروژهٔ اندروید از app.json
+        run: npx expo prebuild --platform android --no-install
+
+      - name: اصلاح مانیفست (سیاست کمینهٔ مجوزها)
+        run: python3 scripts/fix-android-manifest.py
+
+      - name: نوشتن کلید امضا از Secret
+        if: steps.key.outputs.sign == 'release'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KS="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+          # اگر base64 با شکست خط پیچیده شده باشد هم بگذرد
+          if ! keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
+            tr -d '\n\r ' < /dev/null > /dev/null
+            echo "تلاش دوم: پاک‌سازی فاصله‌ها و خطوط"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$KS"
+            keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+              || { echo "::error title=کلید باز نشد::رمز مخزن یا alias کلید درست نیست (KEYSTORE_PASSWORD / KEY_ALIAS)"; exit 1; }
+          fi
+          echo "✓ کلید امضا باز شد و alias «$KEY_ALIAS» در آن هست"
+          keytool -list -v -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep -i "SHA256:" | head -1
+          {
+            echo "MODIRYAR_STORE_FILE=$KS"
+            echo "MODIRYAR_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "MODIRYAR_KEY_ALIAS=$KEY_ALIAS"
+            echo "MODIRYAR_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } >> "$GITHUB_ENV"
+
+      - name: وصل‌کردن امضای release در build.gradle
+        if: steps.key.outputs.sign == 'release'
+        run: python3 scripts/ci-inject-signing.py
+
+      - name: ساخت APK امضاشده
+        if: steps.key.outputs.sign == 'release'
+        run: bash scripts/build-bazaar-apk.sh --abi="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
+
+      - name: ساخت APK دیباگ (آزمون خط تولید)
+        if: steps.key.outputs.sign == 'debug'
+        run: |
+          ( cd android && ./gradlew :app:assembleDebug \
+              -PreactNativeArchitectures="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}" \
+              --no-daemon --max-workers=2 --console=plain )
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk \
+             "dist-apk/modiryar-$(node -p "require('./app.json').expo.version")-DEBUG-do-not-upload.apk"
+
+      - name: بررسی اثر انگشت گواهی
+        if: steps.key.outputs.sign == 'release'
+        run: |
+          set -euo pipefail
+          V="$(node -p "require('./app.json').expo.version")"
+          APK="dist-apk/modiryar-$V-bazaar.apk"
+          GOT="$(python3 scripts/apk-cert-sha256.py "$APK")"
+          echo "گواهی امضا: $GOT"
+          echo "### اثر انگشت گواهی: \`$GOT\`" >> "$GITHUB_STEP_SUMMARY"
+          EXP="${{ vars.EXPECTED_CERT_SHA256 }}"
+          if [ -n "$EXP" ]; then
+            python3 scripts/apk-cert-sha256.py --expect "$EXP" "$APK" || {
+              echo "::error title=امضای نامنطبق::این APK با گواهی نسخهٔ منتشرشده امضا نشده؛ در بازار بارگذاری نکن."
+              exit 3
+            }
+          else
+            echo "::warning title=بدون دروازهٔ امضا::Variable به نام EXPECTED_CERT_SHA256 تنظیم نشده؛ خودت اثر انگشت را با بازار مقایسه کن."
+          fi
+
+      - name: بارگذاری خروجی
+        uses: actions/upload-artifact@v4
+        with:
+          name: modiryar-apk-${{ steps.key.outputs.sign }}
+          path: |
+            dist-apk/*.apk
+            dist-apk/SHA256-*.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: خلاصه در صفحهٔ اجرا
+        run: |
+          {
+            echo "## مدیریار — APK"
+            echo ""
+            echo "- نسخه: \`$(node -p "require('./app.json').expo.version")\` · versionCode \`$(node -p "require('./app.json').expo.android.versionCode")\`"
+            echo "- بسته: \`$(node -p "require('./app.json').expo.android.package")\`"
+            echo "- حالت: \`${{ steps.key.outputs.sign }}\`"
+            echo ""
+            if [ "${{ steps.key.outputs.sign }}" = "release" ]; then
+              echo "قدم بعدی: Artifact → \`modiryar-apk-release\` → فایل APK را بردار و در"
+              echo "[پنل بازار](https://pishkhan.cafebazaar.ir) به‌عنوان «نسخهٔ جدید» بارگذاری کن."
+            else
+              echo "⚠️ این APK فقط برای آزمون خط تولید است (با کلید دیباگ امضا شده) — **در بازار بارگذاری نکن**."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

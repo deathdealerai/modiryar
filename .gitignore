@@ -41,7 +41,6 @@ dist-apk/
 .gradle-home/
 
 # ورک‌فلوها با توکن فعلی قابل push نیستند؛ منبع در tools/*.src.yml
-.github/workflows/
 
 # بسته‌های آمادهٔ انتشار (حجیم) — در گوگل‌درایو نگه‌داری می‌شوند
 release/

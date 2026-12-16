@@ -117,9 +117,18 @@ BT="$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 mkdir -p dist-apk
 OUT="dist-apk/modiryar-$VER-bazaar.apk"
 cp "$APK_SRC" "$OUT"
-if [ -x "$BT/zipalign" ]; then
-  "$BT/zipalign" -f -p 4 "$OUT" "$OUT.aligned" && mv "$OUT.aligned" "$OUT"
-  ok "zipalign انجام شد"
+# نکته: AGP خودش APK را zipalign می‌کند؛ اجرای دوبارهٔ zipalign **پس از امضا**
+# امضای v2/v3 را باطل می‌کند. پس فقط اگر امضا معتبر نبود، هم‌تراز می‌کنیم و بعد
+# با همان کلید دوباره امضا می‌کنیم (ترتیب درست: align → sign → verify).
+if [ -x "$BT/apksigner" ] && ! "$BT/apksigner" verify "$OUT" > /dev/null 2>&1; then
+  if [ -x "$BT/zipalign" ]; then
+    "$BT/zipalign" -f -p 4 "$OUT" "$OUT.aligned" && mv "$OUT.aligned" "$OUT"
+    ok "zipalign انجام شد"
+  fi
+  "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$MODIRYAR_STORE_PASSWORD" \
+    --ks-key-alias "$MODIRYAR_KEY_ALIAS" --key-pass "pass:$MODIRYAR_KEY_PASSWORD" "$OUT" \
+    || die "امضای دوباره ناموفق بود"
+  ok "امضای دوباره انجام شد (align → sign)"
 fi
 if [ -x "$BT/apksigner" ]; then
   "$BT/apksigner" verify --print-certs "$OUT" | sed 's/^/     /' | head -6 || die "امضا معتبر نیست"
