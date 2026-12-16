@@ -29,7 +29,7 @@ on:
         required: true
         default: 'apk'
         type: choice
-        options: [apk, aab]
+        options: [apk, aab, both]
       abi:
         description: 'معماری‌ها'
         required: false
@@ -54,7 +54,7 @@ jobs:
   apk:
     name: ساخت APK یا AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
@@ -156,14 +156,14 @@ jobs:
         run: python3 scripts/ci-inject-signing.py
 
       - name: ساخت APK امضاشده
-        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
+        if: steps.key.outputs.sign == 'release' && (steps.key.outputs.format == 'apk' || steps.key.outputs.format == 'both')
         env:
           GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1536m -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false -Dorg.gradle.caching=true'
           ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
         run: bash scripts/build-bazaar-apk.sh --abi="$ABI"
 
       - name: ساخت App Bundle امضاشده
-        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'aab'
+        if: steps.key.outputs.sign == 'release' && (steps.key.outputs.format == 'aab' || steps.key.outputs.format == 'both')
         env:
           GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1536m -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false -Dorg.gradle.caching=true'
           ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
@@ -199,7 +199,7 @@ jobs:
              "dist-apk/modiryar-$(node -p "require('./app.json').expo.version")-DEBUG-do-not-upload.apk"
 
       - name: بررسی اثر انگشت گواهی
-        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
+        if: steps.key.outputs.sign == 'release' && (steps.key.outputs.format == 'apk' || steps.key.outputs.format == 'both')
         run: |
           set -euo pipefail
           V="$(node -p "require('./app.json').expo.version")"
@@ -239,11 +239,21 @@ jobs:
           fi
           echo "### اثر انگشت App Bundle: \`$GOT\`" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: بارگذاری خروجی
+      - name: بارگذاری APK
+        if: steps.key.outputs.format == 'apk' || steps.key.outputs.format == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: modiryar-${{ steps.key.outputs.format }}-${{ steps.key.outputs.sign }}
-          path: dist-${{ steps.key.outputs.format }}/*
+          name: modiryar-apk-${{ steps.key.outputs.sign }}
+          path: dist-apk/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: بارگذاری App Bundle
+        if: steps.key.outputs.format == 'aab' || steps.key.outputs.format == 'both'
+        uses: actions/upload-artifact@v4
+        with:
+          name: modiryar-aab-${{ steps.key.outputs.sign }}
+          path: dist-aab/*
           if-no-files-found: error
           retention-days: 30
 
@@ -257,7 +267,7 @@ jobs:
             echo "- قالب: \`${{ steps.key.outputs.format }}\` · امضا: \`${{ steps.key.outputs.sign }}\`"
             echo ""
             if [ "${{ steps.key.outputs.sign }}" = "release" ]; then
-              echo "قدم بعدی: Artifact → \`modiryar-${{ steps.key.outputs.format }}-release\` → فایل را بردار و در"
+              echo "قدم بعدی: Artifactها → \`modiryar-apk-release\` و/یا \`modiryar-aab-release\` → فایل را بردار و در"
               echo "[پنل بازار](https://pishkhan.cafebazaar.ir) به‌عنوان «نسخهٔ جدید» بارگذاری کن."
             else
               echo "⚠️ این APK فقط برای آزمون خط تولید است (با کلید دیباگ امضا شده) — **در بازار بارگذاری نکن**."

@@ -9,7 +9,9 @@
 
 1. برو به: `github.com/deathdealerai/modiryar/actions`
 2. آخرین اجرای سبز با نام **«APK اندروید (بازار)»** را باز کن (تیک سبز).
-3. پایین صفحهٔ اجرا، بخش **Artifacts** → روی **`modiryar-apk-release`** بزن.
+3. پایین صفحهٔ اجرا، بخش **Artifacts**:
+   - **`modiryar-apk-release`** → فایل `modiryar-1.2.0-bazaar.apk` (ساده‌ترین راه برای آپلود)
+   - **`modiryar-aab-release`** → فایل `modiryar-1.2.0-bazaar.aab` (حجم کمتر برای کاربر؛ بازار اول باید با ابزار **Bundle Signer** خودش امضا کند)
 4. فایل ZIP دانلود می‌شود؛ بازش کن. فایل مورد نیاز:
    **`modiryar-1.2.0-bazaar.apk`**
    - `SHA256-1.2.0.txt` فقط برای کنترل صحت است؛ آن را آپلود نکن.
