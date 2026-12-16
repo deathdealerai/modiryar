@@ -42,7 +42,7 @@ const ROW_HEIGHT = 62;
 export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean; onClose: () => void; onTab: (i: number) => void; onScreen: (name: string, params?: Record<string, unknown>) => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update, me } = useStore();
+  const { data, update } = useStore();
   const slide = useRef(new Animated.Value(0)).current;
   // اهداف راهنمای تصویری
   const tMain = useTourTarget('drawer-main');
@@ -135,10 +135,6 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
                 <T size={17} weight="800" color="#fff">{data.profile.manager}</T>
                 <T size={13} color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>{data.profile.school}</T>
               </View>
-            </View>
-            <View style={{ marginTop: 12, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}>
-              <Ionicons name="shield-checkmark-outline" size={15} color="#fff" />
-              <T size={12} weight="700" color="#fff">{me.name} · مدیر مدرسه</T>
             </View>
           </View>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 20 }} scrollEnabled={!orderOpen}>

@@ -136,7 +136,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   const insets = useSafeAreaInsets();
   const {
     data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData,
-    me, logEvent, audit,
+    logEvent,
   } = useStore();
   const snack = useUndo();
   const fontScaleMode = useFontScaleMode();
@@ -482,30 +482,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
             })}
           </View>
         ))}
-
-        <SectionTitle t="کاربر برنامه" />
-        <Card style={{ marginBottom: 8 }}>
-          <Row gap={10} style={{ alignItems: 'center' }}>
-            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="shield-checkmark-outline" size={22} color={theme.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <T size={14.5} weight="800" numberOfLines={1}>{me.name}</T>
-              <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>
-                مدیر مدرسه · تنها نقش برنامه
-              </T>
-            </View>
-          </Row>
-        </Card>
-
-        <ListRow
-          icon="time-outline"
-          title="گزارش فعالیت"
-          subtitle={audit.length ? `${toFa(audit.length)} رویداد آخر — چه کسی چه کاری کرد` : 'هنوز رویدادی ثبت نشده'}
-          onPress={() => nav?.navigate('Activity')}
-          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
-          style={{ marginBottom: 8 }}
-        />
 
         <SectionTitle t="درباره" />
         <ListRow
