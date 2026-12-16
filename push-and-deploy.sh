@@ -49,7 +49,7 @@ if [ "$DO_GH" = 1 ]; then
   git add -A
   git diff --cached --quiet || git commit -m "$MSG"
   git branch -M "${GITHUB_BRANCH:-main}"
-  git push -u origin "${GITHUB_BRANCH:-main}" --force
+  git push -u origin "${GITHUB_BRANCH:-main}" --force-with-lease
   echo "  ✓ push انجام شد"
   git remote set-url origin "https://github.com/${GITHUB_REPO}.git"   # توکن در config نماند
 fi

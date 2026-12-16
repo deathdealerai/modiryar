@@ -15,7 +15,8 @@ import sys
 
 PATH = sys.argv[1] if len(sys.argv) > 1 else 'android/app/src/main/AndroidManifest.xml'
 
-# مجوزهایی که فقط تا اندروید ۹ (API 28) معنا دارند
+# مجوزهای حافظهٔ قدیمی: از اندروید ۱۳ (API 33) با مجوزهای READ_MEDIA_* جایگزین شده‌اند
+# ⇒ سقف باید ۳۲ باشد، نه ۲۸ (تست «مجوزهای کمینه» همین را می‌سنجد)
 LEGACY_STORAGE = ('READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE')
 
 
@@ -24,7 +25,7 @@ def set_max_sdk(src: str, perm: str) -> str:
         r'<uses-permission[^>]*android:name="android\.permission\.' + perm + r'"[^>]*/>')
     m = pat.search(src)
     line = ('<uses-permission android:name="android.permission.' + perm +
-            '" android:maxSdkVersion="28" tools:replace="android:maxSdkVersion"/>')
+            '" android:maxSdkVersion="32" tools:replace="android:maxSdkVersion"/>')
     if m:
         return src[:m.start()] + line + src[m.end():]
     # نبود → بعد از اینترنت درج شود
@@ -55,7 +56,7 @@ def main() -> int:
         print('  ✓ مانیفست از قبل درست بود')
         return 0
     open(PATH, 'w', encoding='utf-8').write(src)
-    print('  ✓ مانیفست اصلاح شد: maxSdkVersion=28 برای حافظه · allowBackup=false')
+    print('  ✓ مانیفست اصلاح شد: maxSdkVersion=32 برای حافظه · allowBackup=false')
     return 0
 
 
