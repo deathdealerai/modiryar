@@ -97,6 +97,7 @@ if grep -q 'versionCode ' "$GRADLE_FILE"; then
   rm -f "$GRADLE_FILE.bak"
   ok "versionCode=$VCODE و versionName=$VER هم‌گام شد"
 fi
+python3 scripts/fix-gradle-memory.py || true
 python3 scripts/fix-android-manifest.py "$GRADLE_FILE_DIR/AndroidManifest.xml" || true
 SDK_FWD="$(printf '%s' "$ANDROID_HOME" | sed 's|\\\\|/|g')"
 echo "sdk.dir=$SDK_FWD" > android/local.properties
@@ -106,10 +107,19 @@ printf '\n%s[۳/۵] کامپایل — چند دقیقه طول می‌کشد (A
 MINIFY="${MODIRYAR_MINIFY:-false}"   # پیش‌فرض خاموش: ساخت سریع‌تر، APK بزرگ‌تر
 MINIFY_ARG=""
 [ "$MINIFY" = "true" ] && MINIFY_ARG="-Pandroid.enableMinifyInReleaseBuilds=true"
-(cd android && ./gradlew :app:assembleRelease \
-  -PreactNativeArchitectures="$ABI" \
-  $MINIFY_ARG \
-  --no-daemon --max-workers="${GRADLE_WORKERS:-2}" --console=plain)
+( cd android && ./gradlew :app:assembleRelease \
+    -PreactNativeArchitectures="$ABI" \
+    $MINIFY_ARG \
+    --no-daemon --max-workers="${GRADLE_WORKERS:-2}" --console=plain ) || {
+  # تلاش دوم: اگر بیلد با کمبود حافظه افتاد (Metaspace/Heap)، سبک‌تر تکرار کن
+  inf "تلاش اول ناموفق بود؛ تمیزکاری و تلاش دوم با یک worker و حافظهٔ بیشتر…"
+  ( cd android && ./gradlew --stop || true )
+  export GRADLE_OPTS="-Xmx5g -XX:MaxMetaspaceSize=2g -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false"
+  ( cd android && ./gradlew :app:assembleRelease \
+      -PreactNativeArchitectures="$ABI" \
+      $MINIFY_ARG \
+      --no-daemon --max-workers=1 --console=plain ) || die "ساخت APK شکست خورد (هر دو تلاش)"
+}
 
 APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
 [ -f "$APK_SRC" ] || die "خروجی APK پیدا نشد: $APK_SRC"

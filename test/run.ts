@@ -1373,6 +1373,29 @@ test('گزارش فعالیت: جدیدترین اول، سقف ۵۰۰ روید�
   assert.ok(list.every((e) => e.id && e.ts > 0));
 });
 
+test('بیلد اندروید: حافظهٔ Gradle کافی است و پیش از ساخت تنظیم می‌شود', () => {
+  const wf = readFileSync('.github/workflows/bazaar-apk.yml', 'utf8');
+  // ریشهٔ خطای «OutOfMemoryError: Metaspace»: سقف حافظهٔ متاسپیس در قالب Expo
+  assert.ok(wf.includes('fix-gradle-memory.py'), 'گام تنظیم حافظهٔ Gradle در ورک‌فلو نیست');
+  const m = wf.match(/MaxMetaspaceSize=(\d+)m/);
+  assert.ok(m, 'سقف Metaspace در GRADLE_OPTS تعیین نشده');
+  assert.ok(Number(m![1]) >= 1024, 'سقف Metaspace باید دست‌کم ۱۰۲۴ مگابایت باشد');
+  assert.ok(/parallel=false/.test(wf), 'حالت parallel باید خاموش باشد تا مصرف حافظه بالا نرود');
+
+  // اسکریپت باید همان مقادیر امن را بنویسد و مسیر prebuild را پوشش دهد
+  const py = readFileSync('scripts/fix-gradle-memory.py', 'utf8');
+  assert.ok(py.includes("'android', 'gradle.properties'"), 'مسیر پیش‌فرض gradle.properties نیست');
+  for (const k of ['org.gradle.jvmargs', 'org.gradle.parallel', 'kotlin.daemon.jvmargs']) {
+    assert.ok(py.includes(k), `کلید «${k}» در اسکریپت نیست`);
+  }
+  assert.ok(py.includes('1536m'), 'سقف Metaspace اسکریپت باید ۱۵۳۶M باشد');
+
+  // اسکریپت بیلد باید در صورت شکست یک‌بار سبک‌تر تلاش کند
+  const sh = readFileSync('scripts/build-bazaar-apk.sh', 'utf8');
+  assert.ok(sh.includes('fix-gradle-memory.py'), 'اسکریپت بیلد حافظه را تنظیم نمی‌کند');
+  assert.ok(sh.includes('--max-workers=1'), 'تلاش دوم با یک worker تعریف نشده');
+});
+
 for (const t of tests) {
   try {
     t.fn();

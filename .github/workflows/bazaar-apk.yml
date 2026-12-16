@@ -117,6 +117,9 @@ jobs:
       - name: ساخت پروژهٔ اندروید از app.json
         run: npx expo prebuild --platform android --no-install
 
+      - name: تنظیم حافظهٔ Gradle «جلوگیری از خطای Metaspace»
+        run: python3 scripts/fix-gradle-memory.py
+
       - name: اصلاح مانیفست (سیاست کمینهٔ مجوزها)
         run: python3 scripts/fix-android-manifest.py
 
@@ -155,14 +158,14 @@ jobs:
       - name: ساخت APK امضاشده
         if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
         env:
-          GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
+          GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1536m -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false -Dorg.gradle.caching=true'
           ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
         run: bash scripts/build-bazaar-apk.sh --abi="$ABI"
 
       - name: ساخت App Bundle امضاشده
         if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'aab'
         env:
-          GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
+          GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1536m -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false -Dorg.gradle.caching=true'
           ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
         run: |
           set -euo pipefail
