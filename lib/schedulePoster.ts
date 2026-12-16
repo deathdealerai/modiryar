@@ -71,22 +71,22 @@ export function buildPosterHtml(d: PosterData): string {
   <style>
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: 'Vazirmatn', 'Tahoma', 'DejaVu Sans', sans-serif; direction: rtl; margin: 0; color: #1B2559; background: #fff; }
+    body { font-family: 'Vazirmatn', 'Tahoma', 'DejaVu Sans', sans-serif; direction: rtl; margin: 0; color: #143538; background: #fff; }
     .wrap { padding: 6px 4px 10px; }
-    .brandbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #6C5CD0; padding-bottom: 8px; margin-bottom: 12px; }
-    .brand { font-size: 15px; font-weight: 800; color: #6C5CD0; }
+    .brandbar { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #48797D; padding-bottom: 8px; margin-bottom: 12px; }
+    .brand { font-size: 15px; font-weight: 800; color: #48797D; }
     .brand small { display: block; font-size: 10px; font-weight: 500; color: #6B7280; }
     h1 { font-size: 20px; margin: 0 0 4px; }
     .sub { font-size: 11px; color: #6B7280; margin-bottom: 10px; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    th, td { border: 1px solid #D8D5EE; padding: 5px 6px; vertical-align: middle; font-size: 10px; }
-    th { background: #6C5CD0; color: #fff; font-size: 10.5px; }
-    th.period { width: 46px; background: #4B3FA8; }
-    td.period { background: #F5F4FB; text-align: center; font-weight: 800; color: #6C5CD0; font-size: 12px; }
+    th, td { border: 1px solid #DDEBEB; padding: 5px 6px; vertical-align: middle; font-size: 10px; }
+    th { background: #48797D; color: #fff; font-size: 10.5px; }
+    th.period { width: 46px; background: #2F565A; }
+    td.period { background: #F4F9F9; text-align: center; font-weight: 800; color: #48797D; font-size: 12px; }
     .subject { font-weight: 800; font-size: 11px; }
     .meta { color: #6B7280; font-size: 8.8px; margin-top: 2px; }
-    .empty { color: #C4C4D4; }
-    .foot { margin-top: 12px; display: flex; justify-content: space-between; font-size: 9px; color: #8A8AA3; }
+    .empty { color: #C8D6D6; }
+    .foot { margin-top: 12px; display: flex; justify-content: space-between; font-size: 9px; color: #6F8A8C; }
   </style>`;
 
   const header = `
@@ -97,7 +97,7 @@ export function buildPosterHtml(d: PosterData): string {
         <div>${d.manager ? 'مدیر: ' + esc(d.manager) : ''}</div>
       </div>
     </div>
-    <h1>${esc(d.title)} <span style="font-size:12px;color:#6C5CD0">(${esc(d.subtitle)})</span></h1>
+    <h1>${esc(d.title)} <span style="font-size:12px;color:#48797D">(${esc(d.subtitle)})</span></h1>
     <div class="sub">سال تحصیلی ${toFa(d.year)}</div>`;
 
   const dayHead = d.columns.map((c) => `<th>${esc(c.title)}</th>`).join('');

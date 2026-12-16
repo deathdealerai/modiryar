@@ -95,7 +95,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
 
   if (!visible) return null;
 
-  const dim = 'rgba(14,12,26,0.78)';
+  const dim = 'rgba(8,20,22,0.78)';
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => finish({ permanent: false, finished: false })}>
@@ -124,7 +124,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
         <View style={cardStyle} onLayout={(e) => { const h = e.nativeEvent.layout.height; if (h > 80 && Math.abs(h - cardH) > 6) setCardH(h); }}>
           <View
             style={{
-              backgroundColor: theme.dark ? '#221D38' : '#FFFFFF',
+              backgroundColor: theme.dark ? '#183032' : '#FFFFFF',
               borderRadius: 22,
               padding: 18,
               borderWidth: 1,

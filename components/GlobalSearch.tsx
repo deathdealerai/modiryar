@@ -193,7 +193,7 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(20,16,32,0.45)', alignItems: 'center', paddingTop: 64, paddingHorizontal: 14 }} onPress={onClose}>
+      <Pressable style={{ flex: 1, backgroundColor: 'rgba(10,26,28,0.45)', alignItems: 'center', paddingTop: 64, paddingHorizontal: 14 }} onPress={onClose}>
         <Pressable
           style={{ width: '100%', maxWidth: 640, backgroundColor: theme.bg, borderRadius: 20, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 16 }}
           onPress={() => undefined}

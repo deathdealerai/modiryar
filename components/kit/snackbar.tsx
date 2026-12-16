@@ -81,7 +81,7 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
         >
           <View
             style={{
-              backgroundColor: '#241F33',
+              backgroundColor: '#183032',
               borderRadius: 16,
               paddingHorizontal: 14,
               paddingTop: 12,
@@ -90,14 +90,14 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
               alignItems: 'center',
               gap: 10,
               overflow: 'hidden',
-              shadowColor: '#1B1626',
+              shadowColor: '#102022',
               shadowOpacity: 0.28,
               shadowRadius: 18,
               shadowOffset: { width: 0, height: 8 },
               elevation: 14,
             }}
           >
-            <Ionicons name={snack.icon as any} size={18} color="#C9B8FF" />
+            <Ionicons name={snack.icon as any} size={18} color="#C9E4E6" />
             <T size={12.5} weight="600" color="#FFFFFF" style={{ flex: 1, lineHeight: 20 }} numberOfLines={2}>
               {snack.message}
             </T>
@@ -114,7 +114,7 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
                 }}
                 style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' }}
               >
-                <T size={12.5} weight="800" color="#D9CDFF">
+                <T size={12.5} weight="800" color="#D8ECEE">
                   {snack.actionLabel}
                 </T>
               </Pressable>

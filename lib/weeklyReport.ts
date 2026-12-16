@@ -233,28 +233,28 @@ export function weeklyReportHtml(r: WeeklyReport): string {
 <style>
   @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Vazirmatn', 'Tahoma', 'DejaVu Sans', sans-serif; direction: rtl; margin: 0; color: #1B2559; background: #fff; }
-  .head { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid #6C5CD0; padding-bottom: 10px; }
-  .brand { font-size: 18px; font-weight: 800; color: #6C5CD0; }
+  body { font-family: 'Vazirmatn', 'Tahoma', 'DejaVu Sans', sans-serif; direction: rtl; margin: 0; color: #143538; background: #fff; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 3px solid #48797D; padding-bottom: 10px; }
+  .brand { font-size: 18px; font-weight: 800; color: #48797D; }
   .brand small { display: block; font-size: 10px; font-weight: 500; color: #6B7280; margin-top: 2px; }
   .school { text-align: left; font-size: 12px; line-height: 1.9; }
   .school b { font-size: 14px; }
   h1 { font-size: 19px; margin: 14px 0 4px; }
   .sub { font-size: 11px; color: #6B7280; }
   .kpis { display: flex; gap: 8px; margin: 14px 0; flex-wrap: wrap; }
-  .kpi { flex: 1 1 22%; border: 1px solid #E3E0F5; border-radius: 10px; padding: 9px 10px; background: #F8F7FD; }
-  .kpi .v { font-size: 17px; font-weight: 800; color: #4B3FA8; }
+  .kpi { flex: 1 1 22%; border: 1px solid #E0EEEF; border-radius: 10px; padding: 9px 10px; background: #F7FAFA; }
+  .kpi .v { font-size: 17px; font-weight: 800; color: #2F565A; }
   .kpi .l { font-size: 10px; color: #6B7280; margin-top: 2px; }
-  .kpi .h { font-size: 9px; color: #8A8AA3; margin-top: 3px; }
+  .kpi .h { font-size: 9px; color: #6F8A8C; margin-top: 3px; }
   .block { margin-top: 14px; }
-  .block h3 { font-size: 12.5px; margin: 0 0 6px; color: #4B3FA8; border-right: 4px solid #6C5CD0; padding-right: 8px; }
+  .block h3 { font-size: 12.5px; margin: 0 0 6px; color: #2F565A; border-right: 4px solid #48797D; padding-right: 8px; }
   ul { margin: 0; padding: 0 16px 0 0; font-size: 11px; line-height: 2; }
   table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 11px; }
-  th, td { border: 1px solid #E3E0F5; padding: 5px 7px; text-align: right; }
-  th { background: #6C5CD0; color: #fff; }
+  th, td { border: 1px solid #E0EEEF; padding: 5px 7px; text-align: right; }
+  th { background: #48797D; color: #fff; }
   .sign { margin-top: 22px; display: flex; justify-content: space-between; font-size: 11px; color: #6B7280; }
-  .sign .box { border-top: 1px dashed #C9C5E4; padding-top: 6px; width: 42%; text-align: center; }
-  .foot { margin-top: 12px; font-size: 9px; color: #8A8AA3; display: flex; justify-content: space-between; }
+  .sign .box { border-top: 1px dashed #CFE1E1; padding-top: 6px; width: 42%; text-align: center; }
+  .foot { margin-top: 12px; font-size: 9px; color: #6F8A8C; display: flex; justify-content: space-between; }
 </style></head>
 <body>
   <div class="head">

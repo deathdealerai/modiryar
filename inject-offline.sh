@@ -104,10 +104,10 @@ if grep -q 'MODIRYAR-PWA-START' "$HTML" 2>/dev/null; then
 fi
 
 echo "→ تزریق تگ‌های PWA در index.html"
-BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#6C5CD0" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v4/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v4/icon-192.png" />
+BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest.webmanifest" />\n    <meta name="theme-color" content="#48797D" />\n    <meta name="application-name" content="مدیریار" />\n    <meta name="apple-mobile-web-app-capable" content="yes" />\n    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />\n    <meta name="apple-mobile-web-app-title" content="مدیریار" />\n    <meta name="mobile-web-app-capable" content="yes" />\n    <link rel="apple-touch-icon" href="/icons/v4/apple-touch-icon.png" />\n    <link rel="icon" type="image/png" sizes="192x192" href="/icons/v4/icon-192.png" />
     <!-- پردهٔ شروع وب: تا وقتی React بالا بیاید، لوگوی تازه دیده می‌شود (نه صفحهٔ سفید) -->
     <style>
-      #modiryar-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F5F4FB;z-index:9}
+      #modiryar-boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F4F9F9;z-index:9}
       #modiryar-boot img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 30px rgba(72,121,125,.28);animation:modiryar-pop .5s ease-out both}
       #modiryar-boot span{font-family:Vazirmatn,system-ui,sans-serif;font-size:15px;font-weight:700;color:#48797D}
       @keyframes modiryar-pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}

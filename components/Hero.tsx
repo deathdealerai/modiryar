@@ -55,14 +55,14 @@ function PresenceBar({ a }: { a: HeroAttendance }) {
     { k: 'present', n: a.present, c: '#16A34A' },
     { k: 'late', n: a.late, c: '#F2B01E' },
     { k: 'absent', n: a.absent, c: '#E5484D' },
-    { k: 'unmarked', n: a.unmarked, c: '#D6CDF6' },
+    { k: 'unmarked', n: a.unmarked, c: '#D6EAEC' },
   ].filter((x) => x.n > 0);
   const label = `حاضر ${a.present}، تأخیر ${a.late}، غایب ${a.absent} از ${a.total}`;
   return (
     <View
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      style={{ flexDirection: 'row-reverse', height: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: '#EDE9FB', marginTop: 9 }}
+      style={{ flexDirection: 'row-reverse', height: 9, borderRadius: 99, overflow: 'hidden', backgroundColor: '#E7F1F2', marginTop: 9 }}
     >
       {segs.map((x) => (
         <View key={x.k} style={{ flex: x.n, backgroundColor: x.c, marginLeft: 1.5 }} />

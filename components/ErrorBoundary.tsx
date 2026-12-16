@@ -46,7 +46,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     if (!error) return this.props.children;
 
     return (
-      <View style={{ flex: 1, backgroundColor: '#F4F3FB', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View style={{ flex: 1, backgroundColor: '#F3F8F8', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <Card style={{ width: '100%', maxWidth: 460 }}>
           <View style={{ alignItems: 'center', paddingVertical: 8 }}>
             <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: '#DC262618', alignItems: 'center', justifyContent: 'center' }}>

@@ -205,28 +205,28 @@ const WeeklyPosterView = React.forwardRef<any, { report: ReturnType<typeof build
   const P = weeklyPoster(report);
   return (
     <View ref={ref} collapsable={false} style={{ width: 1080, backgroundColor: '#fff', padding: 48 }}>
-      <View style={{ backgroundColor: '#4B3FA8', borderRadius: 24, padding: 26, marginBottom: 20 }}>
+      <View style={{ backgroundColor: '#2F565A', borderRadius: 24, padding: 26, marginBottom: 20 }}>
         <T size={22} weight="800" color="#fff">{P.title}</T>
         <T size={13} color="rgba(255,255,255,0.9)" style={{ marginTop: 6 }}>{P.subtitle}</T>
         <T size={13} weight="800" color="#fff" style={{ marginTop: 8 }}>{P.school}{P.manager ? ` — مدیر: ${P.manager}` : ''}</T>
       </View>
       <View style={{ flexDirection: 'row-reverse', gap: 12, marginBottom: 18 }}>
         {P.kpis.map((k) => (
-          <View key={k.label} style={{ flex: 1, borderWidth: 1, borderColor: '#E3E0F5', borderRadius: 16, padding: 14, alignItems: 'center' }}>
-            <T size={20} weight="800" color="#4B3FA8">{k.value}</T>
+          <View key={k.label} style={{ flex: 1, borderWidth: 1, borderColor: '#E0EEEF', borderRadius: 16, padding: 14, alignItems: 'center' }}>
+            <T size={20} weight="800" color="#2F565A">{k.value}</T>
             <T size={10} color="#6B7280" style={{ marginTop: 4 }}>{k.label}</T>
           </View>
         ))}
       </View>
       {P.sections.map((s) => (
         <View key={s.title} style={{ marginBottom: 16 }}>
-          <T size={14} weight="800" color="#4B3FA8" style={{ marginBottom: 6 }}>{s.title}</T>
+          <T size={14} weight="800" color="#2F565A" style={{ marginBottom: 6 }}>{s.title}</T>
           {s.lines.map((l) => (
-            <T key={l} size={11.5} color="#1B2559" style={{ lineHeight: 24 }}>• {l}</T>
+            <T key={l} size={11.5} color="#143538" style={{ lineHeight: 24 }}>• {l}</T>
           ))}
         </View>
       ))}
-      <T size={9.5} color="#8A8AA3" style={{ marginTop: 8 }}>{P.footer}</T>
+      <T size={9.5} color="#6F8A8C" style={{ marginTop: 8 }}>{P.footer}</T>
     </View>
   );
 });

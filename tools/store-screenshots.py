@@ -36,7 +36,7 @@ PAGES = [
 ]
 
 # رنگ‌های برند (هم‌خوان با اپ)
-BRAND = "#6C5CD0"
+BRAND = "#48797D"
 
 def caption_html(title: str, sub: str) -> str:
     return f"""
@@ -81,12 +81,12 @@ def main():
               html,body {{ margin:0; width:1080px; height:1920px; overflow:hidden;
                 font-family:'V',Tahoma,sans-serif; }}
               .wrap {{ position:relative; width:1080px; height:1920px;
-                background:linear-gradient(160deg,#6C5CD0 0%,#48797D 100%); }}
+                background:linear-gradient(160deg,#48797D 0%,#48797D 100%); }}
               .cap {{ position:absolute; top:78px; right:64px; left:64px; text-align:right; color:#fff; }}
               .t {{ font-size:66px; font-weight:700; line-height:1.35; }}
               .s {{ font-size:34px; opacity:.9; margin-top:14px; }}
               .phone {{ position:absolute; top:430px; right:130px; width:820px; height:1456px;
-                border-radius:56px; overflow:hidden; box-shadow:0 40px 90px rgba(20,15,60,.45);
+                border-radius:56px; overflow:hidden; box-shadow:0 40px 90px rgba(12,40,42,.45);
                 border:14px solid #141a2b; background:#fff; }}
               .phone img {{ width:100%; height:100%; display:block; }}
             </style></head><body><div class="wrap">

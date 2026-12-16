@@ -14,7 +14,7 @@ import React from 'react';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 /** شیپور (بلندگو) — آیکون «سخن بزرگان» در داشبورد */
-export function IconHorn({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
+export function IconHorn({ size = 22, color = '#3E6E72', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {/* بدنهٔ شیپور */}
@@ -41,7 +41,7 @@ export function IconHorn({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { 
  * آیکون‌های همسایه (clipboard / people / cart) کشیده شد: خطی، بدون رنگ ثابت،
  * با ضخامت و گردی هم‌اندازه؛ پس با تغییر تم، دقیقاً مثل بقیه رنگ عوض می‌کند.
  */
-export function IconSchoolBuilding({ size = 22, color = '#6C4BE0', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
+export function IconSchoolBuilding({ size = 22, color = '#3E6E72', strokeWidth = 1.7 }: { size?: number; color?: string; strokeWidth?: number }) {
   /** زیر ۲۰ پیکسل پنجره‌ها حذف می‌شوند تا آیکون شلوغ نشود؛ سقف، درِ ورودی و پرچم می‌مانند */
   const tiny = size < 20;
   const sw = strokeWidth;

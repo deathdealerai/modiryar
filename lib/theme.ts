@@ -4,15 +4,15 @@ export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30 };
 
 /** گرادیان اصلی برند — در تم تاریک عمیق‌تر تا متن سفید خوانا بماند */
 export function primaryGradient(theme: Theme): [string, string] {
-  // تم تاریک: ته‌رنگِ عمیق‌تر تا متن سفید کنتراست کافی داشته باشد (~۴.۶:۱)
-  return theme.dark ? [theme.primaryDeep, theme.primary] : [theme.primary, theme.accent];
+  // تم تاریک: جفتِ عمیقِ فیروزه‌ای تا متن سفید روی گرادیان کنتراست کافی داشته باشد (~۴٫۹–۸٫۱:۱)
+  return theme.dark ? ['#2F565A', '#48797D'] : [theme.primary, theme.accent];
 }
 
 /** سایهٔ نرم یکسان برای همهٔ کارت‌ها */
 export function cardShadow(theme: Theme) {
   return theme.dark
     ? { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 }
-    : { shadowColor: '#2A2250', shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
+    : { shadowColor: '#16393B', shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
 }
 
 export type Theme = {
@@ -37,41 +37,41 @@ export type Theme = {
 
 export const lightTheme: Theme = {
   dark: false,
-  bg: '#F7F6FD',
+  bg: '#F6FAFA',
   card: '#FFFFFF',
-  cardAlt: '#F4F2FC',
-  text: '#171331',
-  subtext: '#544F70',
-  muted: '#6A6580',
-  border: '#ECE9F8',
-  primary: '#6C5CD0',
-  primaryDeep: '#513FA8',
-  primarySoft: '#ECE9FB',
-  accent: '#8E7DE3',
+  cardAlt: '#F1F7F7',
+  text: '#0F2427',
+  subtext: '#435A5C',
+  muted: '#566F71',
+  border: '#E9F2F2',
+  primary: '#48797D',
+  primaryDeep: '#2F565A',
+  primarySoft: '#E7F1F2',
+  accent: '#558487',
   success: '#16A34A',
   warning: '#D97706',
   danger: '#E5484D',
   tabBar: '#FFFFFF',
-  shadow: '#2A2250',
+  shadow: '#16393B',
 };
 
 export const darkTheme: Theme = {
   dark: true,
-  bg: '#100D1C',
-  card: '#1B1730',
-  cardAlt: '#241E3C',
-  text: '#F5F3FC',
-  subtext: '#BAB4CE',
-  muted: '#A29CC0',
-  border: '#2C2646',
-  primary: '#9A8CF0',
-  primaryDeep: '#6C5CD0',
-  primarySoft: '#2A2450',
-  accent: '#B4A7F5',
+  bg: '#0A1416',
+  card: '#112022',
+  cardAlt: '#16292B',
+  text: '#F2F8F8',
+  subtext: '#AFC5C6',
+  muted: '#93ADAE',
+  border: '#1D3032',
+  primary: '#8FBCC0',
+  primaryDeep: '#48797D',
+  primarySoft: '#183032',
+  accent: '#A9CDD0',
   success: '#34D399',
   warning: '#FBBF24',
   danger: '#F2686C',
-  tabBar: '#161226',
+  tabBar: '#0D1819',
   shadow: '#000000',
 };
 

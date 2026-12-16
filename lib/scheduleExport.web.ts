@@ -70,26 +70,26 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
   ctx.fillRect(0, 0, W, H);
 
   // نوار سرصفحه
-  ctx.fillStyle = '#F5F4FB';
+  ctx.fillStyle = '#F4F9F9';
   ctx.fillRect(0, 0, W, 108);
-  ctx.fillStyle = '#6C5CD0';
+  ctx.fillStyle = '#48797D';
   ctx.fillRect(0, 106, W, 4);
 
   // برند
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#6C5CD0';
+  ctx.fillStyle = '#48797D';
   ctx.font = `800 30px ${FA_FONT}`;
   const right = W - pad;
   ctx.fillText('مدیریار', right, 52);
-  ctx.fillStyle = '#8A8AA3';
+  ctx.fillStyle = '#6F8A8C';
   ctx.font = `500 16px ${FA_FONT}`;
   ctx.fillText('دستیار مدیریت مدرسه', right, 78);
 
   // مدرسه و مدیر (چپ)
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#3A3A55';
+  ctx.fillStyle = '#2C4446';
   ctx.font = `700 18px ${FA_FONT}`;
   ctx.fillText(d.school || '', pad, 46);
   ctx.fillStyle = '#6B7280';
@@ -98,11 +98,11 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
 
   // عنوان
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#1B2559';
+  ctx.fillStyle = '#143538';
   ctx.font = `800 34px ${FA_FONT}`;
   ctx.fillText(d.title, right, 152);
   const titleW = ctx.measureText(d.title).width;
-  ctx.fillStyle = '#6C5CD0';
+  ctx.fillStyle = '#48797D';
   ctx.font = `700 20px ${FA_FONT}`;
   ctx.fillText(`(${d.subtitle})`, right - titleW - 12, 152);
   ctx.fillStyle = '#6B7280';
@@ -116,7 +116,7 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
   const colW = (W - pad * 2 - periodW) / d.columns.length;
 
   // سرصفحهٔ جدول
-  ctx.fillStyle = '#6C5CD0';
+  ctx.fillStyle = '#48797D';
   roundRect(ctx, pad, tableTop, W - pad * 2, headerRowH, 10, true);
 
   ctx.fillStyle = '#FFFFFF';
@@ -134,13 +134,13 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
   d.periods.forEach((p, ri) => {
     const y = tableTop + headerRowH + ri * rowH;
     if (ri % 2 === 0) {
-      ctx.fillStyle = '#FAFAFE';
+      ctx.fillStyle = '#F8FBFB';
       ctx.fillRect(pad, y, W - pad * 2, rowH);
     }
     // ستون زنگ
-    ctx.fillStyle = '#F0EEFB';
+    ctx.fillStyle = '#EDF5F5';
     ctx.fillRect(W - pad - periodW, y + 3, periodW, rowH - 6);
-    ctx.fillStyle = '#6C5CD0';
+    ctx.fillStyle = '#48797D';
     ctx.font = `800 21px ${FA_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillText(toFa(p), W - pad - periodW / 2, y + rowH / 2);
@@ -149,12 +149,12 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
       const cell = c.cells.find((x) => x.period === p);
       const cx = W - pad - periodW - colW * i - colW / 2;
       if (!cell) {
-        ctx.fillStyle = '#DADAe6';
+        ctx.fillStyle = '#DDE8E8';
         ctx.font = `500 16px ${FA_FONT}`;
         ctx.fillText('—', cx, y + rowH / 2);
         return;
       }
-      ctx.fillStyle = '#1B2559';
+      ctx.fillStyle = '#143538';
       ctx.font = `800 17px ${FA_FONT}`;
       ctx.fillText(cell.subject, cx, y + rowH / 2 - 10);
       const meta = [cell.className, cell.room ? `کلاس ${cell.room}` : '', cell.teacher].filter(Boolean).join(' • ');
@@ -166,7 +166,7 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
     });
 
     // خط جداکننده
-    ctx.strokeStyle = '#E7E5F4';
+    ctx.strokeStyle = '#E4EFEF';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(pad, y + rowH);
@@ -175,7 +175,7 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
   });
 
   // شبکهٔ عمودی
-  ctx.strokeStyle = '#E7E5F4';
+  ctx.strokeStyle = '#E4EFEF';
   for (let i = 1; i < nCols; i++) {
     const x = W - pad - periodW - colW * (i - 1);
     ctx.beginPath();
@@ -186,7 +186,7 @@ function renderPosterCanvas(d: PosterData): HTMLCanvasElement {
 
   // پانویس
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#8A8AA3';
+  ctx.fillStyle = '#6F8A8C';
   ctx.font = `500 14px ${FA_FONT}`;
   ctx.fillText(d.footer, right, H - pad + 4);
   ctx.textAlign = 'left';

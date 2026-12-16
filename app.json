@@ -64,8 +64,8 @@
       "name": "مدیریار",
       "shortName": "مدیریار",
       "lang": "fa",
-      "themeColor": "#6C5CD0",
-      "backgroundColor": "#F5F4FB"
+      "themeColor": "#48797D",
+      "backgroundColor": "#F4F9F9"
     },
     "plugins": [
       [
@@ -109,7 +109,7 @@
           "sounds": [
             "./assets/sounds/alarm.wav"
           ],
-          "color": "#6C5CD0",
+          "color": "#48797D",
           "defaultChannel": "modiryar-alarm-v2"
         }
       ]

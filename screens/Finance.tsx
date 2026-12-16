@@ -32,8 +32,8 @@ const prettyKey = prettyDateKey;
 
 /** طیف رنگی پاستیلی دسته‌بندی‌ها */
 const PASTELS = [
-  '#8FD3B0', '#9CC7F7', '#F7C8A3', '#C9BEF2', '#F3B0B0', '#A8D5F5', '#F7E3A3',
-  '#F5BEDC', '#A9DFC9', '#F2CBA6', '#B4C7F7', '#E4C7F2', '#D2D2D2', '#BFE3C0',
+  '#8FD3B0', '#9CC7F7', '#F7C8A3', '#CFE6E8', '#F3B0B0', '#A8D5F5', '#F7E3A3',
+  '#F5BEDC', '#A9DFC9', '#F2CBA6', '#B4C7F7', '#E0F0F0', '#D2D2D2', '#BFE3C0',
 ];
 
 type Kind = 'income' | 'expense';
@@ -462,7 +462,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
         <Row gap={8} style={{ flexWrap: 'wrap', marginBottom: 14 }}>
           {PASTELS.map((c) => (
             <Pressable key={c} onPress={() => setCatColor(c)} style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c, alignItems: 'center', justifyContent: 'center', borderWidth: catColor === c ? 3 : 1, borderColor: catColor === c ? theme.text : 'transparent' }}>
-              {catColor === c ? <Ionicons name="checkmark" size={17} color="#2A2440" /> : null}
+              {catColor === c ? <Ionicons name="checkmark" size={17} color="#173234" /> : null}
             </Pressable>
           ))}
         </Row>

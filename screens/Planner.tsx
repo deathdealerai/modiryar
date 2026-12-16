@@ -253,7 +253,7 @@ export function Planner({ onHelp }: { onHelp?: () => void } = {}) {
 
       {msg ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 74, alignItems: 'center' }} pointerEvents="none">
-          <View style={{ backgroundColor: theme.dark ? theme.card : '#1B2559', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
+          <View style={{ backgroundColor: theme.dark ? theme.card : '#143538', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
             <T size={12.5} weight="600" color="#fff" center>{msg}</T>
           </View>
         </View>

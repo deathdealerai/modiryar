@@ -87,8 +87,8 @@ export function renderWeeklyCanvas(r: WeeklyReport): HTMLCanvasElement {
 
   // نوار بالا
   const grad = ctx.createLinearGradient(0, 0, W, 250);
-  grad.addColorStop(0, '#6C5CD0');
-  grad.addColorStop(1, '#4B3FA8');
+  grad.addColorStop(0, '#48797D');
+  grad.addColorStop(1, '#2F565A');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, 250);
 
@@ -115,14 +115,14 @@ export function renderWeeklyCanvas(r: WeeklyReport): HTMLCanvasElement {
   const bw = (W - pad * 2 - gap * 3) / 4;
   P.kpis.forEach((k, i) => {
     const x = W - pad - bw - i * (bw + gap);
-    ctx.fillStyle = '#F6F5FC';
-    ctx.strokeStyle = '#E3E0F5';
+    ctx.fillStyle = '#F4F9F9';
+    ctx.strokeStyle = '#E0EEEF';
     ctx.lineWidth = 2;
     roundRect(ctx, x, kpiTop, bw, 150, 20);
     ctx.fill();
     ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#4B3FA8';
+    ctx.fillStyle = '#2F565A';
     ctx.font = `800 44px ${FA_FONT}`;
     ctx.fillText(k.value, x + bw / 2, kpiTop + 72);
     ctx.fillStyle = '#6B7280';
@@ -134,12 +134,12 @@ export function renderWeeklyCanvas(r: WeeklyReport): HTMLCanvasElement {
   // بخش‌ها
   let y = kpiTop + 210;
   laid.forEach((sec) => {
-    ctx.fillStyle = '#4B3FA8';
+    ctx.fillStyle = '#2F565A';
     ctx.fillRect(W - pad, y - 30, 6, 40);
     ctx.font = `800 30px ${FA_FONT}`;
     ctx.fillText(sec.title, W - pad - 18, y);
     y += 46;
-    ctx.fillStyle = '#1B2559';
+    ctx.fillStyle = '#143538';
     ctx.font = `500 25px ${FA_FONT}`;
     sec.lines.forEach((ln) => {
       ctx.fillText(ln, W - pad - 24, y);
@@ -149,13 +149,13 @@ export function renderWeeklyCanvas(r: WeeklyReport): HTMLCanvasElement {
   });
 
   // پانویس
-  ctx.strokeStyle = '#E3E0F5';
+  ctx.strokeStyle = '#E0EEEF';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(pad, H - 110);
   ctx.lineTo(W - pad, H - 110);
   ctx.stroke();
-  ctx.fillStyle = '#8A8AA3';
+  ctx.fillStyle = '#6F8A8C';
   ctx.font = `500 22px ${FA_FONT}`;
   ctx.textAlign = 'right';
   ctx.fillText(P.footer, W - pad, H - 64);

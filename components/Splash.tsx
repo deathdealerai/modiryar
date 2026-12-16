@@ -20,7 +20,7 @@ export function Splash({ fading }: { fading: boolean }) {
 
   return (
     <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: op }} pointerEvents={fading ? 'none' : 'auto'}>
-      <LinearGradient colors={['#5948BF', '#8E7DE3']} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+      <LinearGradient colors={['#3A656A', '#5E9095']} start={{ x: 1, y: 0 }} end={{ x: 0, y: 1 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <View style={{ position: 'absolute', top: '12%', left: '-15%', width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(255,255,255,0.08)' }} />
         <View style={{ position: 'absolute', bottom: '8%', right: '-18%', width: 300, height: 300, borderRadius: 150, backgroundColor: 'rgba(255,255,255,0.06)' }} />
 

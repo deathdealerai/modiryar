@@ -21,7 +21,7 @@ export type StudentFlags = {
 export const STUDENT_FLAGS: { key: keyof StudentFlags; label: string; icon: string; color: string }[] = [
   { key: 'illness', label: 'بیماری خاص', icon: 'medkit-outline', color: '#C2410C' },
   { key: 'medication', label: 'مصرف دارو', icon: 'bandage-outline', color: '#B45309' },
-  { key: 'divorce', label: 'متارکهٔ والدین', icon: 'heart-dislike-outline', color: '#8B6CE0' },
+  { key: 'divorce', label: 'متارکهٔ والدین', icon: 'heart-dislike-outline', color: '#5E9195' },
   { key: 'orphan', label: 'یتیم', icon: 'flower-outline', color: '#4B7BE5' },
   { key: 'covered', label: 'تحت پوشش', icon: 'shield-checkmark-outline', color: '#0B6B3A' },
 ];

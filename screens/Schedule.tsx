@@ -346,7 +346,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
       {/* پیام کوتاه نتیجه */}
       {msg ? (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 74, alignItems: 'center' }} pointerEvents="none">
-          <View style={{ backgroundColor: theme.dark ? theme.card : '#1B2559', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
+          <View style={{ backgroundColor: theme.dark ? theme.card : '#143538', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14 }}>
             <T size={12.5} weight={'600'} color="#fff" center>{msg}</T>
           </View>
         </View>
@@ -494,7 +494,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
         <LeafRow icon="image-outline" color="#2563EB" title="ذخیرهٔ تصویر PNG" subtitle="عکس برنامه در گالری/پوشهٔ دستگاه" onPress={() => runExport('png', 'save')} />
 
         <T size={13} weight="800" face="body" color={theme.text} style={{ marginTop: 14, marginBottom: 6 }}>اشتراک‌گذاری</T>
-        <LeafRow icon="share-social-outline" color="#7C3AED" title="ارسال PDF در پیام‌رسان‌ها" subtitle="واتساپ، تلگرام، ایتا، بله، شاد و…" onPress={() => runExport('pdf', 'share')} />
+        <LeafRow icon="share-social-outline" color="#4E8286" title="ارسال PDF در پیام‌رسان‌ها" subtitle="واتساپ، تلگرام، ایتا، بله، شاد و…" onPress={() => runExport('pdf', 'share')} />
         <LeafRow icon="share-outline" color="#0E9F6E" title="ارسال تصویر PNG" subtitle="ارسال عکس برنامه در شبکه‌های اجتماعی" onPress={() => runExport('png', 'share')} />
         <LeafRow icon="chatbubble-ellipses-outline" color="#0891B2" title="ارسال متن برنامه" subtitle="متن فارسی برنامه" onPress={() => runExport('text')} />
 

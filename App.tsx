@@ -474,7 +474,7 @@ export default function App() {
   }, [fontsLoaded]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#6C5CD0' }}>
+    <View style={{ flex: 1, backgroundColor: '#48797D' }}>
       {fontsLoaded ? (
         <GestureHandlerRootView style={{ flex: 1 }}>
           <SafeAreaProvider>
