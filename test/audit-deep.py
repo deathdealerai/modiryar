@@ -5,7 +5,7 @@
 
 اجرا:
     PLAYWRIGHT_BROWSERS_PATH=/opt/playwright/browsers python3 test/audit-deep.py [BASE_URL]
-خروجی: گزارش در test/audit-deep-report.md و اسکرین‌شات‌ها در /tmp/audit-deep/
+خروجی: گزارش و اسکرین‌شات‌ها در /tmp/audit-deep/
 """
 import sys
 import traceback
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4180"
 SHOTS = Path("/tmp/audit-deep")
 SHOTS.mkdir(parents=True, exist_ok=True)
-REPORT = Path(__file__).resolve().parent / "audit-deep-report.md"
+REPORT = SHOTS / "audit-deep-report.md"
 
 DISMISS = (
     "try{localStorage.setItem('modiryar.install.dismissed','1');"
@@ -258,6 +258,20 @@ def main():
             return "افزودن + حذف"
 
         step(page, "پیوند جدید و حذف آن", link_crud)
+
+        print("\n▶ میان‌بر آواتار به تنظیمات ظاهر")
+
+        def avatar_appearance():
+            goto(page, "#/tab/0", 1200)
+            page.get_by_label("باز کردن منو").first.click(force=True)
+            page.get_by_label("باز کردن تنظیمات ظاهر").click(force=True)
+            page.wait_for_timeout(900)
+            assert "ظاهر برنامه و اندازهٔ متن" in txt(page), "تنظیمات ظاهر باز نشد"
+            heading = page.get_by_text("ظاهر برنامه و اندازهٔ متن", exact=True).first.bounding_box()
+            assert heading is not None and heading["y"] < 300, "صفحه به بخش ظاهر اسکرول نشد"
+            return "با لمس آواتار، بخش ظاهر در ابتدای صفحه باز شد"
+
+        step(page, "باز شدن تنظیمات ظاهر با لمس آواتار", avatar_appearance)
 
         print("\n▶ تنظیمات")
         goto(page, "#/Settings", 1800)

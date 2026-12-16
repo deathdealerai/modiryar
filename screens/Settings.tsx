@@ -53,9 +53,16 @@ function Toggle({ on, color, border, muted }: { on: boolean; color: string; bord
   );
 }
 
-export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartTour?: () => void }) {
+export function Settings({ onBack, onStartTour, initialSection }: { onBack: () => void; onStartTour?: () => void; initialSection?: 'appearance' }) {
   const theme = useTheme();
   const nav = useNav();
+  const settingsScrollRef = React.useRef<ScrollView>(null);
+  const appearanceFocusHandled = React.useRef(false);
+  const focusAppearance = (y: number) => {
+    if (initialSection !== 'appearance' || appearanceFocusHandled.current) return;
+    appearanceFocusHandled.current = true;
+    requestAnimationFrame(() => settingsScrollRef.current?.scrollTo({ y, animated: true }));
+  };
   // گزینه‌های پیشرفته به‌صورت پیش‌فرض بسته است تا تنظیمات شلوغ نباشد
   const [advOpen, setAdvOpen] = useState(false);
   // یادآور روزانه
@@ -287,7 +294,7 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Header title="تنظیمات" subtitle="پیکربندی و ارتباط" onBack={onBack} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+      <ScrollView ref={settingsScrollRef} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SectionTitle t="مشخصات مدیر" />
         <Card>
           <Row style={{ justifyContent: 'space-between', marginBottom: 14 }}>
@@ -353,7 +360,9 @@ export function Settings({ onBack, onStartTour }: { onBack: () => void; onStartT
           </View>
         </Card>
 
-        <SectionTitle t="ظاهر برنامه و اندازهٔ متن" />
+        <View onLayout={(event) => focusAppearance(event.nativeEvent.layout.y)}>
+          <SectionTitle t="ظاهر برنامه و اندازهٔ متن" />
+        </View>
         <Card style={{ padding: 6, marginBottom: 10 }}>
           <Row gap={6}>
             {modes.map((m) => {

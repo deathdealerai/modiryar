@@ -31,7 +31,9 @@ export function toHash(route: Route): string {
   route.stack.forEach((e) => {
     parts.push(encodeURIComponent(e.name));
     const id = e.params && e.params.id != null ? String(e.params.id) : '';
-    if (id) parts.push(encodeURIComponent(id));
+    const section = e.name === 'Settings' && e.params?.section === 'appearance' ? 'appearance' : '';
+    const param = id || section;
+    if (param) parts.push(encodeURIComponent(param));
   });
   return `#/${parts.join('/')}`;
 }
@@ -58,7 +60,8 @@ export function parseHash(hash: string): Route | null {
     const entry: RouteEntry = { name };
     if (idRaw) {
       try {
-        entry.params = { id: decodeURIComponent(idRaw) };
+        const param = decodeURIComponent(idRaw);
+        entry.params = name === 'Settings' && param === 'appearance' ? { section: param } : { id: param };
       } catch {
         return null;
       }

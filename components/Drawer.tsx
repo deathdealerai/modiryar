@@ -39,7 +39,7 @@ const MORE_ITEMS: DrawerItem[] = [
 
 const ROW_HEIGHT = 62;
 
-export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean; onClose: () => void; onTab: (i: number) => void; onScreen: (name: string) => void }) {
+export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean; onClose: () => void; onTab: (i: number) => void; onScreen: (name: string, params?: Record<string, unknown>) => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -122,7 +122,14 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
               />
             </View>
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12 }}>
-              <Image source={avatarSource(data.profile.avatarId as any, data.profile.gender)} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' }} contentFit="cover" transition={250} />
+              <Pressable
+                onPress={() => { onClose(); onScreen('Settings', { section: 'appearance' }); }}
+                accessibilityRole="button"
+                accessibilityLabel="باز کردن تنظیمات ظاهر"
+                hitSlop={8}
+              >
+                <Image source={avatarSource(data.profile.avatarId as any, data.profile.gender)} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' }} contentFit="cover" transition={250} />
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <T size={17} weight="800" color="#fff">{data.profile.manager}</T>
                 <T size={13} color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>{data.profile.school}</T>

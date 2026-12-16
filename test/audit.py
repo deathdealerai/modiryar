@@ -8,7 +8,7 @@
 
 خروجی:
     • گزارش متنی در ترمینال (خلاصه + فهرست ایرادها)
-    • test/audit-report.md
+    • /tmp/audit/audit-report.md
     • اسکرین‌شات‌ها در /tmp/audit/
 """
 import json
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4180"
 SHOTS = Path("/tmp/audit")
 SHOTS.mkdir(parents=True, exist_ok=True)
-REPORT = Path(__file__).resolve().parent / "audit-report.md"
+REPORT = SHOTS / "audit-report.md"
 
 # ---- صفحه‌ها: (مسیر، نام، متنی که باید دیده شود) ----
 ROUTES = [

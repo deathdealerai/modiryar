@@ -9,11 +9,18 @@ delete g.ImageData;
 delete (Promise as any).withResolvers;
 
 import fs from 'fs';
+import { resolve } from 'node:path';
 import { extractPdfRows } from '../lib/pdfx'; // نسخهٔ بومی (همان که در اندروید/iOS اجرا می‌شود)
 import { parseStudentGrid } from '../lib/smartParse';
 
 (async () => {
-  const data = new Uint8Array(fs.readFileSync('/home/user/test-pdf-familyfirst.pdf'));
+  const fixtureDir = resolve(process.env.MODIRYAR_TEST_FIXTURES_DIR ?? 'test/fixtures');
+  const fixturePath = resolve(fixtureDir, 'test-pdf-familyfirst.pdf');
+  if (!fs.existsSync(fixturePath)) {
+    console.log(`⏭️ آزمون مسیر بومی رد شد؛ fixture در ${fixturePath} موجود نیست.`);
+    return;
+  }
+  const data = new Uint8Array(fs.readFileSync(fixturePath));
   const rows = await extractPdfRows(data);
   console.log('ردیف‌های استخراج‌شدهٔ بومی:', JSON.stringify(rows.slice(0, 3)));
   const res = parseStudentGrid(rows);

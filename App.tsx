@@ -245,7 +245,7 @@ function Shell() {
     if (t.tab != null) { setStack([]); setTab(t.tab); return; }
     if (t.screen) setStack([{ name: t.screen, params: t.params }]);
   }, []);
-  const navFromMenu = useCallback((name: string) => { setStack([{ name }]); }, []);
+  const navFromMenu = useCallback((name: string, params?: Record<string, unknown>) => { setStack([{ name, params }]); }, []);
 
   // دکمهٔ بازگشت سخت‌افزاری اندروید: از صفحهٔ باز، به صفحهٔ قبل برگردد (نه بستن برنامه)
   useEffect(() => {
@@ -283,7 +283,7 @@ function Shell() {
       case 'People': return <People onBack={goBack} navigate={navigate} initialTab={top.params?.tab} initialClassId={top.params?.classId} focusStudentId={top.params?.studentId} />;
       case 'Documents': return <Documents onBack={goBack} />;
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
-      case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} />;
+      case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} initialSection={top.params?.section === 'appearance' ? 'appearance' : undefined} />;
       case 'About': return <About onBack={goBack} />;
       case 'More': return <More navigate={navigate} />;
       case 'WeeklyReport': return <WeeklyReport onBack={goBack} />;
