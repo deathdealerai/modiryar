@@ -187,13 +187,13 @@ $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging dist-apk/modiryar-1.2.0-baza
 | تازه‌ها در این نسخه | `listing-fa.md` → «تازه‌ها در این نسخه» |
 | آیکون ۵۱۲×۵۱۲ | `icon-512.png` |
 | تصویر شاخص/کاور | `feature-graphic.png` |
-| تصاویر صفحه‌نمایش (حداقل ۲) | **`screenshots-1.2.0/`** — ۱۰ تصویر ۱۲۳۶×۲۷۴۵ (تازه، با دادهٔ نمایشی) · نسخهٔ قدیمی: `screenshots/01-dashboard.png` تا `08-schedule.png` |
+| تصاویر صفحه‌نمایش (حداقل ۲) | **`screenshots-1.2.0/`** — ۱۰ تصویر ۱۲۳۶×۲۷۴۵ با دادهٔ نمایشی (+ زیپ آمادهٔ `modiryar-1.2.0-screenshots.zip`) |
 | ردهٔ سنی | همهٔ سنین (بدون محتوای نامناسب) |
 | سیاست حریم خصوصی | `https://modiryar-app.vercel.app/privacy.html` |
 | توجیه مجوزها | `permissions-justification.md` (کل جدول را در فیلد توضیحات بازبینی paste کن) |
 | راه‌های ارتباطی | `listing-fa.md` → «اطلاعات تماس توسعه‌دهنده» |
 
-> تصاویر `marketing/*-frame.png` نسخهٔ قاب‌دار و تبلیغاتی‌اند — برای شبکه‌های اجتماعی خوب‌اند،
+> برای تصاویر شبکه‌های اجتماعی، نسخهٔ قاب‌دار را با `tools/store-screenshots.py` بساز.
 > برای پنل بازار همان تصاویر سادهٔ `screenshots/` را بگذار (بازار تصویر دستکاری‌شده را دوست ندارد).
 
 ---

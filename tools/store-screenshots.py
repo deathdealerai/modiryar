@@ -7,7 +7,8 @@
     PLAYWRIGHT_BROWSERS_PATH=/opt/playwright/browsers python3 tools/store-screenshots.py [BASE_URL]
 
 BASE_URL پیش‌فرض: http://127.0.0.1:4180
-خروجی: store/bazaar/screenshots/01..06.png (۱۰۸۰×۱۹۲۰) + feature-graphic.png + icon-512.png
+خروجی: store/bazaar/screenshots-1.2.0/ (۱۰۸۰×۱۹۲۰) + feature-graphic.png + icon-512.png
+  (توجه: مجموعهٔ رسمی و به‌روز با tools/bazaar-screenshots.py ساخته می‌شود — ۱۲۳۶×۲۷۴۵)
 """
 import os
 import sys
@@ -18,7 +19,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4180"
 OUT = Path(__file__).resolve().parent.parent / "store" / "bazaar"
-SHOTS = OUT / "screenshots"      # تصاویر خام برنامه (۱۰۸۰×۱۹۲۰) — همین‌ها را در پنل بازار بگذار
+SHOTS = OUT / "screenshots-1.2.0"      # تصاویر خام برنامه (۱۰۸۰×۱۹۲۰) — همین‌ها را در پنل بازار بگذار
 MKT = OUT / "marketing"          # نسخهٔ قاب‌دار با عنوان، برای معرفی و شبکه‌های اجتماعی
 SHOTS.mkdir(parents=True, exist_ok=True)
 MKT.mkdir(parents=True, exist_ok=True)

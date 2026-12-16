@@ -1281,9 +1281,13 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
   ];
   for (const f of must) assert.ok(existsSync(f), `فایل بستهٔ انتشار نیست: ${f}`);
 
-  // حداقل ۶ تصویر صفحه‌نمایش ۱۰۸۰×۱۹۲۰
-  const shots = readdirSync('store/bazaar/screenshots').filter((f: string) => f.endsWith('.png'));
-  assert.ok(shots.length >= 6, `تصاویر صفحه‌نمایش کم است: ${shots.length}`);
+  // مجموعهٔ اسکرین‌شات فعلی (۱۲۳۶×۲۷۴۵) — جای مجموعهٔ قدیمی ۱۰۸۰×۱۹۲۰ را گرفت
+  const shots = readdirSync('store/bazaar/screenshots-1.2.0').filter((f: string) => f.endsWith('.png'));
+  assert.ok(shots.length >= 10, `تصاویر صفحه‌نمایش کم است: ${shots.length}`);
+  for (const n of ['01-dashboard.png', '03-attendance.png', '04-checklist.png', '06-planner.png', '10-appearance.png']) {
+    assert.ok(shots.includes(n), `تصویر «${n}» در بستهٔ تصاویر نیست`);
+  }
+  assert.ok(existsSync('store/bazaar/modiryar-1.2.0-screenshots.zip'), 'زیپ آمادهٔ تصاویر نیست');
 
   // اسکریپت‌ها نباید نسخه یا مسیر ثابت داشته باشند
   const build = readFileSync('scripts/build-bazaar-apk.sh', 'utf8');
