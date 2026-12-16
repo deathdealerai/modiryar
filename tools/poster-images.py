@@ -78,6 +78,15 @@ def fa_num(n):
     return str(n).translate(FA_DIGITS)
 
 
+# نسخه‌های رنگی تصویرسازی داشبورد — هر تم/آواتار یک نسخه (ساخت: tools/recolor-hero.py)
+HERO_HUES_FA = [('teal', 'فیروزه‌ای'), ('blue', 'آبی'), ('green', 'سبز'), ('amber', 'کهربایی'),
+                ('magenta', 'ارغوانی'), ('plum', 'آلویی'), ('rose', 'رزی')]
+HERO_ITEMS = [
+    (f'assets/hero/hero-{key}-{mode}.png', f'داشبورد · {fa} · {"روشن" if mode == "light" else "تیره"}')
+    for key, fa in HERO_HUES_FA
+    for mode in ('light', 'dark')
+]
+
 SECTIONS = [
     ('هویت بصری برنامه', TEAL, [
         ('assets/icon.png', 'آیکون برنامه'),
@@ -89,9 +98,9 @@ SECTIONS = [
         ('assets/logo-transparent.png', 'لوگوی شفاف · کشو و اسپلش'),
         ('assets/favicon.png', 'فاوآیکون'),
     ]),
-    ('تصویرسازی', PURPLE, [
-        ('assets/hero-school.png', 'تصویرسازی داشبورد'),
-    ]),
+    ('تصویرسازی داشبورد', PURPLE, [
+        ('assets/hero-school.png', 'تصویر مادر (منبع بازرنگ‌آمیزی)'),
+    ] + HERO_ITEMS),
     ('آواتارها', TEAL, [
         ('assets/avatar.png', 'آواتار پیش‌فرض'),
         ('assets/avatar-male-happy.png', 'آقا · خوش‌رو'),
