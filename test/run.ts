@@ -1149,7 +1149,7 @@ test('نسخهٔ نمایش‌داده‌شده در تنظیمات با نسخ�
   assert.equal(pkg.version, version);
   assert.equal(versionJson.version, version);
   // قاعدهٔ versionCode: major*10000 + minor*100 + patch  (یکنوا و مستقل از شمارهٔ patch)
-  const [maj, min, pat] = version.split('.').map((x) => Number(x));
+  const [maj, min, pat] = version.split('.').map((x: string) => Number(x));
   assert.equal(appJson.expo.android.versionCode, maj * 10000 + min * 100 + pat);
   assert.equal(versionJson.versionCode, maj * 10000 + min * 100 + pat);
   // تنظیمات نباید عدد نسخهٔ جدا داشته باشد (باگ: «نسخه ۱٫۰٫۹» و «۱٫۰٫۱۳» ثابت)
@@ -1212,7 +1212,7 @@ test('مجوزهای اندروید کمینه و بدون مجوز پرخطر �
   // مانیفست محلی: مجوزهای ممنوع یا نباشند یا صریحاً با tools:node="remove" حذف شده باشند
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
   for (const perm of ['SYSTEM_ALERT_WINDOW', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO']) {
-    const lines = manifest.split('\n').filter((l) => l.includes(perm));
+    const lines = manifest.split('\n').filter((l: string) => l.includes(perm));
     for (const l of lines) {
       assert.ok(l.includes('tools:node="remove"'), `مجوز ممنوع «${perm}» در مانیفست فعال است`);
     }
@@ -1252,7 +1252,7 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
   for (const f of must) assert.ok(existsSync(f), `فایل بستهٔ انتشار نیست: ${f}`);
 
   // حداقل ۶ تصویر صفحه‌نمایش ۱۰۸۰×۱۹۲۰
-  const shots = readdirSync('store/bazaar/screenshots').filter((f) => f.endsWith('.png'));
+  const shots = readdirSync('store/bazaar/screenshots').filter((f: string) => f.endsWith('.png'));
   assert.ok(shots.length >= 6, `تصاویر صفحه‌نمایش کم است: ${shots.length}`);
 
   // اسکریپت‌ها نباید نسخه یا مسیر ثابت داشته باشند
