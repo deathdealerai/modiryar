@@ -25,14 +25,19 @@ BLOCK = """
         release {
             // تزریق‌شده توسط scripts/ci-inject-signing.py — مقادیر فقط از محیط می‌آیند
             def _ks = System.getenv('MODIRYAR_STORE_FILE')
+            def _sp = System.getenv('MODIRYAR_STORE_PASSWORD')
+            def _ka = System.getenv('MODIRYAR_KEY_ALIAS')
+            def _kp = System.getenv('MODIRYAR_KEY_PASSWORD')
             if (_ks == null || _ks.trim().isEmpty()) {
                 throw new GradleException('MODIRYAR_STORE_FILE تنظیم نشده است')
             }
+            if (_kp == null || _kp.trim().isEmpty()) {
+                _kp = _sp
+            }
             storeFile file(_ks)
-            storePassword System.getenv('MODIRYAR_STORE_PASSWORD')
-            keyAlias System.getenv('MODIRYAR_KEY_ALIAS')
-            def _kp = System.getenv('MODIRYAR_KEY_PASSWORD')
-            keyPassword (_kp == null || _kp.trim().isEmpty()) ? System.getenv('MODIRYAR_STORE_PASSWORD') : _kp
+            storePassword _sp
+            keyAlias _ka
+            keyPassword _kp
         }
 """
 
