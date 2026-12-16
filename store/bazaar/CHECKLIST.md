@@ -31,7 +31,7 @@
 - [ ] «تازه‌ها در این نسخه» از `listing-fa.md`
 - [ ] آیکون `icon-512.png`
 - [ ] کاور `feature-graphic.png`
-- [ ] حداقل ۵ تصویر از `screenshots/` (۸ تصویر آماده است)
+- [x] حداقل ۵ تصویر — **۱۰ تصویر آماده در `screenshots-1.2.0/`** (فایل زیپ: `modiryar-1.2.0-screenshots.zip`)
 - [ ] سیاست حریم خصوصی: `https://modiryar-app.vercel.app/privacy.html`
 - [ ] توجیه مجوزها از `permissions-justification.md`
 - [ ] اطلاعات تماس توسعه‌دهنده (اینستاگرام/تلگرام معلمانه‌ها)

@@ -31,6 +31,7 @@ import {
   loadStoredSections,
   hasStoredSections,
   hasCompleteStoredSections,
+  hasCriticalStoredSections,
   loadLegacyBlob,
   writeAllSections,
   writeAllSectionsNow,
@@ -106,7 +107,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const stored = await loadStoredSections();
         let managerName = 'مدیر مدرسه';
-        if (hasStoredSections(stored) && hasCompleteStoredSections(stored)) {
+        // اگر «هستهٔ» داده موجود است، هرگز بازنویسی نکن (حتی اگر بخش اختیاری کم باشد)
+        if (hasStoredSections(stored) && (hasCompleteStoredSections(stored) || hasCriticalStoredSections(stored))) {
           const migrated = migrate(stored as any);
           setData(migrated);
           managerName = migrated.profile.manager || managerName;

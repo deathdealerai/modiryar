@@ -44,6 +44,15 @@ export const hasStoredSections = (loaded: Record<string, unknown>): boolean => O
 export const hasCompleteStoredSections = (loaded: Record<string, unknown>): boolean =>
   SECTION_KEYS.every((k) => Object.prototype.hasOwnProperty.call(loaded, k));
 
+/**
+ * «هستهٔ» داده — اگر همین‌ها باشند، کاربر داده دارد و نباید بازنویسی شود.
+ * تجربهٔ تلخ: نبودِ یک بخش اختیاری (مثل checklistDays) باعث می‌شد برنامه
+ * ذخیره‌سازی را ناقص بداند و **هر بار** دادهٔ نمونه را روی کار کاربر بنویسد.
+ */
+export const CRITICAL_SECTIONS = ['classes', 'teachers', 'profile'] as const;
+export const hasCriticalStoredSections = (loaded: Record<string, unknown>): boolean =>
+  CRITICAL_SECTIONS.every((k) => Object.prototype.hasOwnProperty.call(loaded, k));
+
 /** خواندن دادهٔ نسخهٔ قدیمی (یک blob بزرگ) */
 export async function loadLegacyBlob(): Promise<string | null> {
   return loadRaw(LEGACY_KEY);

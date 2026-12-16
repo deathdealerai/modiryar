@@ -20,7 +20,7 @@ import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
 import { parseStudentGrid, detectFamilyFirstFromData } from '../lib/smartParse';
 import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain/students';
-import { hasCompleteStoredSections, SECTION_KEYS } from '../lib/store/persistence';
+import { hasCompleteStoredSections, hasCriticalStoredSections, SECTION_KEYS } from '../lib/store/persistence';
 import { clearedSampleData } from '../lib/domain/sampleData';
 import { seed } from '../lib/model/seed';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
@@ -1394,6 +1394,27 @@ test('بیلد اندروید: حافظهٔ Gradle کافی است و پیش ا�
   const sh = readFileSync('scripts/build-bazaar-apk.sh', 'utf8');
   assert.ok(sh.includes('fix-gradle-memory.py'), 'اسکریپت بیلد حافظه را تنظیم نمی‌کند');
   assert.ok(sh.includes('--max-workers=1'), 'تلاش دوم با یک worker تعریف نشده');
+});
+
+test('ذخیره‌سازی: قالب اولیه همهٔ بخش‌ها را دارد و دادهٔ کاربر بازنویسی نمی‌شود', () => {
+  // باگ واقعی: نبودِ checklistDays/moduleOrder در seed باعث می‌شد ذخیره‌سازی
+  // «ناقص» شمرده شود و هر بار اجرا دادهٔ نمونه روی کار کاربر نوشته شود.
+  const fresh = seed();
+  for (const k of SECTION_KEYS) {
+    assert.ok(Object.prototype.hasOwnProperty.call(fresh, k), `بخش «${k}» در قالب اولیه نیست`);
+  }
+  assert.deepEqual((fresh as any).checklistDays, {});
+  assert.deepEqual((fresh as any).moduleOrder, []);
+});
+
+test('ذخیره‌سازی: هستهٔ داده کافی است حتی اگر بخش اختیاری کم باشد', () => {
+  const full = seed() as any;
+  const core = { classes: full.classes, teachers: full.teachers, profile: full.profile };
+  assert.equal(hasCriticalStoredSections(core), true);
+  assert.equal(hasCompleteStoredSections(core), false, 'بدون بخش‌های دیگر «کامل» نیست');
+  // بدون هسته، نباید کاربرِ دارای داده فرض شود
+  assert.equal(hasCriticalStoredSections({ checklistDays: {} }), false);
+  assert.equal(hasCriticalStoredSections({}), false);
 });
 
 for (const t of tests) {

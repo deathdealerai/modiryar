@@ -209,6 +209,10 @@ export function seed(): DataShape {
         { id: uid(), text: 'لوازم‌التحریر و اداری', status: 'none' },
       ] },
     ],
+    // این دو بخش در قالب اولیه نبودند و باعث می‌شد «ذخیره‌سازی ناقص» شمرده شود
+    // ⇒ هر بار اجرا دادهٔ نمونه دوباره نوشته می‌شد و کار کاربر از بین می‌رفت.
+    checklistDays: {},
+    moduleOrder: [],
     profile: { school: 'مدیر یار', manager: 'مدیر مدرسه', level: 'دوره اول متوسطه', gender: 'male', avatarId: 'male-happy', degreeLevel: 'کارشناسی ارشد', degreeField: 'مدیریت آموزشی', degreeOrientation: '', officialYears: '', managementYears: '', phone: '', personnelCode: '', dorah: 'متوسطه اول', schoolCode: '', schoolPhone: '', spaceCode: '', nationalId: '', bankAccount: '', address: '', postalCode: '', electricBill: '', waterBill: '', gasBill: '', phoneBill: '' },
   };
   // شناسنامهٔ دادهٔ نمونه — «حذف داده‌های نمونه» فقط همین‌ها را پاک می‌کند
