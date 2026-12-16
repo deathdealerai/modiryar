@@ -69,7 +69,7 @@ GITHUB_TOKEN=<توکن با مجوز repo> python3 tools/set-signing-secrets.py 
 
 Actions → **بستهٔ اندروید (بازار)** → Run workflow:
 - `format` = `aab` برای App Bundle یا `apk` برای APK
-- `abi` = `arm64-v8a,armeabi-v7a` (پیش‌فرض)
+- `abi` = `arm64-v8a` (پیش‌فرض؛ در صورت نیاز `arm64-v8a,armeabi-v7a`)
 - `sign` = `release`
 
 برای AAB، Artifact با نام `modiryar-aab-release` را دانلود کن → داخلش

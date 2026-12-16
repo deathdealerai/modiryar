@@ -156,16 +156,17 @@ jobs:
         if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
         env:
           GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
-        run: bash scripts/build-bazaar-apk.sh --abi="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
+          ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
+        run: bash scripts/build-bazaar-apk.sh --abi="$ABI"
 
       - name: ساخت App Bundle امضاشده
         if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'aab'
         env:
           GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
+          ABI: ${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./app.json').expo.version")"
-          ABI="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
           ( cd android && ./gradlew :app:bundleRelease \
               -PreactNativeArchitectures="$ABI" \
               --no-daemon --max-workers=2 --console=plain )
