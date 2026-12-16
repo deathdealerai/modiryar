@@ -27,7 +27,7 @@ on:
       abi:
         description: 'معماری‌ها'
         required: false
-        default: 'arm64-v8a,armeabi-v7a'
+        default: 'arm64-v8a'
       sign:
         description: 'release = APK امضاشده برای بازار · debug = فقط آزمون خط تولید (قابل انتشار نیست)'
         required: true
@@ -48,7 +48,7 @@ jobs:
   apk:
     name: ساخت APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -76,6 +76,17 @@ jobs:
           fi
           echo "sign=$SIGN" >> "$GITHUB_OUTPUT"
           echo "✓ حالت: $SIGN"
+
+      - name: کش Gradle (بازسازی سریع‌تر)
+        uses: actions/cache@v4
+        with:
+          path: |
+            .gradle-home/caches
+            .gradle-home/wrapper
+            .gradle-home/notifications
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json', '.github/workflows/bazaar-apk.yml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
 
       - name: نصب وابستگی‌ها
         run: npm ci --no-audit --no-fund
@@ -127,6 +138,8 @@ jobs:
 
       - name: ساخت APK امضاشده
         if: steps.key.outputs.sign == 'release'
+        env:
+          GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
         run: bash scripts/build-bazaar-apk.sh --abi="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
 
       - name: ساخت APK دیباگ (آزمون خط تولید)

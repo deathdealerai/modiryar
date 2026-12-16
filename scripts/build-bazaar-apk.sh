@@ -103,9 +103,12 @@ echo "sdk.dir=$SDK_FWD" > android/local.properties
 
 # ---------- ۳) ساخت ------------------------------------------------------------
 printf '\n%s[۳/۵] کامپایل — چند دقیقه طول می‌کشد (ABI: %s)%s\n' "$B" "$ABI" "$N"
+MINIFY="${MODIRYAR_MINIFY:-false}"   # پیش‌فرض خاموش: ساخت سریع‌تر، APK بزرگ‌تر
+MINIFY_ARG=""
+[ "$MINIFY" = "true" ] && MINIFY_ARG="-Pandroid.enableMinifyInReleaseBuilds=true"
 (cd android && ./gradlew :app:assembleRelease \
   -PreactNativeArchitectures="$ABI" \
-  -Pandroid.enableMinifyInReleaseBuilds=true \
+  $MINIFY_ARG \
   --no-daemon --max-workers="${GRADLE_WORKERS:-2}" --console=plain)
 
 APK_SRC="android/app/build/outputs/apk/release/app-release.apk"
