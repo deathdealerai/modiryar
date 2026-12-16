@@ -1,5 +1,5 @@
 # =============================================================================
-#  مدیریار — ساخت APK امضاشدهٔ کافه‌بازار روی GitHub Actions
+#  مدیریار — ساخت APK یا App Bundle امضاشدهٔ کافه‌بازار روی GitHub Actions
 #
 #  چرا اینجا؟ ساخت اندروید به Android SDK + JDK + رم نیاز دارد؛ سندباکس توسعه
 #  این‌ها را ندارد و سهمیهٔ بیلد ابری EAS هم محدود است. رانر گیت‌هاب (۷ گیگ رم)
@@ -19,11 +19,17 @@
 #
 #  نکته: کلید امضا هرگز در مخزن گذاشته نمی‌شود؛ فقط از Secret خوانده می‌شود.
 # =============================================================================
-name: APK اندروید (بازار)
+name: بستهٔ اندروید (بازار)
 
 on:
   workflow_dispatch:
     inputs:
+      format:
+        description: 'قالب خروجی'
+        required: true
+        default: 'apk'
+        type: choice
+        options: [apk, aab]
       abi:
         description: 'معماری‌ها'
         required: false
@@ -46,7 +52,7 @@ concurrency:
 
 jobs:
   apk:
-    name: ساخت APK
+    name: ساخت APK یا AAB
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -67,15 +73,25 @@ jobs:
         env:
           KS: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
+          FORMAT="${{ github.event.inputs.format || 'apk' }}"
           SIGN="${{ github.event.inputs.sign || 'release' }}"
+          if [ "$FORMAT" != "apk" ] && [ "$FORMAT" != "aab" ]; then
+            echo "::error title=قالب نامعتبر::قالب خروجی باید apk یا aab باشد."
+            exit 1
+          fi
+          if [ "$FORMAT" = "aab" ] && [ "$SIGN" != "release" ]; then
+            echo "::error title=امضای نامعتبر::App Bundle فقط با امضای release قابل ساخت است."
+            exit 1
+          fi
           if [ "$SIGN" = "release" ] && [ -z "$KS" ]; then
             echo "::error title=کلید امضا تنظیم نشده::Secret به نام KEYSTORE_BASE64 خالی است."
             echo "راه سریع: bash tools/set-signing-secrets.sh (یا پنل GitHub → Secrets)"
             echo "برای آزمون خط تولید بدون کلید: این ورک‌فلو را با sign=debug اجرا کن."
             exit 1
           fi
+          echo "format=$FORMAT" >> "$GITHUB_OUTPUT"
           echo "sign=$SIGN" >> "$GITHUB_OUTPUT"
-          echo "✓ حالت: $SIGN"
+          echo "✓ قالب: $FORMAT · امضا: $SIGN"
 
       - name: کش Gradle (بازسازی سریع‌تر)
         uses: actions/cache@v4
@@ -137,10 +153,36 @@ jobs:
         run: python3 scripts/ci-inject-signing.py
 
       - name: ساخت APK امضاشده
-        if: steps.key.outputs.sign == 'release'
+        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
         env:
           GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
         run: bash scripts/build-bazaar-apk.sh --abi="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
+
+      - name: ساخت App Bundle امضاشده
+        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'aab'
+        env:
+          GRADLE_OPTS: '-Xmx4g -Dorg.gradle.parallel=true -Dorg.gradle.caching=true'
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./app.json').expo.version")"
+          ABI="${{ github.event.inputs.abi || 'arm64-v8a,armeabi-v7a' }}"
+          ( cd android && ./gradlew :app:bundleRelease \
+              -PreactNativeArchitectures="$ABI" \
+              --no-daemon --max-workers=2 --console=plain )
+          SOURCE="android/app/build/outputs/bundle/release/app-release.aab"
+          [ -f "$SOURCE" ] || { echo "::error::فایل App Bundle ساخته نشد: $SOURCE"; exit 1; }
+          mkdir -p dist-aab
+          OUTPUT="dist-aab/modiryar-$VERSION-bazaar.aab"
+          cp "$SOURCE" "$OUTPUT"
+          jarsigner -verify "$OUTPUT" >/dev/null
+          SHA="$(sha256sum "$OUTPUT" | cut -d' ' -f1)"
+          {
+            echo "مدیریار $VERSION"
+            echo "بسته: $(node -p "require('./app.json').expo.android.package")"
+            echo "قالب: AAB · معماری‌ها: $ABI"
+            echo "sha256: $SHA"
+          } > "dist-aab/SHA256-$VERSION.txt"
+          echo "✓ App Bundle امضاشده ساخته شد: $OUTPUT"
 
       - name: ساخت APK دیباگ (آزمون خط تولید)
         if: steps.key.outputs.sign == 'debug'
@@ -153,7 +195,7 @@ jobs:
              "dist-apk/modiryar-$(node -p "require('./app.json').expo.version")-DEBUG-do-not-upload.apk"
 
       - name: بررسی اثر انگشت گواهی
-        if: steps.key.outputs.sign == 'release'
+        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'apk'
         run: |
           set -euo pipefail
           V="$(node -p "require('./app.json').expo.version")"
@@ -171,27 +213,47 @@ jobs:
             echo "::warning title=بدون دروازهٔ امضا::Variable به نام EXPECTED_CERT_SHA256 تنظیم نشده؛ خودت اثر انگشت را با بازار مقایسه کن."
           fi
 
+      - name: بررسی امضای App Bundle
+        if: steps.key.outputs.sign == 'release' && steps.key.outputs.format == 'aab'
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./app.json').expo.version")"
+          AAB="dist-aab/modiryar-$VERSION-bazaar.aab"
+          GOT="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/{gsub(/:/, "", $2); print toupper($2); exit}')"
+          [ -n "$GOT" ] || { echo "::error title=امضای نامعتبر::گواهی App Bundle خوانده نشد."; exit 1; }
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            EXPECTED="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d '[:space:]:' | tr '[:lower:]' '[:upper:]')"
+            [ "$GOT" = "$EXPECTED" ] || {
+              echo "::error title=امضای نامنطبق::App Bundle با گواهی نسخهٔ منتشرشده امضا نشده؛ در بازار بارگذاری نکن."
+              exit 3
+            }
+            echo "✓ اثر انگشت App Bundle با گواهی مورد انتظار بازار برابر است."
+          else
+            echo "::warning title=بدون دروازهٔ امضا::EXPECTED_CERT_SHA256 تنظیم نشده؛ اثر انگشت را با پنل بازار مقایسه کن."
+          fi
+          echo "### اثر انگشت App Bundle: \`$GOT\`" >> "$GITHUB_STEP_SUMMARY"
+
       - name: بارگذاری خروجی
         uses: actions/upload-artifact@v4
         with:
-          name: modiryar-apk-${{ steps.key.outputs.sign }}
-          path: |
-            dist-apk/*.apk
-            dist-apk/SHA256-*.txt
+          name: modiryar-${{ steps.key.outputs.format }}-${{ steps.key.outputs.sign }}
+          path: dist-${{ steps.key.outputs.format }}/*
           if-no-files-found: error
           retention-days: 30
 
       - name: خلاصه در صفحهٔ اجرا
         run: |
           {
-            echo "## مدیریار — APK"
+            echo "## مدیریار — ${{ steps.key.outputs.format }}"
             echo ""
             echo "- نسخه: \`$(node -p "require('./app.json').expo.version")\` · versionCode \`$(node -p "require('./app.json').expo.android.versionCode")\`"
             echo "- بسته: \`$(node -p "require('./app.json').expo.android.package")\`"
-            echo "- حالت: \`${{ steps.key.outputs.sign }}\`"
+            echo "- قالب: \`${{ steps.key.outputs.format }}\` · امضا: \`${{ steps.key.outputs.sign }}\`"
             echo ""
             if [ "${{ steps.key.outputs.sign }}" = "release" ]; then
-              echo "قدم بعدی: Artifact → \`modiryar-apk-release\` → فایل APK را بردار و در"
+              echo "قدم بعدی: Artifact → \`modiryar-${{ steps.key.outputs.format }}-release\` → فایل را بردار و در"
               echo "[پنل بازار](https://pishkhan.cafebazaar.ir) به‌عنوان «نسخهٔ جدید» بارگذاری کن."
             else
               echo "⚠️ این APK فقط برای آزمون خط تولید است (با کلید دیباگ امضا شده) — **در بازار بارگذاری نکن**."

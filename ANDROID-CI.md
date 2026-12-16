@@ -65,16 +65,20 @@ GITHUB_TOKEN=<توکن با مجوز repo> python3 tools/set-signing-secrets.py 
 > از این به بعد **همهٔ** نسخه‌های بازار با کلید `C6:45:F2:…` امضا می‌شوند؛ روی ویندوز هم
 > همین فایل را استفاده کن، نه کلید قدیمی میزکار (`85:F0:26:…`).
 
-## قدم ۳ — ساخت
+## قدم ۳ — ساخت APK یا App Bundle
 
-Actions → **APK اندروید (بازار)** → Run workflow:
+Actions → **بستهٔ اندروید (بازار)** → Run workflow:
+- `format` = `aab` برای App Bundle یا `apk` برای APK
 - `abi` = `arm64-v8a,armeabi-v7a` (پیش‌فرض)
 - `sign` = `release`
 
-پایان کار: از بخش Artifact فایل `modiryar-apk-release` را دانلود کن → داخلش
-`modiryar-1.2.0-bazaar.apk` و `SHA256-1.2.0.txt`.
+برای AAB، Artifact با نام `modiryar-aab-release` را دانلود کن → داخلش
+`modiryar-<version>-bazaar.aab` و فایل SHA-256 است. پیش از بارگذاری، مطمئن شو
+مرحلهٔ بررسی اثر انگشت در Actions موفق شده است.
 
-سپس در [پنل بازار](https://pishkhan.cafebazaar.ir) → «نسخهٔ جدید» → همین APK را بارگذاری کن.
+در [پنل بازار](https://pishkhan.cafebazaar.ir) → «نسخهٔ جدید»، قالب همسان را انتخاب
+و همان فایل را بارگذاری کن. برای Bazaar از پروفایل عمومی EAS استفاده نکن مگر اینکه
+اثر انگشت امضایش با نسخهٔ منتشرشده تطبیق داده شده باشد.
 
 ---
 
