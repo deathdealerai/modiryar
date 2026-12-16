@@ -6,7 +6,7 @@
     (cd dist && python3 -m http.server 8123 --bind 0.0.0.0 &)
     python3 tools/bazaar-screenshots.py http://127.0.0.1:8123
 
-دادهٔ نمایشی: مدرسهٔ «دبیرستان شریعتی» با مدیر «محمد عزیز خانی»؛ حضور و غیاب ترکیبی،
+دادهٔ نمایشی: مدرسهٔ «دبیرستان شریعتی» با مدیر «مهدی همتی علمدارلو»؛ حضور و غیاب ترکیبی،
 چک‌لیست بهداشت با تیک/ضربدر/خالی و ۸ کار در پلنر. داده در IndexedDB نوشته می‌شود
 (همان ذخیره‌سازی واقعی نسخهٔ وب)، بنابراین تصاویر از محیط واقعی برنامه‌اند نه ماکت.
 """
@@ -69,7 +69,7 @@ async ({ dateKey }) => {
   // ۱) مشخصات مدرسه و مدیر (فرضی — برای اسکرین‌شات بازار)
   const prof = (await get('modiryar.v3.profile')) || {};
   await put('modiryar.v3.profile', Object.assign({}, prof, {
-    manager: 'محمد عزیز خانی',
+    manager: 'مهدی همتی علمدارلو',
     school: 'دبیرستان شریعتی',
     level: 'دوره اول متوسطه',
     gender: 'male',
@@ -116,7 +116,7 @@ async ({ dateKey }) => {
       { id: 'p1', title: 'برگزاری جلسهٔ شورای معلمان', note: 'دستورکار: بررسی نتایج آزمون‌های مستمر و برنامهٔ هفتهٔ آینده', priority: 'high', status: 'doing', startDate: dateKey, dueDate: dateKey, assigneeName: 'آقای صادقی', rating: 0 },
       { id: 'p2', title: 'تهیهٔ گزارش ماهانهٔ حضور و غیاب', note: 'برای ارائه در جلسهٔ اداره', priority: 'medium', status: 'todo', startDate: dateKey, dueDate: dateKey, assigneeName: 'خانم کاظمی', rating: 0 },
       { id: 'p3', title: 'پیگیری تعمیر آبخوری طبقهٔ دوم', note: 'هماهنگی با پیمانکار تأسیسات', priority: 'high', status: 'todo', startDate: dateKey, dueDate: dateKey, assigneeName: 'آقای رحیمی', rating: 0 },
-      { id: 'p4', title: 'بازدید از کلاس‌های پایهٔ هفتم', note: 'ثبت گزارش در پروندهٔ بازدید', priority: 'medium', status: 'done', startDate: dateKey, dueDate: dateKey, assigneeName: 'محمد عزیز خانی', rating: 4 },
+      { id: 'p4', title: 'بازدید از کلاس‌های پایهٔ هفتم', note: 'ثبت گزارش در پروندهٔ بازدید', priority: 'medium', status: 'done', startDate: dateKey, dueDate: dateKey, assigneeName: 'مهدی همتی علمدارلو', rating: 4 },
       { id: 'p5', title: 'ارسال آمار به منطقه', note: 'سامانهٔ مدارس — مهلت پایان هفته', priority: 'high', status: 'todo', startDate: dateKey, dueDate: dateKey, rating: 0 },
       { id: 'p6', title: 'جلسه با انجمن اولیا و مربیان', note: 'دستورکار: مشارکت در تجهیز آزمایشگاه', priority: 'medium', status: 'doing', startDate: dateKey, dueDate: dateKey, assigneeName: 'خانم یوسفی', rating: 0 },
       { id: 'p7', title: 'به‌روزرسانی پروندهٔ پرسنل', note: 'ثبت مدارک جدید همکاران', priority: 'low', status: 'done', startDate: dateKey, dueDate: dateKey, rating: 5 },
