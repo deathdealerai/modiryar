@@ -89,6 +89,18 @@ function fillBlanks<T extends ImportableStudent>(target: T, row: ImportRow): Stu
   return patch;
 }
 
+function hasStrongIdentityConflict(target: ImportableStudent, row: ImportRow): boolean {
+  const targetNationalId = normalizeDigits(target.nationalId);
+  const rowNationalId = normalizeDigits(row.nationalId);
+  if (targetNationalId && rowNationalId && targetNationalId !== rowNationalId) return true;
+
+  const targetPhone = normalizeDigits(target.parentPhone);
+  const rowPhone = normalizeDigits(row.parentPhone);
+  if (targetPhone && rowPhone && targetPhone !== rowPhone) return true;
+
+  return false;
+}
+
 /**
  * ادغام ردیف‌های فایل با دانش‌آموزان فعلی کلاس.
  * خروجی: دانش‌آموزان تازه + تکمیل‌های لازم + تعداد تکرارهای نادیده‌گرفته‌شده.
@@ -112,7 +124,14 @@ export function mergeImportedStudents<S extends ImportableStudent>(
 
   for (const row of rows) {
     const keys = identityKeys(row);
-    const match = keys.map((k) => index.get(k)).find(Boolean) as S | undefined;
+    let match: S | undefined;
+    for (const k of keys) {
+      const candidate = index.get(k) as S | undefined;
+      if (candidate && (!k.startsWith('name:') || !hasStrongIdentityConflict(candidate, row))) {
+        match = candidate;
+        break;
+      }
+    }
 
     if (match) {
       duplicates += 1;

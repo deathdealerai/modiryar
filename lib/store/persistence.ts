@@ -40,6 +40,9 @@ export async function loadStoredSections(): Promise<Record<string, unknown>> {
 
 /** آیا کاربر هیچ بخش ذخیره‌شده‌ای دارد؟ */
 export const hasStoredSections = (loaded: Record<string, unknown>): boolean => Object.keys(loaded).length > 0;
+/** بخش‌بندی بدون یک بخش الزامی، مهاجرت ناقص محسوب می‌شود تا blob قدیمی دوباره خوانده شود. */
+export const hasCompleteStoredSections = (loaded: Record<string, unknown>): boolean =>
+  SECTION_KEYS.every((k) => Object.prototype.hasOwnProperty.call(loaded, k));
 
 /** خواندن دادهٔ نسخهٔ قدیمی (یک blob بزرگ) */
 export async function loadLegacyBlob(): Promise<string | null> {

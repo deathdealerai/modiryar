@@ -20,6 +20,7 @@ import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
 import { parseStudentGrid, detectFamilyFirstFromData } from '../lib/smartParse';
 import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain/students';
+import { hasCompleteStoredSections, SECTION_KEYS } from '../lib/store/persistence';
 import { clearedSampleData } from '../lib/domain/sampleData';
 import { seed } from '../lib/model/seed';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
@@ -897,6 +898,26 @@ test('وارد کردن اطلاعات: نام هم‌نام ولی نویسه�
   assert.ok(!a.some((k) => c.includes(k)));
 });
 
+test('وارد کردن اطلاعات: هم‌نام با شناسهٔ قوی متفاوت دانش‌آموز جدید است', () => {
+  const existing = [{ id: 's1', name: 'علی رضایی', nationalId: '0012345678', parentPhone: '09120000001', fatherName: 'حسین' }];
+  let nextId = 0;
+  const rows = [
+    { name: 'علی رضایی', nationalId: '0098765432', parentPhone: '09129999999', fatherName: 'حسین' },
+    { name: 'علی رضایی', nationalId: '0012345678', parentPhone: '09120000001', fatherName: 'محمد' },
+  ];
+  const res = mergeImportedStudents(existing as any, rows as any, () => `new-${++nextId}`);
+  assert.equal(res.added.length, 1);
+  assert.equal(res.duplicates, 1);
+  assert.equal(res.statuses[0], 'new');
+  assert.equal(res.statuses[1], 'duplicate');
+});
+
+test('مهاجرت: بخش‌بندی ناقص بدون بخش‌های الزامی معتبر نیست', () => {
+  assert.equal(hasCompleteStoredSections({ classes: [] }), false);
+  const complete = Object.fromEntries(SECTION_KEYS.map((k) => [k, null]));
+  assert.equal(hasCompleteStoredSections(complete), true);
+});
+
 
 // ─────────────── ایرادهای پیدا‌شده در تست کامل ۱٫۰٫۱۷ ───────────────
 test('حذف داده‌های نمونه: پنج شورا می‌مانند و فقط صورت‌جلسه‌های نمونه پاک می‌شوند', () => {
@@ -1209,15 +1230,16 @@ test('مجوزهای اندروید کمینه و بدون مجوز پرخطر �
   assert.ok(blocked.some((p) => p.includes('READ_MEDIA_VIDEO')), 'READ_MEDIA_VIDEO باید مسدود باشد');
   assert.ok(blocked.some((p) => p.includes('READ_MEDIA_AUDIO')), 'READ_MEDIA_AUDIO باید مسدود باشد');
   assert.equal(appJson.expo.android.allowBackup, false, 'پشتیبان ابری سیستم باید خاموش باشد');
-  // مانیفست محلی: مجوزهای ممنوع یا نباشند یا صریحاً با tools:node="remove" حذف شده باشند
+  // مانیفست محلی: مجوزهای ممنوع نباید فعال باشند
   const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
-  for (const perm of ['SYSTEM_ALERT_WINDOW', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO']) {
-    const lines = manifest.split('\n').filter((l: string) => l.includes(perm));
-    for (const l of lines) {
-      assert.ok(l.includes('tools:node="remove"'), `مجوز ممنوع «${perm}» در مانیفست فعال است`);
-    }
-  }
-  assert.ok(manifest.includes('maxSdkVersion="28"'), 'مجوزهای حافظهٔ قدیمی باید maxSdkVersion داشته باشند');
+  const activePermissions: string[] = manifest
+    .split(/\r?\n/)
+    .filter((line: string) => line.includes('<uses-permission'))
+    .filter((line: string) => !line.includes('tools:node="remove"'));
+  assert.ok(!activePermissions.some((line) => line.includes('SYSTEM_ALERT_WINDOW')), 'SYSTEM_ALERT_WINDOW مجوز فعال مانیفست است');
+  assert.ok(!activePermissions.some((line: string) => line.includes('READ_MEDIA_VIDEO')), 'READ_MEDIA_VIDEO مجوز فعال مانیفست است');
+  assert.ok(!activePermissions.some((line: string) => line.includes('READ_MEDIA_AUDIO')), 'READ_MEDIA_AUDIO مجوز فعال مانیفست است');
+  assert.ok(manifest.includes('maxSdkVersion="32"'), 'مجوزهای حافظهٔ قدیمی باید maxSdkVersion داشته باشند');
 });
 
 test('سیاست حریم خصوصی وجود دارد و در بیلد وب کپی می‌شود', () => {

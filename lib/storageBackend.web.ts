@@ -20,6 +20,7 @@ const DB_VERSION = 1;
 
 /** حافظهٔ محلی برای وقتی که IndexedDB باز نمی‌شود (سریع‌تر از localStorage نیست، اما جواب می‌دهد) */
 const memory = new Map<string, string>();
+const fallbackKeys = new Set<string>();
 let usingMemory = false;
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -56,9 +57,12 @@ function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequ
         }
         try {
           const tx = db.transaction(STORE, mode);
+          let result: T;
           const req = fn(tx.objectStore(STORE));
-          req.onsuccess = () => resolve(req.result as T);
-          req.onerror = () => reject(req.error || new Error('idb-error'));
+          req.onsuccess = () => { result = req.result as T; };
+          tx.oncomplete = () => resolve(result);
+          tx.onabort = () => reject(tx.error || req.error || new Error('idb-aborted'));
+          tx.onerror = () => reject(tx.error || req.error || new Error('idb-error'));
         } catch (e) {
           reject(e as Error);
         }
@@ -76,6 +80,7 @@ function lsGet(key: string): string | null {
 
 const backend: KVBackend = {
   async getItem(key) {
+    if (fallbackKeys.has(key)) return lsGet(key) ?? memory.get(key) ?? null;
     if (usingMemory) return memory.get(key) ?? lsGet(key);
     try {
       const v = await run<string | undefined>('readonly', (s) => s.get(key));
@@ -88,6 +93,7 @@ const backend: KVBackend = {
     memory.set(key, value);
     try {
       await run('readwrite', (s) => s.put(value, key));
+      fallbackKeys.delete(key);
       // پاک‌سازی نسخهٔ قدیمیِ localStorage تا داده دوبار شمرده نشود
       try {
         if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
@@ -96,11 +102,14 @@ const backend: KVBackend = {
       }
     } catch {
       // آخرین راه: localStorage — ممکن است به سقف بخورد، خطا به لایهٔ بالاتر می‌رود
-      if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+      if (typeof localStorage === 'undefined') throw new Error('no-storage');
+      localStorage.setItem(key, value);
+      fallbackKeys.add(key);
     }
   },
   async removeItem(key) {
     memory.delete(key);
+    fallbackKeys.delete(key);
     try {
       await run('readwrite', (s) => s.delete(key));
     } catch {

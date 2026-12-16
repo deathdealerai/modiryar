@@ -21,6 +21,7 @@ import {
   THEME_KEY,
   loadStoredSections,
   hasStoredSections,
+  hasCompleteStoredSections,
   loadLegacyBlob,
   writeAllSections,
   writeAllSectionsNow,
@@ -86,7 +87,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const stored = await loadStoredSections();
-        if (hasStoredSections(stored)) {
+        if (hasStoredSections(stored) && hasCompleteStoredSections(stored)) {
           setData(migrate(stored as any));
         } else {
           // مهاجرت از نسخهٔ قدیمی: یک blob بزرگ

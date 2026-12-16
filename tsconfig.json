@@ -2,7 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["node", "react"]
   },
   "exclude": ["node_modules", "dist", "site", "metro.config.js", "lib/emptyModule.js"]
 }
