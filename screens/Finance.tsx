@@ -51,7 +51,14 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   const tLatest = useTourTarget('fin-latest');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update } = useStore();
+  const { data, update, can, logEvent } = useStore();
+  // معاون فقط می‌خواند؛ ثبت/ویرایش/حذف سند و دسته با مدیر است
+  const canEdit = can('finance.edit');
+  const denyEdit = () => {
+    if (canEdit) return false;
+    void logEvent('finance.view', 'تلاش برای ویرایش مالی بدون دسترسی');
+    return true;
+  };
   const undo = useUndo();
   const { contentWidth, width } = useLayout();
   // در نمایشگرهای باریک (≤۳۷۰px) کارت‌های خلاصه زیر هم می‌آیند تا عدد بریده نشود
@@ -116,6 +123,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
     setCatEdit(c); setCatName(c.name); setCatColor(c.color); setCatOpen(true);
   };
   const saveCat = () => {
+    if (denyEdit()) return;
     const name = catName.trim();
     if (!name) return;
     if (catEdit) {
@@ -153,6 +161,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
     setDocOpen(true);
   };
   const saveDoc = () => {
+    if (denyEdit()) return;
     const amount = parseMoney(dAmount);
     if (!dTitle.trim() || amount <= 0 || !catId) return;
     haptics('success');
@@ -176,9 +185,12 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
         payments: docId ? d.payments.map((p) => (p.id === docId ? item : p)) : [...d.payments, item],
       }));
     }
+    logEvent(docId ? 'finance.edit' : 'finance.create', `${amount}`.trim() || undefined);
     setDocOpen(false);
   };
   const removeDoc = (id: string) => {
+    if (denyEdit()) return;
+    logEvent('finance.delete');
     const before = data;
     if (kind === 'income') update((d) => ({ ...d, receipts: d.receipts.filter((r) => r.id !== id) }));
     else update((d) => ({ ...d, payments: d.payments.filter((p) => p.id !== id) }));
@@ -453,7 +465,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
         {!kind ? Home : !catId ? CatList : DocList}
       </ScrollView>
 
-      {kind && catId ? <FAB onPress={openNewDoc} icon="add" bottom={104} label={`افزودن ${meta!.one}`} /> : null}
+      {kind && catId && canEdit ? <FAB onPress={openNewDoc} icon="add" bottom={104} label={`افزودن ${meta!.one}`} /> : null}
 
       {/* ---------- شیت دسته‌بندی ---------- */}
       <Sheet visible={catOpen} onClose={() => setCatOpen(false)} title={catEdit ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید'}>
@@ -467,7 +479,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
           ))}
         </Row>
         <Button label={catEdit ? 'ذخیرهٔ تغییرات' : 'افزودن دسته'} icon="save-outline" onPress={saveCat} />
-        {catEdit ? <Button label="حذف دسته و اسناد آن" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={deleteCat} /> : null}
+        {catEdit && canEdit ? <Button label="حذف دسته و اسناد آن" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={deleteCat} /> : null}
       </Sheet>
 
       {/* ---------- شیت سند ---------- */}
@@ -524,7 +536,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
 
         <Field label="توضیح (اختیاری)" value={dNote} onChangeText={setDNote} placeholder="هر توضیحی که لازم می‌دانید" multiline />
         <Button label={docId ? 'ذخیرهٔ تغییرات' : `ثبت ${meta ? meta.one : ''}`} icon="checkmark-circle" onPress={saveDoc} />
-        {docId ? <Button label="حذف این سند" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={() => removeDoc(docId)} /> : null}
+        {docId && canEdit ? <Button label="حذف این سند" icon="trash-outline" variant="danger" style={{ marginTop: 8 }} onPress={() => removeDoc(docId)} /> : null}
       </Sheet>
 
       {/* ---------- نمایش تمام‌صفحهٔ عکس ---------- */}

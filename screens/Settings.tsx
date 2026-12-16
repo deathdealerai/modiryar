@@ -4,6 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
+import { UserSwitchSheet } from '../components/UserSwitch';
+import { isValidPin } from '../lib/pin';
+import { ROLE_LABEL, permissionRows } from '../lib/perm';
 import { useStore, academicYearOptions, migrate, useFontScaleMode, useFontScaleSetter } from '../lib/store';
 import { openExternalUrl } from '../lib/security/urls';
 import { parseBackupText } from '../lib/security/backup';
@@ -98,7 +101,16 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
     if (next.enabled) { void ensurePermission().then((ok) => setNotifyOk(ok)); }
   };
   const insets = useSafeAreaInsets();
-  const { data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData } = useStore();
+  const {
+    data, update, themeMode, setThemeMode, resetData, storageKB, saveError, clearSaveError, clearSampleData,
+    users, me, role, can, addUser, removeUser, updateUserPin, toggleUserActive, logEvent, audit,
+  } = useStore();
+  // کاربران مدرسه (فاز ۱: مدیر + معاون روی یک دستگاه)
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [userErr, setUserErr] = useState('');
   const snack = useUndo();
   const fontScaleMode = useFontScaleMode();
   const setFontScaleMode = useFontScaleSetter();
@@ -242,7 +254,14 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   };
 
   /** بازیابی پس از تأیید — با گرفتن نسخهٔ پشتیبان خودکار از وضعیت فعلی */
+  /** بررسی دسترسی مدیر برای کارهای حساس؛ پیام روشن بده و false برگردان */
+  const needOwner = (what: string): boolean => {
+    if (can('settings.profile')) return true;
+    snack.show(`«${what}» فقط با دسترسی مدیر انجام می‌شود`, undefined, { icon: 'lock-closed-outline', ms: 2600 });
+    return false;
+  };
   const applyRestore = async () => {
+    if (!needOwner('بازگردانی پشتیبان')) return;
     if (!restoreConfirm) return;
     const { _app, _savedAt, ...clean } = restoreConfirm as any;
     // ۱) وضعیت فعلی به‌عنوان «پیش از بازیابی» نگه داشته می‌شود تا قابل بازگشت باشد
@@ -266,7 +285,11 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   };
   const saveManager = () => { update((d) => ({ ...d, profile: { ...d.profile, manager, personnelCode, degreeLevel, degreeField, degreeOrientation, officialYears, managementYears, phone } })); setEditManager(false); };
   const saveSchool = () => { update((d) => ({ ...d, profile: { ...d.profile, school, level, dorah, schoolCode, schoolPhone, spaceCode, nationalId, bankAccount, address, postalCode, electricBill, waterBill, gasBill, phoneBill } })); setEditSchool(false); };
-  const setYear = (y: string) => update((d) => ({ ...d, academicYear: y }));
+  const setYear = (y: string) => {
+    if (!can('settings.year')) return void needOwner('تغییر سال تحصیلی');
+    update((d) => ({ ...d, academicYear: y }));
+    logEvent('settings.update', `سال تحصیلی ${y}`);
+  };
   const setAvatar = (id: string, g: 'male' | 'female') => update((d) => ({ ...d, profile: { ...d.profile, avatarId: id, gender: g } }));
   const yearOptions = useMemo(() => {
     const [jy] = todayJalali();
@@ -440,6 +463,81 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
             })}
           </View>
         ))}
+
+        <SectionTitle t="کاربران مدرسه" />
+        <Card style={{ marginBottom: 8 }}>
+          <Row gap={10} style={{ alignItems: 'center' }}>
+            <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={me.role === 'owner' ? 'shield-checkmark-outline' : 'person-outline'} size={22} color={theme.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T size={14.5} weight="800" numberOfLines={1}>{me.name}</T>
+              <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>
+                {ROLE_LABEL[me.role]} · کاربر فعال{me.pinHash ? ' · رمزدار' : ''}
+              </T>
+            </View>
+            <Button label="تغییر کاربر" variant="soft" onPress={() => setSwitchOpen(true)} />
+          </Row>
+
+          {users.filter((u) => u.id !== me.id).map((u) => (
+            <Row key={u.id} gap={8} style={{ alignItems: 'center', marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.border }}>
+              <View style={{ flex: 1 }}>
+                <T size={13.5} weight="700">{u.name}</T>
+                <T size={11} color={theme.muted} style={{ marginTop: 2 }}>
+                  {ROLE_LABEL[u.role]} · {u.pinHash ? 'رمزدار' : 'بدون رمز'} · {u.active ? 'فعال' : 'غیرفعال'}
+                </T>
+              </View>
+              {can('users.manage') && u.role !== 'owner' ? (
+                <Row gap={6}>
+                  <Pressable onPress={() => toggleUserActive(u.id)} hitSlop={8} accessibilityLabel={`فعال یا غیرفعال‌کردن ${u.name}`}>
+                    <Ionicons name={u.active ? 'pause-circle-outline' : 'play-circle-outline'} size={20} color={theme.accent} />
+                  </Pressable>
+                  <Pressable onPress={() => removeUser(u.id)} hitSlop={8} accessibilityLabel={`حذف ${u.name}`}>
+                    <Ionicons name="trash-outline" size={19} color={theme.danger} />
+                  </Pressable>
+                </Row>
+              ) : null}
+            </Row>
+          ))}
+
+          {can('users.manage') ? (
+            <View style={{ marginTop: 12 }}>
+              <Button label="افزودن معاون" icon="person-add-outline" variant="soft" onPress={() => { setNewName(''); setNewPin(''); setUserErr(''); setNewOpen(true); }} />
+            </View>
+          ) : (
+            <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
+              مدیریت کاربران فقط با دسترسی مدیر است.
+            </T>
+          )}
+        </Card>
+
+        <ListRow
+          icon="time-outline"
+          title="گزارش فعالیت"
+          subtitle={audit.length ? `${toFa(audit.length)} رویداد آخر — چه کسی چه کاری کرد` : 'هنوز رویدادی ثبت نشده'}
+          onPress={() => nav?.navigate('Activity')}
+          right={<Ionicons name="chevron-back" size={20} color={theme.muted} />}
+          style={{ marginBottom: 8 }}
+        />
+
+        <Card style={{ marginBottom: 8 }}>
+          <T size={12} weight="800" color={theme.muted} style={{ marginBottom: 8 }}>دسترسی هر نقش</T>
+          {permissionRows().map((r) => (
+            <Row key={r.action} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5 }}>
+              <T size={12} color={theme.subtext} style={{ flex: 1 }} numberOfLines={2}>{r.label}</T>
+              <Row gap={10}>
+                <Row gap={3} style={{ alignItems: 'center', width: 62, justifyContent: 'flex-end' }}>
+                  <T size={10.5} color={theme.muted}>مدیر</T>
+                  <Ionicons name={r.owner ? 'checkmark-circle' : 'close-circle'} size={15} color={r.owner ? theme.success : theme.muted} />
+                </Row>
+                <Row gap={3} style={{ alignItems: 'center', width: 62, justifyContent: 'flex-end' }}>
+                  <T size={10.5} color={theme.muted}>معاون</T>
+                  <Ionicons name={r.deputy ? 'checkmark-circle' : 'close-circle'} size={15} color={r.deputy ? theme.success : theme.muted} />
+                </Row>
+              </Row>
+            </Row>
+          ))}
+        </Card>
 
         <SectionTitle t="درباره" />
         <ListRow
@@ -814,7 +912,9 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           icon="layers-outline"
           variant="danger"
           onPress={() => {
+            if (!needOwner('حذف دادهٔ نمونه')) return;
             clearSampleData();
+            logEvent('data.clearSample');
             setConfirmSample(false);
             snack.show('داده‌های نمونه پاک شد؛ اطلاعات خودت دست‌نخورده مانده', undefined, { icon: 'checkmark-circle-outline', ms: 3500, actionLabel: 'باشه' });
           }}
@@ -828,7 +928,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
 
       <Sheet visible={confirmReset} onClose={() => setConfirmReset(false)} title="بازنشانی داده‌ها">
         <T color={theme.subtext} style={{ marginBottom: 16, lineHeight: 24 }}>آیا مطمئن هستید؟ تمام داده‌های ثبت‌شده حذف و به داده‌های نمونه بازمی‌گردد.</T>
-        <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { resetData(); setConfirmReset(false); }} />
+        <Button label="بله، بازنشانی کن" icon="trash-outline" variant="danger" onPress={() => { if (!needOwner('بازنشانی داده‌ها')) return; resetData(); logEvent('data.reset'); setConfirmReset(false); }} />
       </Sheet>
       <Sheet visible={calOpen} onClose={() => setCalOpen(false)} title="تنظیم تقویم">
         <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>تقویم پیش‌فرض</T>
@@ -873,6 +973,34 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
         <Button label="بله، بازیابی کن" icon="cloud-upload-outline" variant="danger" onPress={() => void applyRestore()} style={{ marginBottom: 8 }} />
         <Button label="انصراف" icon="close" variant="soft" onPress={() => setRestoreConfirm(null)} />
       </Sheet>
+      <UserSwitchSheet visible={switchOpen} onClose={() => setSwitchOpen(false)} />
+
+      <Sheet visible={newOpen} onClose={() => setNewOpen(false)} title="افزودن معاون">
+        <T size={12} color={theme.subtext} style={{ marginBottom: 10, lineHeight: 20 }}>
+          معاون همین داده را می‌بیند و کارهای روزانه را انجام می‌دهد؛ حذف، مالی و تنظیمات مدرسه با مدیر می‌ماند.
+        </T>
+        <Field label="نام و نام خانوادگی" value={newName} onChangeText={setNewName} placeholder="مثلاً مریم رضایی" />
+        <Field
+          label="رمز ورود (۴ تا ۸ رقم)"
+          value={newPin}
+          onChangeText={(t) => setNewPin(t.replace(/[^0-9]/g, ''))}
+          placeholder="••••"
+          keyboardType="number-pad"
+          hint="برای ورود معاون به برنامه لازم است"
+        />
+        {userErr ? <T size={12} color={theme.danger} style={{ marginBottom: 8 }}>{userErr}</T> : null}
+        <Button
+          label="افزودن"
+          icon="checkmark"
+          onPress={() => {
+            if (!newName.trim()) { setUserErr('نام را بنویسید'); return; }
+            if (!isValidPin(newPin)) { setUserErr('رمز باید ۴ تا ۸ رقم عددی باشد'); return; }
+            const r = addUser({ name: newName, role: 'deputy', pin: newPin });
+            if (!r.ok) { setUserErr(r.error || 'افزودن ناموفق بود'); return; }
+            setNewOpen(false);
+          }}
+        />
+      </Sheet>
     </View>
   );
 }
@@ -901,5 +1029,6 @@ function ToggleRow({ theme, label, value, onChange }: { theme: any; label: strin
         <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' }} />
       </View>
     </Pressable>
+
   );
 }

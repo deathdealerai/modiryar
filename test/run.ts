@@ -46,6 +46,9 @@ import { parseTime, formatTime, resolveTime } from '../lib/domain/time';
 import { compareVersions, isNewerVersion, parseUpdateInfo, shouldAnnounce } from '../lib/domain/versions';
 import { readFileSync } from 'node:fs';
 import { isSafeExternalUrl, prepareExternalUrl } from '../lib/security/urlPolicy';
+import { PERMISSIONS, can, isOwnerOnly, permissionRows, ROLE_LABEL } from '../lib/perm';
+import { sha256, hashPin, verifyPin, isValidPin, newSalt } from '../lib/pin';
+import { AUDIT_LIMIT, defaultUsers, makeUser, normalizeUsers, pushAudit, setPin } from '../lib/users';
 import { parseBackupText, stripDangerousKeys, MAX_BACKUP_CHARS } from '../lib/security/backup';
 import {
   plannerCounts,
@@ -1297,6 +1300,113 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
   for (const k of ['ir.moallemaneha.modiryar', 'pishkhan.cafebazaar.ir', 'C6:45:F2', 'privacy.html']) {
     assert.ok(readme.includes(k), `مقدار «${k}» در راهنما نیست`);
   }
+});
+
+/* ------------------- کاربران، رمز و مجوزها (فاز ۱ معاون) ------------------- */
+
+test('ماتریس مجوز: مدیر همه‌کاره، معاون بدون حذف/مالی/تنظیمات', () => {
+  assert.equal(can('owner', 'student.delete'), true);
+  assert.equal(can('deputy', 'student.delete'), false);
+  assert.equal(can('deputy', 'teacher.delete'), false);
+  assert.equal(can('deputy', 'class.delete'), false);
+  assert.equal(can('deputy', 'finance.edit'), false);
+  assert.equal(can('deputy', 'finance.view'), true);
+  assert.equal(can('deputy', 'settings.profile'), false);
+  assert.equal(can('deputy', 'data.restore'), false);
+  assert.equal(can('deputy', 'users.manage'), false);
+  // کارهای روزانهٔ معاون باز است
+  for (const a of ['attendance.record', 'student.create', 'student.edit', 'teacher.edit', 'meeting.record', 'visit.record', 'council.record', 'report.export'] as const) {
+    assert.equal(can('deputy', a), true, `معاون باید «${a}» را داشته باشد`);
+  }
+  // سازگاری با نصب تک‌کاربره: بدون نقش ⇒ مجاز
+  assert.equal(can(undefined, 'student.delete'), true);
+  assert.equal(can(undefined, 'users.manage'), true);
+});
+
+test('هر اقدام در ماتریس تعریف شده و برچسب فارسی دارد', () => {
+  const rows = permissionRows();
+  assert.equal(rows.length, Object.keys(PERMISSIONS).length);
+  assert.ok(rows.length >= 18, 'دست‌کم ۱۸ اقدام لازم است');
+  for (const r of rows) {
+    assert.ok(r.label && r.label.length > 2, `برچسب «${r.action}» خالی است`);
+    assert.equal(typeof r.owner, 'boolean');
+    assert.equal(typeof r.deputy, 'boolean');
+    assert.ok(r.owner, `مدیر باید «${r.action}» را داشته باشد`);
+  }
+  // اقدام‌های اختصاصی مدیر
+  assert.ok(isOwnerOnly('finance.edit'));
+  assert.ok(isOwnerOnly('users.manage'));
+  assert.ok(!isOwnerOnly('student.edit'));
+  assert.equal(ROLE_LABEL.owner, 'مدیر');
+  assert.equal(ROLE_LABEL.deputy, 'معاون');
+});
+
+test('SHA-256 خالص TS با مقادیر استاندارد مطابق است', () => {
+  assert.equal(sha256(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+  assert.equal(sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(sha256('a'.repeat(1000)).length, 64);
+});
+
+test('رمز: هش نمک‌دار و درست‌سنجی امن', () => {
+  const salt = newSalt();
+  assert.equal(salt.length, 16);
+  assert.ok(/^[0-9a-f]+$/.test(salt));
+  const h1 = hashPin('1234', salt);
+  const h2 = hashPin('1234', newSalt());
+  assert.notEqual(h1, h2, 'نمک متفاوت باید هش متفاوت بدهد');
+  assert.equal(verifyPin('1234', salt, h1), true);
+  assert.equal(verifyPin('12345', salt, h1), false);
+  assert.equal(verifyPin('', salt, h1), false);
+  // کاربر بدون رمز (مدیر پیش‌فرض): عبور آزاد
+  assert.equal(verifyPin('', '', ''), true);
+  assert.equal(verifyPin('9999', '', ''), true);
+});
+
+test('اعتبار رمز: ۴ تا ۸ رقم، ارقام فارسی هم پذیرفته می‌شود', () => {
+  assert.equal(isValidPin('1234'), true);
+  assert.equal(isValidPin('12345678'), true);
+  assert.equal(isValidPin('123'), false);
+  assert.equal(isValidPin('123456789'), false);
+  assert.equal(isValidPin('12a4'), false);
+  assert.equal(isValidPin('۱۲۳۴'), true);
+  assert.equal(isValidPin(''), false);
+});
+
+test('کاربران: یک مدیر همیشه هست و رکورد معیوب دور ریخته می‌شود', () => {
+  const d = defaultUsers('آقای مدیر');
+  assert.equal(d.length, 1);
+  assert.equal(d[0].role, 'owner');
+  assert.equal(d[0].active, true);
+  const fixed = normalizeUsers([{ id: 'x', name: 'بی‌نقش' } as any], 'مدیر');
+  assert.ok(fixed.some((u) => u.role === 'owner'), 'بدون مدیر نباید بماند');
+  // مدیر تکراری پذیرفته نمی‌شود
+  const two = normalizeUsers([{ ...d[0] }, { ...d[0], id: 'u-2', name: 'مدیر دوم' } as any], 'مدیر');
+  assert.equal(two.filter((u) => u.role === 'owner').length, 1);
+});
+
+test('ساخت معاون: رمز الزامی است و رمز هرگز خام ذخیره نمی‌شود', () => {
+  const dep = makeUser({ name: 'مریم رضایی', role: 'deputy', pin: '4321' });
+  assert.equal(dep.role, 'deputy');
+  assert.equal(dep.name, 'مریم رضایی');
+  assert.ok(dep.pinHash && dep.pinSalt);
+  assert.equal(JSON.stringify(dep).includes('4321'), false, 'رمز خام نباید در رکورد باشد');
+  assert.equal(verifyPin('4321', dep.pinSalt!, dep.pinHash!), true);
+  const noPin = makeUser({ name: 'بدون رمز', role: 'deputy' });
+  assert.ok(!noPin.pinHash, 'معاون بدون رمز نباید هش داشته باشد');
+  const repin = setPin(dep, '8765');
+  assert.equal(verifyPin('8765', repin.pinSalt!, repin.pinHash!), true);
+  assert.equal(verifyPin('4321', repin.pinSalt!, repin.pinHash!), false);
+});
+
+test('گزارش فعالیت: جدیدترین اول، سقف ۵۰۰ رویداد', () => {
+  let list: any[] = [];
+  for (let i = 0; i < AUDIT_LIMIT + 20; i++) {
+    list = pushAudit(list, { id: 'u-owner', name: 'مدیر', role: 'owner' }, 'student.edit', `#${i}`);
+  }
+  assert.equal(list.length, AUDIT_LIMIT);
+  assert.equal(list[0].detail, `#${AUDIT_LIMIT + 19}`, 'آخرین رویداد باید اول فهرست باشد');
+  assert.equal(list[list.length - 1].detail, '#20', 'قدیمی‌ترها از ته حذف می‌شوند');
+  assert.ok(list.every((e) => e.id && e.ts > 0));
 });
 
 for (const t of tests) {

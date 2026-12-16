@@ -7,6 +7,8 @@ import { Ionicons } from '../lib/icons';
 import { T, useTheme, Button, Card, Row } from './ui';
 import { SortableList } from './SortableList';
 import { useStore } from '../lib/store';
+import { UserSwitchSheet } from './UserSwitch';
+import { ROLE_LABEL } from '../lib/perm';
 import { avatarSource } from '../lib/avatars';
 import { useTourTarget } from './tour/registry';
 
@@ -42,12 +44,13 @@ const ROW_HEIGHT = 62;
 export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean; onClose: () => void; onTab: (i: number) => void; onScreen: (name: string, params?: Record<string, unknown>) => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update } = useStore();
+  const { data, update, me, role } = useStore();
   const slide = useRef(new Animated.Value(0)).current;
   // اهداف راهنمای تصویری
   const tMain = useTourTarget('drawer-main');
   const tMore = useTourTarget('drawer-more');
   const [orderOpen, setOrderOpen] = useState(false);
+  const [switchOpen, setSwitchOpen] = useState(false);
 
   useEffect(() => {
     if (!visible) { slide.setValue(0); return; }
@@ -99,7 +102,8 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
   );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, flexDirection: 'row-reverse' }}>
         <Animated.View
           style={{
@@ -135,6 +139,16 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
                 <T size={13} color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>{data.profile.school}</T>
               </View>
             </View>
+            <Pressable
+              onPress={() => setSwitchOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel="تغییر کاربر فعال"
+              style={{ marginTop: 12, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.18)' }}
+            >
+              <Ionicons name={me.role === 'owner' ? 'shield-checkmark-outline' : 'person-outline'} size={15} color="#fff" />
+              <T size={12} weight="700" color="#fff">{me.name} · {ROLE_LABEL[role]}</T>
+              <Ionicons name="swap-horizontal-outline" size={14} color="rgba(255,255,255,0.9)" />
+            </Pressable>
           </View>
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: insets.bottom + 20 }} scrollEnabled={!orderOpen}>
             <View ref={tMain} collapsable={false} style={{ marginBottom: 10 }}>
@@ -204,6 +218,9 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
           </View>
         </View>
       )}
-    </Modal>
+      </Modal>
+
+      <UserSwitchSheet visible={switchOpen} onClose={() => setSwitchOpen(false)} />
+    </>
   );
 }

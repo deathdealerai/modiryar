@@ -34,7 +34,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const tReport = useTourTarget('att-report');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { data, update } = useStore();
+  const { data, update, logEvent } = useStore();
   const { contentWidth } = useLayout();
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [offset, setOffset] = useState(0); // days from today
@@ -62,6 +62,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
     if (!cls) return;
     const studentIds = cls.students.map((s) => s.id);
     update((d) => ({ ...d, attendance: markAllPure(d.attendance, key, classId, studentIds, status) }));
+    logEvent('attendance.save', `${cls.name} · ${key}`);
   };
 
   const counts = useMemo(() => countStatuses(dayData), [dayData]);

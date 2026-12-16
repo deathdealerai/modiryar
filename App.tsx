@@ -45,6 +45,7 @@ import { Sida } from './screens/Sida';
 import { Sms } from './screens/Sms';
 import { Links } from './screens/Links';
 import { Settings } from './screens/Settings';
+import { Activity } from './screens/Activity';
 import { About } from './screens/About';
 import { WeeklyReport } from './screens/WeeklyReport';
 import { People } from './screens/People';
@@ -285,6 +286,7 @@ function Shell() {
       case 'Checklist': return <Checklist checklistId={top.params.id} onBack={goBack} />;
       case 'Settings': return <Settings onBack={goBack} onStartTour={() => startGuide('intro')} initialSection={top.params?.section === 'appearance' ? 'appearance' : undefined} />;
       case 'About': return <About onBack={goBack} />;
+      case 'Activity': return <Activity onBack={goBack} />;
       case 'More': return <More navigate={navigate} />;
       case 'WeeklyReport': return <WeeklyReport onBack={goBack} />;
       default: return null;
