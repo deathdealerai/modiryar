@@ -1450,6 +1450,44 @@ test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، �
   assert.ok(existsSync('store/promo/README.md'), 'راهنمای استوری‌ها نیست');
 });
 
+test('کاهش حرکت: ترجیح کاربر و سیستم هر دو پشتیبانی می‌شوند', () => {
+  const src = readFileSync('lib/motionPref.ts', 'utf8');
+  for (const need of ["'auto'", "'on'", "'off'", 'initReduceMotion', 'getReduceMotion', 'prefers-reduced-motion']) {
+    assert.ok(src.includes(need), `در motionPref.ts «${need}» نیست`);
+  }
+  const motion = readFileSync('components/motion.tsx', 'utf8');
+  const guards = (motion.match(/getReduceMotion\(\)/g) || []).length;
+  assert.ok(guards >= 5, `کمتر از ۵ انیمیشن، ترجیح «کاهش حرکت» را نمی‌بیند: ${guards}`);
+  const settings = readFileSync('screens/Settings.tsx', 'utf8');
+  assert.ok(settings.includes('setReduceMotionMode'), 'کلید «کاهش حرکت» در تنظیمات نیست');
+  assert.ok(readFileSync('App.tsx', 'utf8').includes('initReduceMotion()'), 'ترجیح حرکت در شروع برنامه خوانده نمی‌شود');
+});
+
+test('بازخورد موفقیت: اسنک‌بار تیک دارد و ثبت حضور پیام می‌دهد', () => {
+  const bar = readFileSync('components/kit/snackbar.tsx', 'utf8');
+  assert.ok(bar.includes('export function useToast'), 'بازخورد سریع (useToast) نیست');
+  assert.ok(bar.includes('checkmark-circle-outline'), 'تیک پیش‌فرض بازخورد نیست');
+  assert.ok(readFileSync('screens/Attendance.tsx', 'utf8').includes('toast('), 'ثبت حضور پیام تأیید نمی‌دهد');
+});
+
+test('اسکلت بارگذاری: زمان آماده‌نبودن داده، طرح ملایم دیده می‌شود', () => {
+  const app = readFileSync('App.tsx', 'utf8');
+  assert.ok(app.includes('Skeleton'), 'صفحهٔ انتظار اسکلت ندارد');
+  assert.ok(readFileSync('components/motion.tsx', 'utf8').includes('export function Skeleton'), 'جزء Skeleton نیست');
+});
+
+test('منوی پایین: هر تب آیکون خطی + عنوان فارسی دارد', () => {
+  const app = readFileSync('App.tsx', 'utf8');
+  const block = app.slice(app.indexOf('const TABS = ['), app.indexOf('];', app.indexOf('const TABS = [')));
+  const rows = block.match(/\{[^}]*label:[^}]*\}/g) || [];
+  assert.equal(rows.length, TAB_COUNT, `تعداد تب‌ها با مسیریاب یکی نیست: ${rows.length}/${TAB_COUNT}`);
+  for (const r of rows) {
+    const label = (r.match(/label: '([^']+)'/) || [])[1] || '';
+    assert.ok(/[\u0600-\u06FF]/.test(label), `عنوان فارسی تب خالی است: ${r}`);
+    assert.ok(/icon: '/.test(r) && /iconOff: '[a-z-]+-outline'/.test(r), `آیکون خطی/توپر تب کامل نیست: ${r}`);
+  }
+});
+
 for (const t of tests) {
   try {
     t.fn();

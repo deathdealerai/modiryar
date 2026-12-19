@@ -14,6 +14,8 @@ import { Ionicons } from './lib/icons';
 
 import { StoreProvider, useStore } from './lib/store';
 import { NavProvider } from './lib/nav';
+import { Skeleton } from './components/motion';
+import { initReduceMotion } from './lib/motionPref';
 import { parseHash, toHash } from './lib/router';
 import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
@@ -260,10 +262,19 @@ function Shell() {
   }, [menuOpen, stack.length]);
 
   if (!ready) {
+    // به‌جای صفحهٔ خالی، «اسکلت محتوای ملایم» همان چیزی است که کاربر می‌بیند
     return (
-      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 }}>
         <Image source={require('./assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 24 }} contentFit="cover" />
         <T weight="800" size={20} style={{ marginTop: 12 }}>مدیریار</T>
+        <View style={{ width: '100%', maxWidth: 420, marginTop: 26, gap: 12 }}>
+          <Skeleton height={86} radius={18} />
+          <View style={{ flexDirection: 'row-reverse', gap: 12 }}>
+            <Skeleton width="48%" height={64} radius={18} />
+            <Skeleton width="48%" height={64} radius={18} />
+          </View>
+          <Skeleton height={54} radius={18} />
+        </View>
       </View>
     );
   }
@@ -460,6 +471,9 @@ function Shell() {
     </SnackbarProvider>
   );
 }
+
+/** ترجیح «کاهش حرکت» پیش از اولین رندر خوانده می‌شود */
+initReduceMotion();
 
 export default function App() {
   // فونت‌های برنامه: در دستگاه از TTF، در وب از WOFF2 همان فونت کامل

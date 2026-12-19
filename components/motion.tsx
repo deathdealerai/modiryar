@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, View, ViewStyle, StyleProp, TextStyle, LayoutChangeEvent } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { toFa } from '../lib/persian';
+import { getReduceMotion } from '../lib/motionPref';
 import { T, useTheme } from './ui';
 
 const IS_WEB = Platform.OS === 'web';
@@ -29,6 +30,8 @@ export function useHaptics() {
 export function useTween(target: number, duration = 700) {
   const [value, setValue] = useState(0);
   useEffect(() => {
+    // «کاهش حرکت»: مقدار نهایی بی‌درنگ نشان داده می‌شود (بدون شمارش/حرکت)
+    if (getReduceMotion()) { setValue(target); return undefined; }
     let raf: any = null;
     const start = Date.now();
     if (raf) cancelAnimationFrame(raf);
@@ -61,8 +64,10 @@ export function PressableScale({ children, onPress, style, haptic = 'light', sca
   const scale = useRef(new Animated.Value(1)).current;
   const haptics = useHaptics();
 
-  const to = (v: number) =>
+  const to = (v: number) => {
+    if (getReduceMotion()) { scale.setValue(1); return; }
     Animated.spring(scale, { toValue: v, useNativeDriver: NATIVE_DRIVER, speed: 40, bounciness: 6 }).start();
+  };
 
   return (
     <Pressable
@@ -86,6 +91,7 @@ export function PressableScale({ children, onPress, style, haptic = 'light', sca
 export function FadeSlide({ trigger, children, style, offset = 12 }: { trigger: string | number; children: React.ReactNode; style?: StyleProp<ViewStyle>; offset?: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (getReduceMotion()) { v.setValue(1); return; }
     v.setValue(0);
     Animated.timing(v, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER }).start();
   }, [trigger, v]);
@@ -109,6 +115,7 @@ export function FadeSlide({ trigger, children, style, offset = 12 }: { trigger: 
 export function Stagger({ children, style, index = 0, step = 45, offset = 16 }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; index?: number; step?: number; offset?: number }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (getReduceMotion()) { v.setValue(1); return; }
     v.setValue(0);
     Animated.timing(v, {
       toValue: 1,
@@ -147,6 +154,8 @@ export function Skeleton({ width = '100%', height = 16, radius = 8, style }: { w
   const theme = useTheme();
   const pulse = useRef(new Animated.Value(0.45)).current;
   useEffect(() => {
+    // در حالت «کاهش حرکت»، اسکلت ثابت و آرام می‌ماند (بدون تپش)
+    if (getReduceMotion()) { pulse.setValue(0.7); return undefined; }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(pulse, { toValue: 1, duration: 620, useNativeDriver: NATIVE_DRIVER }),
@@ -221,6 +230,8 @@ export function Confetti({ trigger, colors }: { trigger: number; colors?: string
 
   useEffect(() => {
     if (!trigger) return;
+    // «کاهش حرکت»: جشن کاغذرنگیزی اجرا نمی‌شود
+    if (getReduceMotion()) { setParts([]); return; }
     const list: Particle[] = Array.from({ length: 20 }).map((_, i) => ({
       id: trigger * 100 + i,
       x: new Animated.Value(0),
@@ -278,7 +289,7 @@ export function Confetti({ trigger, colors }: { trigger: number; colors?: string
 export function PopCircle({ active, children, style }: { active: boolean; children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   const s = useRef(new Animated.Value(1)).current;
   useEffect(() => {
-    if (!active) return;
+    if (!active || getReduceMotion()) return;
     Animated.sequence([
       Animated.timing(s, { toValue: 1.22, duration: 110, useNativeDriver: NATIVE_DRIVER }),
       Animated.spring(s, { toValue: 1, useNativeDriver: NATIVE_DRIVER, speed: 20, bounciness: 12 }),

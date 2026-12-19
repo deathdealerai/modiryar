@@ -5,6 +5,7 @@ import { Ionicons } from '../lib/icons';
 import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
+import { useToast } from '../components/kit/snackbar';
 import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
 import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa } from '../lib/voice';
@@ -35,6 +36,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update, logEvent } = useStore();
+  const toast = useToast();
   const { contentWidth } = useLayout();
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [offset, setOffset] = useState(0); // days from today
@@ -63,6 +65,9 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
     const studentIds = cls.students.map((s) => s.id);
     update((d) => ({ ...d, attendance: markAllPure(d.attendance, key, classId, studentIds, status) }));
     logEvent('attendance.save', `${cls.name} · ${key}`);
+    // بازخورد واضح با تیک: «غیبت ثبت شد» / «حضور ثبت شد»
+    const word = status === 'absent' ? 'غیبت' : status === 'late' ? 'تأخیر' : status === 'present' ? 'حضور' : 'وضعیت';
+    toast(`${word} کل ${cls.name} ثبت شد`);
   };
 
   const counts = useMemo(() => countStatuses(dayData), [dayData]);

@@ -10,6 +10,7 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import { Ionicons } from '../../lib/icons';
 import { T } from './typography';
 import { useTheme } from './hooks';
+import { getReduceMotion } from '../../lib/motionPref';
 
 type UndoFn = () => void;
 type ShowOpts = { actionLabel?: string; ms?: number; icon?: string };
@@ -23,6 +24,18 @@ const Ctx = createContext<{ show: (message: string, onUndo?: UndoFn, opts?: Show
 /** قلاب استفاده در صفحه‌ها: const undo = useUndo(); undo.show('حذف شد', () => ...) */
 export function useUndo() {
   return useContext(Ctx);
+}
+
+/**
+ * بازخورد کوتاه موفقیت — «غیبت ثبت شد»، «گزارش ارسال شد»…
+ * همان اسنک‌بار است ولی با تیک و بدون دکمهٔ بازگرداندن.
+ */
+export function useToast() {
+  const { show } = useContext(Ctx);
+  return useCallback(
+    (message: string, icon: string = 'checkmark-circle-outline') => show(message, undefined, { icon, ms: 2200 }),
+    [show],
+  );
 }
 
 export function SnackbarProvider({ children }: { children: React.ReactNode }) {
@@ -51,6 +64,12 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!snack) return;
+    // «کاهش حرکت»: پیام بی‌درنگ ظاهر می‌شود و نوار زمان بی‌حرکت می‌ماند
+    if (getReduceMotion()) {
+      anim.setValue(1);
+      left.setValue(1);
+      return;
+    }
     anim.setValue(0);
     left.setValue(1);
     Animated.parallel([
