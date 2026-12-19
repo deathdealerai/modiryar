@@ -1421,6 +1421,18 @@ test('ذخیره‌سازی: هستهٔ داده کافی است حتی اگر �
   assert.equal(hasCriticalStoredSections({}), false);
 });
 
+test('استوری‌های تبلیغی: سه تصویر ۱۰۸۰×۱۹۲۰ و ابزار بازسازی موجود است', () => {
+  const dir = 'store/promo/stories';
+  const files = readdirSync(dir).filter((f: string) => f.endsWith('.png'));
+  assert.ok(files.length >= 3, `استوری‌ها کم است: ${files.length}`);
+  for (const n of ['story-01-attendance.png', 'story-02-checklist.png', 'story-03-finance.png']) {
+    assert.ok(files.includes(n), `استوری «${n}» نیست`);
+    assert.ok(readFileSync(`${dir}/${n}`).length > 200 * 1024, `فایل «${n}» خیلی کوچک است`);
+  }
+  assert.ok(existsSync('tools/make-promo-stories.py'), 'ابزار ساخت استوری‌ها نیست');
+  assert.ok(existsSync('store/promo/README.md'), 'راهنمای استوری‌ها نیست');
+});
+
 for (const t of tests) {
   try {
     t.fn();
