@@ -1450,16 +1450,20 @@ test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، �
   assert.ok(existsSync('store/promo/README.md'), 'راهنمای استوری‌ها نیست');
 });
 
-test('کاهش حرکت: ترجیح کاربر و سیستم هر دو پشتیبانی می‌شوند', () => {
+test('کاهش حرکت: همیشه خودکار و پیرو تنظیم سیستم (بدون کلید در تنظیمات)', () => {
   const src = readFileSync('lib/motionPref.ts', 'utf8');
-  for (const need of ["'auto'", "'on'", "'off'", 'initReduceMotion', 'getReduceMotion', 'prefers-reduced-motion']) {
+  for (const need of ['initReduceMotion', 'getReduceMotion', 'useReduceMotion', 'prefers-reduced-motion']) {
     assert.ok(src.includes(need), `در motionPref.ts «${need}» نیست`);
   }
+  for (const banned of ['setReduceMotionMode', 'ReduceMotionMode']) {
+    assert.ok(!src.includes(banned), `حالت دستی «${banned}» در motionPref.ts مانده است`);
+  }
+  const settings = readFileSync('screens/Settings.tsx', 'utf8');
+  assert.ok(!settings.includes('motionPref'), 'کلید «کاهش حرکت» باید از تنظیمات برداشته شده باشد');
+  assert.ok(!settings.includes('کاهش حرکت'), 'عنوان «کاهش حرکت» در تنظیمات مانده است');
   const motion = readFileSync('components/motion.tsx', 'utf8');
   const guards = (motion.match(/getReduceMotion\(\)/g) || []).length;
   assert.ok(guards >= 5, `کمتر از ۵ انیمیشن، ترجیح «کاهش حرکت» را نمی‌بیند: ${guards}`);
-  const settings = readFileSync('screens/Settings.tsx', 'utf8');
-  assert.ok(settings.includes('setReduceMotionMode'), 'کلید «کاهش حرکت» در تنظیمات نیست');
   assert.ok(readFileSync('App.tsx', 'utf8').includes('initReduceMotion()'), 'ترجیح حرکت در شروع برنامه خوانده نمی‌شود');
 });
 

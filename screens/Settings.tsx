@@ -25,7 +25,6 @@ import { notifyNow } from '../lib/alarms';
 // نسخه از «مرجع واحد» خوانده می‌شود تا دیگر عدد قدیمی در تنظیمات دیده نشود
 import { APP_VERSION } from '../lib/updates';
 import { useUndo } from '../components/kit/snackbar';
-import { ReduceMotionMode, getReduceMotionMode, setReduceMotionMode } from '../lib/motionPref';
 import { useNav } from '../lib/nav';
 import { IS_STORE_BUILD, STORE_NAME, STORE_APP_URL } from '../lib/distribution';
 
@@ -92,13 +91,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   const theme = useTheme();
   const nav = useNav();
   const settingsScrollRef = React.useRef<ScrollView>(null);
-  // ترجیح حرکت: سه حالت — خودکار (پیروی از سیستم)، روشن، خاموش
-  const [motionMode, setMotionMode] = useState<ReduceMotionMode>(getReduceMotionMode());
-  const motionOptions: { key: ReduceMotionMode; label: string; icon: string }[] = [
-    { key: 'auto', label: 'خودکار', icon: 'phone-portrait-outline' },
-    { key: 'on', label: 'بدون حرکت', icon: 'pause-outline' },
-    { key: 'off', label: 'با حرکت', icon: 'play-outline' },
-  ];
   const appearanceFocusHandled = React.useRef(false);
   const focusAppearance = (y: number) => {
     if (initialSection !== 'appearance' || appearanceFocusHandled.current) return;
@@ -444,33 +436,6 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
               );
             })}
           </Row>
-        </Card>
-        <Card style={{ marginBottom: 10 }}>
-          <Row gap={8} style={{ alignItems: 'center', marginBottom: 10 }}>
-            <Ionicons name="sparkles-outline" size={18} color={theme.primary} />
-            <T size={13} weight="800" style={{ flex: 1 }}>کاهش حرکت</T>
-          </Row>
-          <Row gap={6}>
-            {motionOptions.map((m) => {
-              const active = motionMode === m.key;
-              return (
-                <Pressable
-                  key={m.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`حرکت: ${m.label}`}
-                  accessibilityState={{ selected: active }}
-                  onPress={() => { setMotionMode(m.key); setReduceMotionMode(m.key); logEvent('settings.reduceMotion', m.key); }}
-                  style={{ flex: 1, paddingVertical: 10, borderRadius: 12, backgroundColor: active ? theme.primary : 'transparent', alignItems: 'center', gap: 4 }}
-                >
-                  <Ionicons name={m.icon as any} size={19} color={active ? '#fff' : theme.muted} />
-                  <T size={12} weight="700" color={active ? '#fff' : theme.subtext}>{m.label}</T>
-                </Pressable>
-              );
-            })}
-          </Row>
-          <T size={11.5} color={theme.muted} style={{ marginTop: 10, lineHeight: 19 }}>
-            در حالت «خودکار» همان تنظیم گوشی دنبال می‌شود. با «بدون حرکت»، انیمیشن‌ها و شمارش‌ها حذف می‌شوند و تغییرها بی‌درنگ نشان داده می‌شوند.
-          </T>
         </Card>
         <Card style={{ backgroundColor: theme.primarySoft }}>
           <Row gap={8} style={{ alignItems: 'center' }}>
