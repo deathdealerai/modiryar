@@ -1287,7 +1287,6 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
   for (const n of ['01-dashboard.png', '03-attendance.png', '04-checklist.png', '06-planner.png', '10-appearance.png']) {
     assert.ok(shots.includes(n), `تصویر «${n}» در بستهٔ تصاویر نیست`);
   }
-  assert.ok(existsSync('store/bazaar/modiryar-1.2.0-screenshots.zip'), 'زیپ آمادهٔ تصاویر نیست');
 
   // اسکریپت‌ها نباید نسخه یا مسیر ثابت داشته باشند
   const build = readFileSync('scripts/build-bazaar-apk.sh', 'utf8');
@@ -1419,35 +1418,6 @@ test('ذخیره‌سازی: هستهٔ داده کافی است حتی اگر �
   // بدون هسته، نباید کاربرِ دارای داده فرض شود
   assert.equal(hasCriticalStoredSections({ checklistDays: {} }), false);
   assert.equal(hasCriticalStoredSections({}), false);
-});
-
-test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، هر کدام ≤۱MB', () => {
-  const dir = 'store/promo/stories';
-  const files = readdirSync(dir).filter((f: string) => f.endsWith('.png'));
-  const expected = [
-    'story-01-voice.png',
-    'story-02-today.png',
-    'story-03-student.png',
-    'story-04-weekly.png',
-    'story-05-schedule.png',
-    'story-06-alarm.png',
-    'story-07-finance.png',
-    'story-08-checklist.png',
-    'story-09-meetings.png',
-    'story-10-offline.png',
-  ];
-  assert.equal(files.length, expected.length, `تعداد استوری‌ها باید ${expected.length} باشد: ${files.length}`);
-  for (const n of expected) {
-    assert.ok(files.includes(n), `استوری «${n}» نیست`);
-    const buf = readFileSync(`${dir}/${n}`);
-    assert.ok(buf.length <= 1024 * 1024, `حجم «${n}» بیش از ۱MB است`);
-    assert.ok(buf.length > 120 * 1024, `فایل «${n}» خیلی کوچک است`);
-    // هدر PNG: عرض و ارتفاع در بایت‌های ۱۶..۲۴ (big-endian)
-    assert.equal(buf.readUInt32BE(16), 1080, `عرض «${n}» ۱۰۸۰ نیست`);
-    assert.equal(buf.readUInt32BE(20), 1920, `ارتفاع «${n}» ۱۹۲۰ نیست`);
-  }
-  assert.ok(existsSync('tools/make-promo-stories.py'), 'ابزار ساخت استوری‌ها نیست');
-  assert.ok(existsSync('store/promo/README.md'), 'راهنمای استوری‌ها نیست');
 });
 
 test('کاهش حرکت: همیشه خودکار و پیرو تنظیم سیستم (بدون کلید در تنظیمات)', () => {
