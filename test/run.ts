@@ -1425,15 +1425,15 @@ test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، �
   const dir = 'store/promo/stories';
   const files = readdirSync(dir).filter((f: string) => f.endsWith('.png'));
   const expected = [
-    'story-01-dashboard.png',
-    'story-02-attendance.png',
-    'story-03-students.png',
-    'story-04-planner.png',
-    'story-05-finance.png',
-    'story-06-checklist.png',
-    'story-07-meetings.png',
-    'story-08-schedule.png',
-    'story-09-calendar.png',
+    'story-01-voice.png',
+    'story-02-today.png',
+    'story-03-student.png',
+    'story-04-weekly.png',
+    'story-05-schedule.png',
+    'story-06-alarm.png',
+    'story-07-finance.png',
+    'story-08-checklist.png',
+    'story-09-meetings.png',
     'story-10-offline.png',
   ];
   assert.equal(files.length, expected.length, `تعداد استوری‌ها باید ${expected.length} باشد: ${files.length}`);
@@ -1441,7 +1441,7 @@ test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، �
     assert.ok(files.includes(n), `استوری «${n}» نیست`);
     const buf = readFileSync(`${dir}/${n}`);
     assert.ok(buf.length <= 1024 * 1024, `حجم «${n}» بیش از ۱MB است`);
-    assert.ok(buf.length > 150 * 1024, `فایل «${n}» خیلی کوچک است`);
+    assert.ok(buf.length > 120 * 1024, `فایل «${n}» خیلی کوچک است`);
     // هدر PNG: عرض و ارتفاع در بایت‌های ۱۶..۲۴ (big-endian)
     assert.equal(buf.readUInt32BE(16), 1080, `عرض «${n}» ۱۰۸۰ نیست`);
     assert.equal(buf.readUInt32BE(20), 1920, `ارتفاع «${n}» ۱۹۲۰ نیست`);

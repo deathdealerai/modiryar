@@ -91,4 +91,6 @@ with sync_playwright() as p:
     shot('schedule.png', '/#/Schedule')
     shot('calendar.png', '/#/tab/4')
     shot('backup.png', '/#/Settings', scroll=[330, 330, 330, 330])
+    shot('weekly.png', '/#/WeeklyReport')
+    shot('visits.png', '/#/Visits')
     ctx.close(); b.close()
