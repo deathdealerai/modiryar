@@ -1421,13 +1421,30 @@ test('ذخیره‌سازی: هستهٔ داده کافی است حتی اگر �
   assert.equal(hasCriticalStoredSections({}), false);
 });
 
-test('استوری‌های تبلیغی: سه تصویر ۱۰۸۰×۱۹۲۰ و ابزار بازسازی موجود است', () => {
+test('استوری‌های تبلیغی: ده تصویر ۱۰۸۰×۱۹۲۰، هر کدام ≤۱MB', () => {
   const dir = 'store/promo/stories';
   const files = readdirSync(dir).filter((f: string) => f.endsWith('.png'));
-  assert.ok(files.length >= 3, `استوری‌ها کم است: ${files.length}`);
-  for (const n of ['story-01-attendance.png', 'story-02-checklist.png', 'story-03-finance.png']) {
+  const expected = [
+    'story-01-dashboard.png',
+    'story-02-attendance.png',
+    'story-03-students.png',
+    'story-04-planner.png',
+    'story-05-finance.png',
+    'story-06-checklist.png',
+    'story-07-meetings.png',
+    'story-08-schedule.png',
+    'story-09-calendar.png',
+    'story-10-offline.png',
+  ];
+  assert.equal(files.length, expected.length, `تعداد استوری‌ها باید ${expected.length} باشد: ${files.length}`);
+  for (const n of expected) {
     assert.ok(files.includes(n), `استوری «${n}» نیست`);
-    assert.ok(readFileSync(`${dir}/${n}`).length > 200 * 1024, `فایل «${n}» خیلی کوچک است`);
+    const buf = readFileSync(`${dir}/${n}`);
+    assert.ok(buf.length <= 1024 * 1024, `حجم «${n}» بیش از ۱MB است`);
+    assert.ok(buf.length > 150 * 1024, `فایل «${n}» خیلی کوچک است`);
+    // هدر PNG: عرض و ارتفاع در بایت‌های ۱۶..۲۴ (big-endian)
+    assert.equal(buf.readUInt32BE(16), 1080, `عرض «${n}» ۱۰۸۰ نیست`);
+    assert.equal(buf.readUInt32BE(20), 1920, `ارتفاع «${n}» ۱۹۲۰ نیست`);
   }
   assert.ok(existsSync('tools/make-promo-stories.py'), 'ابزار ساخت استوری‌ها نیست');
   assert.ok(existsSync('store/promo/README.md'), 'راهنمای استوری‌ها نیست');
