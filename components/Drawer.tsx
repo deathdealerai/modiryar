@@ -25,6 +25,7 @@ const MAIN_ITEMS: DrawerItem[] = [
 /** «سایر امکانات» — ترتیب این بخش توسط کاربر قابل چینش است */
 const MORE_ITEMS: DrawerItem[] = [
   { label: 'برنامه کلاسی', icon: 'grid-outline', action: { kind: 'screen', name: 'Schedule' } },
+  { label: 'پیگیری غیبت', icon: 'alert-circle-outline', action: { kind: 'screen', name: 'FollowUp' } },
   { label: 'جلسات با اولیا', icon: 'people-circle-outline', action: { kind: 'screen', name: 'Meetings' } },
   { label: 'بازدید کلاس', icon: 'eye-outline', action: { kind: 'screen', name: 'ClassVisit' } },
   { label: 'شوراها', icon: 'albums-outline', action: { kind: 'screen', name: 'Councils' } },

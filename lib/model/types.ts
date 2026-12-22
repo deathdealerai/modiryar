@@ -233,6 +233,23 @@ export type CalendarSettings = {
   alarmSound: boolean;               // صدای آلارم
 };
 
+/** وضعیت پیگیری یک غیبت: پیام فرستاده شد / تماس شد / حل شد */
+export type FollowUpStatus = 'messaged' | 'called' | 'resolved';
+export type FollowUpChannel = 'sms' | 'call' | 'inperson';
+/** یک رکورد پیگیری برای هر (روز، کلاس، دانش‌آموز) — شناسه: dateKey|classId|studentId */
+export type FollowUp = {
+  id: string;
+  /** تاریخ شمسی غیبت: 1405-09-28 */
+  date: string;
+  classId: string;
+  studentId: string;
+  status: FollowUpStatus;
+  channel?: FollowUpChannel;
+  note?: string;
+  /** زمان ثبت پیگیری (میلی‌ثانیه) */
+  at: number;
+};
+
 export type DataShape = {
   classes: SchoolClass[];
   teachers: Teacher[];
@@ -261,6 +278,8 @@ export type DataShape = {
   payments: Payment[];
   calendarSettings: CalendarSettings;
   classVisits: ClassVisit[];
+  /** پروندهٔ پیگیری غیبت — یک رکورد برای هر غیبت پیگیری‌شده */
+  followups?: FollowUp[];
   /** کارهای پلنر «برنامه ریزی» */
   plans?: PlannerTask[];
   /** ترتیب دلخواه بخش «سایر امکانات» در منوی همبرگری (برچسب‌ها) */

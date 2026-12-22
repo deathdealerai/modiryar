@@ -46,7 +46,7 @@ const CONFIG_KEYS = ['calendarSettings', 'incomeCategories', 'expenseCategories'
 const RECORD_KEYS = [
   'classes', 'teachers', 'attendance', 'schedule', 'exams', 'meetings', 'visits', 'councils',
   'events', 'links', 'sms', 'documents', 'checklists', 'contributions', 'finance', 'receipts',
-  'payments', 'classVisits', 'plans', 'moduleOrder',
+  'payments', 'classVisits', 'plans', 'moduleOrder', 'followups',
 ] as const;
 
 /**
@@ -127,6 +127,8 @@ export function migrate(loaded: Partial<DataShape> & Record<string, any>): DataS
 
   // ۲) پلنر: کاربر قدیمی با پلنر خالی شروع می‌کند
   if (!Array.isArray((loaded as any).plans)) base.plans = [];
+  // پیگیری غیبت — نسخهٔ ۱٫۳٫۰ به بعد؛ در داده‌های قدیمی نیست
+  if (!Array.isArray((loaded as any).followups)) base.followups = [];
 
   // ۳) سال تحصیلی روی رکوردهای تاریخ‌دار (امتحان، جلسه، بازدید، مالی، بازدید کلاس)
   const Y = base.academicYear;

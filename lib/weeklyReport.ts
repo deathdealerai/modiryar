@@ -12,6 +12,7 @@ import type { DataShape } from './model/types';
 import { toFa, weekDayNameOfKey, shortDateLabel, todayKeyJ } from './persian';
 import { addDaysToKey, dateKeysBetween, rangeFor, summarizeAttendance } from './domain/attendanceReport';
 import { faToman } from './money';
+import { absenteesIn } from './domain/followup';
 
 export type WeekWindow = { from: string; to: string; label: string };
 
@@ -51,6 +52,8 @@ export type WeeklyReport = {
   visitsDone: number;
   visitsPending: number;
   classVisits: number;
+  /** پیگیری غیبت در همین هفته: اقدام‌شده / بی‌پیگیری */
+  followUps: { total: number; handled: number; pending: number };
   plansDone: number;
   plansOpen: number;
   examsNext: { title: string; className?: string; when: string }[];
@@ -89,6 +92,10 @@ export function buildWeeklyReport(data: DataShape, anchorKey: string = todayKeyJ
   (data.classes || []).forEach((c) =>
     (c.students || []).forEach((s) => nameOf.set(s.id, { name: s.name, className: c.name })),
   );
+  // — پیگیری غیبت در همین هفته —
+  const followRows = absenteesIn(data, dateKeysBetween(w.from, w.to));
+  const followPending = followRows.filter((r) => !r.status).length;
+  const followStats = { total: followRows.length, handled: followRows.length - followPending, pending: followPending };
   const topAbsent = [...absents.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
@@ -137,6 +144,12 @@ export function buildWeeklyReport(data: DataShape, anchorKey: string = todayKeyJ
   if (meetings.length) highlights.push(`${toFa(meetings.length)} جلسه با اولیا (${toFa(meetings.filter((m) => m.done).length)} برگزارشده).`);
   if (classVisits.length) highlights.push(`${toFa(classVisits.length)} بازدید کلاس ثبت شده است.`);
   if (plansDone) highlights.push(`${toFa(plansDone)} کار در برنامه‌ریزی انجام شد.`);
+  if (followStats.total) {
+    highlights.push(
+      `پیگیری غیبت: ${toFa(followStats.handled)} از ${toFa(followStats.total)} غیبت این هفته پیگیری شده است` +
+        (followStats.pending ? ` (${toFa(followStats.pending)} بی‌پیگیری).` : '.'),
+    );
+  }
   if (highlights.length === 0) highlights.push('داده‌ای برای این هفته ثبت نشده است؛ با ثبت حضور امروز شروع کن.');
 
   // — پیشنهاد هفتهٔ بعد —
@@ -144,6 +157,7 @@ export function buildWeeklyReport(data: DataShape, anchorKey: string = todayKeyJ
   if (att.recordedDays < att.days) nextSteps.push('ثبت حضور روزانه را کامل کن — گزارش ماهانه از همین‌جا ساخته می‌شود.');
   if (classesWithoutRecord.length) nextSteps.push(`حضور کلاس‌های ثبت‌نشده را تکمیل کن: ${classesWithoutRecord.slice(0, 3).join('، ')}`);
   if (topAbsent.length) nextSteps.push(`با خانوادهٔ دانش‌آموزان پرغیبت تماس بگیر (${topAbsent[0].name}: ${toFa(topAbsent[0].count)} غیبت).`);
+  if (followStats.pending) nextSteps.push(`${toFa(followStats.pending)} غیبت بی‌پیگیری مانده؛ از بخش «پیگیری غیبت» پیام آماده را برای ولی بفرست.`);
   if (examsNext.length) nextSteps.push(`${toFa(examsNext.length)} امتحان در هفتهٔ آینده ثبت شده؛ برنامهٔ آن را به دبیران اطلاع بده.`);
   if (!fin.length) nextSteps.push('اسناد مالی هفته را ثبت کن تا خلاصهٔ ماه دقیق بماند.');
 
@@ -172,6 +186,7 @@ export function buildWeeklyReport(data: DataShape, anchorKey: string = todayKeyJ
     visitsDone: visits.filter((v) => v.status === 'done').length,
     visitsPending: visits.filter((v) => v.status !== 'done').length,
     classVisits: classVisits.length,
+    followUps: followStats,
     plansDone,
     plansOpen,
     examsNext,

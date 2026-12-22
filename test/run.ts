@@ -23,6 +23,10 @@ import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain
 import { hasCompleteStoredSections, hasCriticalStoredSections, SECTION_KEYS } from '../lib/store/persistence';
 import { clearedSampleData } from '../lib/domain/sampleData';
 import { seed } from '../lib/model/seed';
+import {
+  absenteesOn, absenteesIn, buildAbsenceMessage, followUpStats, markFollowUp,
+  clearFollowUp, followUpId, normalizePhone,
+} from '../lib/domain/followup';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
@@ -1460,6 +1464,88 @@ test('منوی پایین: هر تب آیکون خطی + عنوان فارسی �
     assert.ok(/[\u0600-\u06FF]/.test(label), `عنوان فارسی تب خالی است: ${r}`);
     assert.ok(/icon: '/.test(r) && /iconOff: '[a-z-]+-outline'/.test(r), `آیکون خطی/توپر تب کامل نیست: ${r}`);
   }
+});
+
+test('پیگیری غیبت: غایبان روز با وضعیت پیگیری درست برمی‌گردند', () => {
+  const base = seed();
+  const cls = base.classes[0];
+  const day = '1405-09-28';
+  const [s1, s2, s3] = cls.students;
+  const data: any = {
+    ...base,
+    attendance: { [day]: { [cls.id]: { [s1.id]: 'absent', [s2.id]: 'absent', [s3.id]: 'present' } } },
+    followups: [],
+  };
+  const rows = absenteesOn(data, day);
+  assert.equal(rows.length, 2, 'فقط غایب‌ها باید بیایند');
+  assert.ok(rows.every((r) => r.status === undefined), 'در ابتدا هیچ پیگیری‌ای ثبت نیست');
+  assert.equal(rows[0].id, followUpId(day, cls.id, s1.id));
+
+  // ثبت پیام برای یکی
+  const after = markFollowUp(data.followups, rows[0], 'messaged', 'sms', 'پدر گفتند بیمار است', 1000);
+  const stats = followUpStats({ ...data, followups: after }, [day]);
+  assert.deepEqual(
+    { total: stats.total, pending: stats.pending, messaged: stats.messaged, coveredPercent: stats.coveredPercent },
+    { total: 2, pending: 1, messaged: 1, coveredPercent: 50 },
+  );
+
+  // دو بار ثبت = همان یک رکورد (بدون تکرار)
+  const twice = markFollowUp(after, rows[0], 'resolved', 'inperson', '', 2000);
+  assert.equal(twice.length, 1);
+  assert.equal(twice[0].status, 'resolved');
+
+  // بازگشت به «در انتظار»
+  assert.equal(clearFollowUp(twice, rows[0].id).length, 0);
+
+  // ترتیب بازه: تازه‌ترین روز اول
+  const d2 = '1405-09-27';
+  const multi = absenteesIn({ ...data, attendance: { ...data.attendance, [d2]: { [cls.id]: { [s1.id]: 'absent' } } } }, [d2, day]);
+  assert.equal(multi[0].dateKey, day, 'روز جدیدتر باید اول باشد');
+  assert.equal(multi.length, 3);
+});
+
+test('پیام پیش‌فرض غیبت: لحن رسمی مدرسه و نام مدرسه/مدیر', () => {
+  const msg = buildAbsenceMessage({
+    studentName: 'علی رضایی',
+    className: '۷/۱ الف',
+    dateKey: '1405-09-28',
+    school: 'دبیرستان شهید بهشتی',
+    manager: 'مهدی همتی علمدارلو',
+  });
+  for (const part of ['بسمه تعالی', 'با سلام و احترام', 'علی رضایی', '۷/۱ الف', 'دبیرستان شهید بهشتی', 'مهدی همتی علمدارلو']) {
+    assert.ok(msg.includes(part), `بخش «${part}» در پیام نیست`);
+  }
+  assert.ok(/غایب|حاضر نبوده/.test(msg), 'متن باید غیبت را صریح بگوید');
+  assert.ok(msg.includes('علت غیبت'), 'درخواست اعلام علت غیبت لازم است');
+  assert.ok(msg.length < 600, 'پیام باید کوتاه و پیامکی بماند');
+  // بدون اتهام و بدون لحن تند
+  assert.ok(!/اخراج|تنبیه|توبیخ|اهمال/.test(msg), 'لحن پیام باید اداری–محترمانه بماند');
+});
+
+test('پیگیری غیبت: در گزارش هفتگی و مسیرها دیده می‌شود', () => {
+  const src = readFileSync('lib/weeklyReport.ts', 'utf8');
+  assert.ok(src.includes('followUps'), 'گزارش هفتگی آمار پیگیری ندارد');
+  assert.ok(/پیگیری غیبت/.test(src), 'جملهٔ پیگیری در نکته‌های هفته نیست');
+  assert.ok(readFileSync('lib/router.ts', 'utf8').includes("'FollowUp'"), 'مسیر صفحهٔ پیگیری ثبت نشده');
+  assert.ok(readFileSync('App.tsx', 'utf8').includes("case 'FollowUp'"), 'صفحه به برنامه وصل نشده');
+  assert.ok(readFileSync('components/Drawer.tsx', 'utf8').includes("name: 'FollowUp'"), 'منوی همبرگری آیتم پیگیری ندارد');
+  assert.ok(readFileSync('lib/searchIndex.ts', 'utf8').includes('پیگیری غیبت'), 'جست‌وجوی سراسری پیگیری را پیدا نمی‌کند');
+  const att = readFileSync('screens/Attendance.tsx', 'utf8');
+  assert.ok(att.includes('pendingFollowUps') && att.includes("navigate('FollowUp')"), 'نوار «غایب بدون پیگیری» در صفحهٔ حضور نیست');
+  assert.ok(readFileSync('screens/FollowUp.tsx', 'utf8').includes('sms:'), 'پیام آماده به پیامک گوشی وصل نشده');
+});
+
+test('پیگیری غیبت: در ذخیره‌سازی و مهاجرت بخش مستقل دارد', () => {
+  const persistence = readFileSync('lib/store/persistence.ts', 'utf8');
+  assert.ok(persistence.includes("'followups'"), 'بخش followups در فهرست بخش‌ها نیست');
+  const migrateSrc = readFileSync('lib/model/migrate.ts', 'utf8');
+  assert.ok(migrateSrc.includes('followups'), 'مهاجرت داده‌های قدیمی followups را نمی‌سازد');
+  const base: any = seed();
+  assert.ok(Array.isArray(base.followups), 'قالب اولیه باید آرایهٔ خالی followups داشته باشد');
+  // شمارهٔ فارسی → ارقام انگلیسی برای sms:/tel:
+  assert.equal(normalizePhone('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789');
+  assert.equal(normalizePhone('0912-345-6789'), '09123456789');
+  assert.equal(normalizePhone(undefined), '');
 });
 
 for (const t of tests) {

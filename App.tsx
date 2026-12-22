@@ -40,6 +40,7 @@ import { More } from './screens/More';
 import { Exams } from './screens/Exams';
 import { Meetings } from './screens/Meetings';
 import { Visits } from './screens/Visits';
+import { FollowUp } from './screens/FollowUp';
 import { Councils } from './screens/Councils';
 import { CouncilDetail } from './screens/CouncilDetail';
 import { ClassVisitScreen } from './screens/ClassVisit';
@@ -286,6 +287,7 @@ function Shell() {
       case 'Schedule': return <Schedule onBack={goBack} />;
       case 'Meetings': return <Meetings onBack={goBack} />;
       case 'Visits': return <Visits onBack={goBack} />;
+      case 'FollowUp': return <FollowUp onBack={goBack} />;
       case 'Councils': return <Councils onBack={goBack} open={(id) => navigate('CouncilDetail', { id })} />;
       case 'CouncilDetail': return <CouncilDetail councilId={top.params.id} onBack={goBack} />;
       case 'ClassVisit': return <ClassVisitScreen onBack={goBack} />;

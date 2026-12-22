@@ -6,6 +6,8 @@ import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useToast } from '../components/kit/snackbar';
+import { useNav } from '../lib/nav';
+import { absenteesOn } from '../lib/domain/followup';
 import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
 import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa } from '../lib/voice';
@@ -37,6 +39,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const insets = useSafeAreaInsets();
   const { data, update, logEvent } = useStore();
   const toast = useToast();
+  const nav = useNav();
   const { contentWidth } = useLayout();
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
   const [offset, setOffset] = useState(0); // days from today
@@ -71,6 +74,11 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   const counts = useMemo(() => countStatuses(dayData), [dayData]);
+  /** غایبان امروزِ همین کلاس که هنوز پیگیری نشده‌اند — حلقهٔ «ثبت ← اطلاع به ولی» */
+  const pendingFollowUps = useMemo(
+    () => absenteesOn(data, key).filter((r) => r.classId === classId && !r.status).length,
+    [data, key, classId],
+  );
 
   // ---------- Voice ----------
   const [voiceOpen, setVoiceOpen] = useState(false);
@@ -218,6 +226,24 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
             </View>
+
+            {pendingFollowUps > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="پیگیری غیبت‌های امروز"
+                onPress={() => nav?.navigate('FollowUp')}
+                style={{ marginBottom: 12, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.warning, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}
+              >
+                <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="alert-circle-outline" size={18} color={theme.warning} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <T weight="800" size={13.5}>{toFa(pendingFollowUps)} غایب بدون پیگیری</T>
+                  <T size={11.5} color={theme.muted}>پیام آماده به ولی، تماس و ثبت نتیجه — یک لمس</T>
+                </View>
+                <Ionicons name="chevron-back" size={18} color={theme.muted} />
+              </Pressable>
+            ) : null}
 
             {/* تهیه گزارش: روز، هفته، ماه یا بازهٔ دلخواه */}
             <Pressable
