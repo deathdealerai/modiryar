@@ -686,7 +686,7 @@ test('آموزش: گام‌ها کامل، یگانه و دارای دکمه‌�
   assert.equal(ids.size, TOUR_STEPS.length);
   TOUR_STEPS.forEach((s) => {
     assert.ok(s.title.length > 3 && s.body.length > 20, s.id);
-    assert.ok(!s.target || KNOWN_TOUR_TARGETS.includes(s.target), s.target);
+    assert.ok(!s.target || KNOWN_TOUR_TARGETS.includes(s.target), String(s.target ?? ''));
   });
   assert.equal(TOUR_STEPS[TOUR_STEPS.length - 1].id, 'done');
   // هر پنج تب و صفحهٔ تنظیمات در آموزش پوشش داده شده باشند
