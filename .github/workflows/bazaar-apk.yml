@@ -239,6 +239,14 @@ jobs:
           fi
           echo "### اثر انگشت App Bundle: \`$GOT\`" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: دروازهٔ سلامت APK (بسته/نسخه/هم‌ترازی ۱۶KB/امضا)
+        if: steps.key.outputs.format == 'apk' || steps.key.outputs.format == 'both'
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.EXPECTED_CERT_SHA256 }}
+        run: |
+          pip install --quiet androguard
+          python3 scripts/verify-apk.py dist-apk/*.apk
+
       - name: بارگذاری APK
         if: steps.key.outputs.format == 'apk' || steps.key.outputs.format == 'both'
         uses: actions/upload-artifact@v4
