@@ -1,0 +1,60 @@
+# =============================================================================
+#  مدیریار — نصب‌کنندهٔ ویندوز (Electron) از همان بیلد وب
+#
+#  چرا؟ نسخهٔ ویندوز فقط یک پوستهٔ Electron روی خروجی وب است؛ ساختنش روی
+#  ویندوز واقعی انجام می‌شود تا نصب‌کنندهٔ NSIS و نسخهٔ پرتابل درست امضا/بسته شود.
+#  اجرا: Actions → «نسخهٔ ویندوز (نصب‌کننده)» → Run workflow
+# =============================================================================
+name: نسخهٔ ویندوز (نصب‌کننده)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'نسخه (خالی = از app.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: نصب وابستگی‌ها
+        run: npm ci --no-audit --no-fund
+
+      - name: ساخت بیلد وب
+        run: npm run build:web
+
+      - name: کپی بیلد وب در پوستهٔ دسکتاپ
+        shell: bash
+        run: |
+          rm -rf desktop/app
+          cp -r dist desktop/app
+          node -e "const f='desktop/package.json';const p=require('./'+f);p.version=require('./app.json').expo.version;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+          echo "نسخهٔ دسکتاپ: $(node -p "require('./desktop/package.json').version")"
+
+      - name: ساخت نصب‌کننده و نسخهٔ پرتابل
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist:win
+
+      - name: بارگذاری خروجی
+        uses: actions/upload-artifact@v4
+        with:
+          name: modiryar-windows
+          path: |
+            desktop/out/*.exe
+            desktop/out/*.blockmap
+          if-no-files-found: error
+          retention-days: 30

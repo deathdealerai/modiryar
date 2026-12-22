@@ -1,0 +1,74 @@
+{
+  "name": "modiryar-desktop",
+  "productName": "Modiryar",
+  "version": "1.3.0",
+  "description": "مدیریار — دستیار مدیر مدرسه (نسخهٔ ویندوز)",
+  "author": {
+    "name": "Mehdi Hemmati",
+    "email": "deathdealerai@users.noreply.github.com"
+  },
+  "homepage": "https://modiryar-app.vercel.app",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "ir.moallemaneha.modiryar",
+    "productName": "Modiryar",
+    "copyright": "© 1405 Mehdi Hemmati",
+    "directories": {
+      "output": "out",
+      "buildResources": "."
+    },
+    "files": [
+      "server.js",
+      "icon.png",
+      "app/**/*"
+    ],
+    "asar": true,
+    "compression": "maximum",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "legalTrademarks": "مدیریار",
+      "requestedExecutionLevel": "asInvoker",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "مدیریار",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Modiryar-Setup-${version}.exe",
+      "installerLanguages": [
+        "en_US"
+      ],
+      "language": "1033"
+    },
+    "portable": {
+      "artifactName": "Modiryar-Portable-${version}.exe"
+    }
+  }
+}

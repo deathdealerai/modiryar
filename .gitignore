@@ -44,3 +44,7 @@ dist-apk/
 
 # بسته‌های آمادهٔ انتشار (حجیم) — در گوگل‌درایو نگه‌داری می‌شوند
 release/
+# نسخهٔ دسکتاپ
+desktop/node_modules/
+desktop/out/
+desktop/app/
