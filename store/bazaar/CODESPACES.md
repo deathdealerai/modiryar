@@ -94,12 +94,7 @@ bash scripts/build-bazaar-apk.sh
 
 ## (اختیاری) اگر خواستی ورک‌فلوی Actions را هم درست کنی
 
-داخل همان Codespace، در ترمینال:
-```bash
-bash tools/install-workflow.sh
-git add -A && git commit -m "ورک‌فلو ساخت APK بازار"
-git push
-```
+ورک‌فلوی Actions از قبل داخل مخزن است (`.github/workflows/bazaar-apk.yml`)، پس کاری لازم نیست.
 از داخل Codespace، حساب خودت احراز هویت شده است، پس محدودیت «workflow scope» که در
 رایانهٔ من بود اینجا وجود ندارد. بعد در گیت‌هاب: **Actions → APK کافه‌بازار → Run workflow**.
 

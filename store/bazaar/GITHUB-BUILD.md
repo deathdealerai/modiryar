@@ -19,7 +19,7 @@
 ## قدم ۱ — ساختن فایل ورک‌فلو (۲ دقیقه)
 
 1. این نشانی را در مرورگر باز کن:
-   `https://raw.githubusercontent.com/deathdealerai/modiryar/main/BAZAAR-WORKFLOW-pending.yml`
+   `https://raw.githubusercontent.com/deathdealerai/modiryar/main/.github/workflows/bazaar-apk.yml`
 2. **Ctrl+A** بعد **Ctrl+C** (کل متن کپی می‌شود).
 3. برو به مخزن: `https://github.com/deathdealerai/modiryar`
 4. **Add file → Create new file**

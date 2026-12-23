@@ -1280,7 +1280,6 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
     'store/bazaar/feature-graphic.png',
     'scripts/setup-android.sh',
     'scripts/build-bazaar-apk.sh',
-    'tools/store-screenshots.py',
     'web/privacy.html',
   ];
   for (const f of must) assert.ok(existsSync(f), `فایل بستهٔ انتشار نیست: ${f}`);

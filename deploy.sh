@@ -99,7 +99,7 @@ step "آماده‌سازی پوشهٔ انتشار (site/)"
 rm -rf site
 mkdir -p site
 cp -r dist/. site/
-cp tools/vercel-static.json site/vercel.json
+# vercel.json از قبل داخل dist (توسط inject-offline.sh) هست
 # .vercel قبلی پروژهٔ ناخواسته می‌سازد
 rm -rf site/.vercel
 ok "site/ با $(find site -type f | wc -l) فایل و vercel.json ایستا آماده شد"

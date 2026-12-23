@@ -116,9 +116,7 @@ bash scripts/build-bazaar-apk.sh       # ساخت APK امضاشده
 راهنمای کامل و کلیک‌به‌کلیک: [`GITHUB-BUILD.md`](GITHUB-BUILD.md) (مصرف اینترنت ≈ ۷۰ مگابایت).
 خلاصه:
 
-1. در گیت‌هاب → مخزن `modiryar` → **Add file → Create new file** → نامش را بگذار
-   `.github/workflows/bazaar-apk.yml` و محتوای فایل `BAZAAR-WORKFLOW-pending.yml` را داخلش paste کن → **Commit**.
-   (این فایل در ریشه گذاشته شده چون توکن فعلی گیت‌هاب اجازهٔ ساخت workflow را نداشت؛ از رابط وب این محدودیت را ندارد.)
+1. ورک‌فلوی ساخت از قبل در `.github/workflows/bazaar-apk.yml` هست؛ کاری لازم نیست.
 2. **Settings → Secrets and variables → Actions → New repository secret** و این چهار مورد را بساز:
 
    | نام | مقدار |
@@ -193,8 +191,7 @@ $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging dist-apk/modiryar-1.2.0-baza
 | توجیه مجوزها | `permissions-justification.md` (کل جدول را در فیلد توضیحات بازبینی paste کن) |
 | راه‌های ارتباطی | `listing-fa.md` → «اطلاعات تماس توسعه‌دهنده» |
 
-> برای تصاویر شبکه‌های اجتماعی، نسخهٔ قاب‌دار را با `tools/store-screenshots.py` بساز.
-> برای پنل بازار همان تصاویر سادهٔ `screenshots/` را بگذار (بازار تصویر دستکاری‌شده را دوست ندارد).
+> برای پنل بازار همان تصاویر سادهٔ `screenshots-1.2.0/` را بگذار (بازار تصویر دستکاری‌شده را دوست ندارد).
 
 ---
 
@@ -241,4 +238,4 @@ $ANDROID_HOME/build-tools/36.0.0/aapt2 dump badging dist-apk/modiryar-1.2.0-baza
 - مجوزها: ۱۰ مجوز، بقیه مسدود (`blockedPermissions`).
 - `allowBackup = false` ⇒ دادهٔ مدرسه در پشتیبان ابری گوشی کپی نمی‌شود.
 - سیاست حریم خصوصی: `web/privacy.html` (روی سایت زنده: `modiryar-app.vercel.app/privacy.html`).
-- اسکریپت‌ها: `scripts/setup-android.sh` · `scripts/build-bazaar-apk.sh` · `tools/store-screenshots.py`
+- اسکریپت‌ها: `scripts/setup-android.sh` · `scripts/build-bazaar-apk.sh` · `scripts/verify-apk.py`

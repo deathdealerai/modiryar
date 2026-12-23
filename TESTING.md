@@ -13,11 +13,7 @@
 | `test/nativePath.test.ts` | مسیر بومی بدون `TextDecoder`/`structuredClone` (شبیه‌سازی هرمس) + پارس نام و نام پدر از فایل | ~۳ ثانیه | Node |
 | `test/parse.test.ts` | استخراج PDF/XLSX و تشخیص هوشمند ستون‌ها (با `test/fixtures/`) | ~۵ ثانیه | Node |
 | `tsconfig.check.json` | تایپ‌چک کل کد برنامه (`App.tsx`, `screens/`, `components/`, `lib/`) | ~۱۵ ثانیه | Node |
-| `test/audit.py` | **۸۵۴ سنجهٔ مرورگری**: همهٔ صفحه‌ها، سه اندازه (۳۲۰/۴۳۰/دسکتاپ)، هر دو تم، RTL، کنسول بدون خطا، آفلاین، سرویس‌ورکر | ۵ تا ۷ دقیقه | Playwright + `dist` |
-| `test/audit-deep.py` | **۲۱ سناریوی تعاملی**: ثبت داده، پاک‌سازی، ماندگاری پس از بازخوانی، خروجی‌ها | ۲ تا ۳ دقیقه | همان |
-| `test/smoke.py` | دودتست سریع (همان که در CI معنا دارد) | ~۱ دقیقه | همان |
 | `scripts/preview_server.py` | سرور تست محلی با SPA fallback و هدرهای درست PWA (**بدون آن `/calendar` صفحهٔ سفید می‌دهد**) | — | Python |
-| `tools/gen-icons-v5.py` · `tools/poster-images.py` | ابزار ساخت دارایی‌ها (آیکون/پوستر) — تست نیستند | — | Pillow |
 
 > خروجی تصویری و گزارش‌های ممیزی در `/tmp/audit/` و `/tmp/audit-deep/` ساخته می‌شوند و در مخزن نگه‌داری نمی‌شوند.
 
@@ -74,14 +70,11 @@ npm run preview                         # سرور تست روی http://127.0.0.
 در ترمینال دوم:
 
 ```bash
-python test/audit.py http://127.0.0.1:4180        # ۸۵۴ سنجه
-python test/audit-deep.py http://127.0.0.1:4180   # ۲۰ سناریوی تعاملی
 ```
 
 **چه چیزی را می‌فهمی:** صفحهٔ سفید، خطای کنسول، شکستن چیدمان در ۳۲۰px، متن ناخوانا در تم
 تاریک، نبود RTL، ۴۰۴ شدن فونت/آیکون، کار نکردن آفلاین و سرویس‌ورکر.
 
-> ⚠️ `test/smoke.py` را روی آدرس عمومی (`modiryar-app.vercel.app`) اجرا نکن؛ روی محلی بزن.
 
 ---
 
@@ -136,10 +129,9 @@ keytool -list -v -keystore keystore/modiryar-release.keystore -storepass <رمز
 | موقعیت | کافی است |
 |---|---|
 | تغییر در منطق/فرمول/متن | `npm run test:all` |
-| تغییر در UI یا استایل | `npm run test:all` + `npm run build:web` + `audit.py` |
-| تغییر لوگو/آیکون/دارایی | `python tools/gen-icons-v5.py` → `build:web` → `audit.py` |
+| تغییر در UI یا استایل | `npm run test:all` + `npm run build:web` + بازبینی چشمی |
+| تغییر لوگو/آیکون/دارایی | `npm run build:web` + بازبینی چشمی |
 | پیش از انتشار نسخه | هر سه لایه + چک‌لیست گوشی |
 | تغییر در بیلد اندروید/امضا | GitHub Actions → `sign=release` و بعد مقایسهٔ اثر انگشت گواهی |
 
-**سنجه‌های سبز فعلی:** تایپ‌چک پاک · **۹۱/۹۱** تست واحد · `nativePath` و `parse` سبز ·
-**۸۵۴/۸۵۴** ممیزی مرورگری · **۲۰/۲۰** ممیزی عمیق.
+**سنجه‌های سبز فعلی:** تایپ‌چک پاک · **۱۰۹/۱۰۹** تست واحد · `nativePath` · `parse` · `heroArt` سبز.

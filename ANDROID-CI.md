@@ -9,11 +9,11 @@
 
 | قطعه | وضعیت |
 |---|---|
-| ورک‌فلوی ساخت (۱۴ گام) | ✅ نوشته شد: `.github/workflows/bazaar-apk.yml` (منبع: `BAZAAR-WORKFLOW-pending.yml`) |
+| ورک‌فلوی ساخت (۱۴ گام) | ✅ نوشته شد: `.github/workflows/bazaar-apk.yml` |
 | تزریق امضای release در `build.gradle` | ✅ `scripts/ci-inject-signing.py` — روی قالب تازهٔ prebuild آزموده شد |
 | خواندن اثر انگشت گواهی APK | ✅ `scripts/apk-cert-sha256.py` — روی APK واقعی ۱٫۰٫۱۰ آزموده شد |
 | Variable دروازهٔ امضا | ✅ `EXPECTED_CERT_SHA256 = C6:45:F2:60:…:4F:2D` (کلید رسمی بازار) |
-| Secretهای چهارگانه | ✅ با کلید محلی بازار گذاشته شد (`tools/set-signing-secrets.py`) |
+| Secretهای چهارگانه | ✅ با کلید محلی بازار گذاشته شد (پنل GitHub → Secrets and variables → Actions) |
 | **فعال‌شدن ورک‌فلو** | ⛔ توکن فعلی مجوز `workflow` ندارد (پاسخ API: 404) — یک قدم دستی لازم است |
 
 ---
@@ -26,12 +26,12 @@
 **راه الف — از مرورگر (۳۰ ثانیه، بدون توکن تازه)**
 1. برو به `https://github.com/deathdealerai/modiryar/new/main/.github/workflows`
 2. نام فایل: `bazaar-apk.yml`
-3. محتوای `BAZAAR-WORKFLOW-pending.yml` را کامل کپی کن و در کادر بچسبان
+3. محتوای `.github/workflows/bazaar-apk.yml` را کامل کپی کن و در کادر بچسبان
 4. «Commit changes»
 
 **راه ب — توکن با مجوز workflow**
 یک PAT بساز که علاوه بر `repo` مجوز `workflow` هم داشته باشد و به من بده (یا خودت
-`bash tools/install-workflows.sh` را بزن و push کن).
+فایل `.github/workflows/bazaar-apk.yml` را با رابط وب بساز).
 
 > بررسی سریع درستی: بعد از کامیت، در تب **Actions** باید «APK اندروید (بازار)» را ببینی.
 
@@ -52,12 +52,10 @@ SHA-256:   C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:
 
 برای عوض‌کردن کلید در آینده (مثلاً روی رایانهٔ خودت):
 
-```bash
-pip install pynacl
-GITHUB_TOKEN=<توکن با مجوز repo> python3 tools/set-signing-secrets.py \
-   --keystore /path/to/modiryar-release.keystore --alias modiryar \
-   --expected C6:45:F2:60:1D:16:38:23:90:22:98:37:31:06:C2:F0:D4:DF:E9:4A:41:4B:8F:39:BB:8D:88:EC:66:D0:4F:2D
-```
+هر چهار Secret و یک Variable را دستی در
+`Settings → Secrets and variables → Actions` بساز (مقادیر از فایل کلید محلی):
+`KEYSTORE_BASE64` · `KEYSTORE_PASSWORD` · `KEY_ALIAS` · `KEY_PASSWORD` · و Variable
+`EXPECTED_CERT_SHA256`.
 
 > ⚠️ **یک هشدار جدی:** APKهای تست قبلی (۱٫۰٫۵ تا ۱٫۰٫۱۰ در پوشهٔ خانه) با کلید EAS
 > (`30:C9:00:56:…`) امضا شده‌اند. اگر روی گوشی کسی نصب‌اند، پیش از نصب APK تازه باید

@@ -15,7 +15,7 @@
 #     EXPECTED_CERT_SHA256 = اثر انگشت SHA-256 گواهی نسخهٔ منتشرشده
 #     (اگر APK با گواهی دیگری امضا شده باشد، کار پیش از هر بارگذاری شکست می‌خورد)
 #
-#  ساخت سریع Secretها بدون دست‌زدن به پنل:  bash tools/set-signing-secrets.sh
+#  ساخت Secretها: Settings → Secrets and variables → Actions (دستی)
 #
 #  نکته: کلید امضا هرگز در مخزن گذاشته نمی‌شود؛ فقط از Secret خوانده می‌شود.
 # =============================================================================
@@ -85,7 +85,7 @@ jobs:
           fi
           if [ "$SIGN" = "release" ] && [ -z "$KS" ]; then
             echo "::error title=کلید امضا تنظیم نشده::Secret به نام KEYSTORE_BASE64 خالی است."
-            echo "راه سریع: bash tools/set-signing-secrets.sh (یا پنل GitHub → Secrets)"
+            echo "Secretها را در پنل GitHub → Settings → Secrets بساز"
             echo "برای آزمون خط تولید بدون کلید: این ورک‌فلو را با sign=debug اجرا کن."
             exit 1
           fi
