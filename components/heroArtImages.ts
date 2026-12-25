@@ -1,6 +1,6 @@
 /**
  * نگاشت hue → فایل تصویرسازی (require باید حرفی/ثابت باشد تا Metro باندل کند).
- * ساخت فایل‌ها: `python3 tools/recolor-hero.py`
+ * تصاویر در `assets/hero/` نگه‌داری می‌شوند (روشن و تیره برای هر رنگ).
  */
 export const HERO_IMAGES: { light: Record<number, unknown>; dark: Record<number, unknown> } = {
   light: {
