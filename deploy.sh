@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  مدیریار — انتشار یک‌مرحله‌ای (Build → Deploy → Verify → Poster/QR → APK)
+#  مدیریار — انتشار یک‌مرحله‌ای (Build → Deploy → Verify → APK)
 #
 #  استفاده:
 #     bash deploy.sh                        # بیلد وب + انتشار روی Vercel + بررسی زنده
@@ -8,7 +8,6 @@
 #     bash deploy.sh --apk                  # همان + ساخت APK با EAS (نیازمند EXPO_TOKEN)
 #     bash deploy.sh --dry-run              # بیلد و بررسی محلی، بدون آپلود
 #     bash deploy.sh --skip-typecheck       # رد کردن tsc
-#     bash deploy.sh --no-poster            # بدون بازتولید پوستر
 #
 #  کلیدها (از محیط یا فایل .deploy.env در همین پوشه):
 #     VERCEL_TOKEN     اجباری برای انتشار  (https://vercel.com/account/tokens)
@@ -44,14 +43,13 @@ die()  { emit "$R$B✗ $*$N"; exit 1; }
 say()  { emit "    $*"; }
 
 # ---------- آرگومان‌ها ---------------------------------------------------------
-DOMAIN=""; DO_APK=0; SKIP_TYPECHECK=0; DRY=0; DO_POSTER=1
+DOMAIN=""; DO_APK=0; SKIP_TYPECHECK=0; DRY=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --domain)         [ -n "${2:-}" ] || die "مقدار --domain داده نشد"; DOMAIN="$2"; shift 2 ;;
     --domain=*)       DOMAIN="${1#*=}"; [ -n "$DOMAIN" ] || die "مقدار --domain داده نشد"; shift ;;
     --apk)            DO_APK=1; shift ;;
     --skip-typecheck) SKIP_TYPECHECK=1; shift ;;
-    --no-poster)      DO_POSTER=0; shift ;;
     --dry-run)        DRY=1; shift ;;
     -h|--help)        sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *)                die "آرگومان ناشناخته: $1  (با --help راهنما را ببین)" ;;
@@ -203,21 +201,7 @@ case "$INSET_RC" in
   *) warn "سنجش حاشیه هشدار داد (کد $INSET_RC)"; FAIL=$((FAIL+1)) ;;
 esac
 
-# ---------- ۶) پوستر و QR با دامنهٔ نهایی -------------------------------------
-if [ "$DO_POSTER" -eq 1 ] && [ "$DRY" -eq 0 ]; then
-  if [ -z "$DOMAIN" ]; then
-    warn "دامنه تعیین نشده (--domain) — پوستر/QR بازتولید نشد"
-  elif [ -f "$ROOT/poster/render_variants.py" ]; then
-    step "بازتولید پوستر/استوری/PDF و QR با دامنهٔ https://$DOMAIN/"
-    ( cd "$ROOT/poster" && PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/opt/playwright/browsers}" \
-        python3 render_variants.py "https://$DOMAIN/" )
-    ok "پوسترها با QR دامنهٔ نهایی بازتولید شدند ($ROOT/poster)"
-  else
-    warn "poster/render_variants.py در مخزن نیست — پرش"
-  fi
-fi
-
-# ---------- ۷) APK -------------------------------------------------------------
+# ---------- ۶) APK -------------------------------------------------------------
 if [ "$DO_APK" -eq 1 ]; then
   if [ "$DRY" -eq 1 ]; then
     warn "dry-run: ساخت APK رد شد (هیچ بیلدی روی EAS صف نشد)"

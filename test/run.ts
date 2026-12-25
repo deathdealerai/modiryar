@@ -1605,11 +1605,11 @@ test('آیکون‌های همهٔ پلتفرم‌ها با آیکون اصلی 
   assert.equal(winPng.width, 512, 'آیکون ویندوز (png) باید ۵۱۲ پیکسل باشد');
   check('ویندوز/icon.png', winPng);
   const icoImages = decodeIco(readFileSync('desktop/icon.ico'));
-  const icoSizes = icoImages.map((im) => im.width).sort((a, b) => a - b);
+  const icoSizes = new Set(icoImages.map((im) => im.width));
   for (const s of [16, 24, 32, 48, 64, 128, 256]) {
-    assert.ok(icoSizes.includes(s), `اندازهٔ ${s} در desktop/icon.ico نیست (موجود: ${icoSizes.join(', ')})`);
+    assert.ok(icoSizes.has(s), `اندازهٔ ${s} در desktop/icon.ico نیست (موجود: ${[...icoSizes].join(', ')})`);
   }
-  icoImages.forEach((im, i) => check(`ویندوز/icon.ico[${i}] (${im.width}px)`, im));
+  icoImages.forEach((im, i) => check(`ویندوز/icon.ico[${i}]`, im));
 });
 
 test('لایه‌های آیکون تطبیقی اندروید با آیکون اصلی هم‌خوان‌اند', () => {
@@ -1637,11 +1637,8 @@ test('لایه‌های آیکون تطبیقی اندروید با آیکون �
   }
 
   // پیش‌زمینه با پس‌زمینه ترکیب می‌شود و باید آیکون اصلی را بسازد (شفاف یا مات)
-  let visible = 0;
-  for (let i = 0; i < fg.data.length; i += 4) {
-    if (fg.data[i + 3] > 200) visible++;
-  }
   const total = fg.width * fg.height;
+  const visible = Array.from({ length: total }, (_, i) => fg.data[i * 4 + 3]).filter((a) => a > 200).length;
   assert.ok(visible > total * 0.01, 'پیش‌زمینهٔ آیکون تطبیقی خالی است');
   const composite: Rgba = { width: fg.width, height: fg.height, data: new Uint8Array(fg.data.length) };
   for (let i = 0; i < fg.data.length; i += 4) {
