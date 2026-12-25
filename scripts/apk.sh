@@ -9,7 +9,7 @@
 #     bash scripts/apk.sh --download-only # فقط آخرین بیلد موفق را دانلود کن
 #
 #  کلید لازم: EXPO_TOKEN  →  https://expo.dev/settings/access-tokens
-#  پروژهٔ EAS: 552f0665-e30d-4f11-9ea9-97bc22a22809  (ir.moallemaneha.modiryar)
+#  پروژهٔ EAS و بستهٔ برنامه از app.json خوانده می‌شوند (extra.eas.projectId و android.package).
 #
 #  اگر EXPO_TOKEN نداری، دو راه دیگر:
 #     ۱) کد را روی GitHub بگذار؛ .github/workflows آماده خودش APK می‌سازد (Secret: EXPO_TOKEN)
@@ -35,7 +35,7 @@ for a in "$@"; do
     --profile=*) PROFILE="${a#*=}" ;;
     --no-wait) WAIT=0 ;;
     --download-only) DOWNLOAD_ONLY=1 ;;
-    -h|--help) sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^#//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "آرگومان ناشناخته: $a" ;;
   esac
 done
@@ -77,7 +77,8 @@ if isinstance(d,list) and d:
 ")"
 if [ -n "$URL" ]; then
   EXT=apk; [ "$PROFILE" = "production" ] && EXT=aab
-  OUT="builds/modiryar-1.0.1-$PROFILE.$EXT"
+  APP_VER="$(python3 -c "import json;print(json.load(open('app.json'))['expo']['version'])" 2>/dev/null || echo 'latest')"
+  OUT="builds/modiryar-$APP_VER-$PROFILE.$EXT"
   say "منبع: $URL"
   curl -sSL --retry 3 -o "$OUT" "$URL" && ok "ذخیره شد: $OUT ($(du -h "$OUT" | cut -f1))"
   say "نصب روی گوشی: فایل را منتقل کن و اجازهٔ «نصب از منابع نامشخص» بده."

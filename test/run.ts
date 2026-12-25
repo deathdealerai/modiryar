@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
+import { decodePng, decodeIco, flatten, averageGrid, gridDiff, type Rgba } from './png';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
 import { filterYear, inYear } from '../lib/yearFilter';
@@ -1545,6 +1546,123 @@ test('پیگیری غیبت: در ذخیره‌سازی و مهاجرت بخش �
   assert.equal(normalizePhone('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789');
   assert.equal(normalizePhone('0912-345-6789'), '09123456789');
   assert.equal(normalizePhone(undefined), '');
+});
+
+test('تنظیمات Vercel وب و ریشه یکی است', () => {
+  const root = JSON.parse(readFileSync('vercel.json', 'utf8'));
+  const web = JSON.parse(readFileSync('web/vercel.json', 'utf8'));
+  // نسخهٔ وب هنگام ساخت در dist/vercel.json کپی می‌شود و در انتشار ایستا به کار می‌رود؛
+  // پس باید همان بازنویسی‌ها و هدرهای ریشه را داشته باشد.
+  assert.deepStrictEqual(web.rewrites, root.rewrites, 'rewrites وب با ریشه فرق دارد');
+  assert.deepStrictEqual(web.headers, root.headers, 'headers وب با ریشه فرق دارد (امنیت/کش)');
+  assert.deepStrictEqual(Object.keys(web).sort(), ['headers', 'rewrites'], 'فیلد اضافه‌ای در web/vercel.json نیست');
+  assert.ok(readFileSync('inject-offline.sh', 'utf8').includes('$SRC/vercel.json'), 'inject-offline باید web/vercel.json را کپی کند');
+});
+
+/* ------------------- هم‌خوانی آیکون همهٔ پلتفرم‌ها ------------------- */
+test('آیکون‌های همهٔ پلتفرم‌ها با آیکون اصلی هم‌خوان‌اند', () => {
+  const mainPath = 'assets/icon.png';
+  const main = decodePng(readFileSync(mainPath));
+  assert.equal(main.width, main.height, 'آیکون اصلی باید مربع باشد');
+  assert.ok(main.width >= 1024, `آیکون اصلی باید حداقل ۱۰۲۴ پیکسل باشد (فعلی: ${main.width})`);
+  const mainGrid = averageGrid(main, 16);
+
+  const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+  assert.equal(app.icon, './' + mainPath, 'app.json باید به assets/icon.png اشاره کند');
+  assert.ok(existsSync(app.web.favicon), 'فاوآیکون app.json وجود ندارد');
+  const manifest = JSON.parse(readFileSync('web/manifest.webmanifest', 'utf8'));
+  for (const ic of manifest.icons) {
+    assert.ok(existsSync('web' + ic.src), `آیکون مانیفست وجود ندارد: ${ic.src}`);
+  }
+
+  // آیکون‌های هم‌اندازه/بازاندازه‌شده: باید خیلی نزدیک به آیکون اصلی باشند
+  const check = (label: string, img: Rgba, maxDiff = 6) => {
+    assert.ok(img.width === img.height && img.width >= 16, `${label}: باید مربع و حداقل ۱۶ پیکسل باشد`);
+    const diff = gridDiff(mainGrid, averageGrid(flatten(img), 16));
+    assert.ok(diff <= maxDiff, `${label}: طرحش با آیکون اصلی فرق دارد (اختلاف ${diff.toFixed(1)} از ${maxDiff})`);
+  };
+
+  // iOS = خود آیکون اصلی؛ اندروید قدیمی هم همین فایل است
+  // وب (PWA): همهٔ اندازه‌ها؛ ماسک‌دار کمی حاشیه دارد پس سقفش بازتر است
+  const webDir = 'web/icons/v4';
+  const webIcons = readdirSync(webDir).filter((f: string) => f.endsWith('.png')).sort();
+  assert.ok(webIcons.length >= 10, `آیکون‌های وب کم است: ${webIcons.length}`);
+  for (const f of webIcons) {
+    const id = readFileSync(`${webDir}/${f}`);
+    const img = decodePng(id);
+    check(`وب/${f}`, img, f.startsWith('maskable-') ? 12 : 6);
+    const m = /^icon-(\d+)\.png$/.exec(f);
+    if (m) assert.equal(img.width, Number(m[1]), `اندازهٔ ${f} با نامش یکی نیست`);
+  }
+
+  // فروشگاه کافه‌بازار
+  const store = decodePng(readFileSync('store/bazaar/icon-512.png'));
+  assert.equal(store.width, 512, 'آیکون فروشگاه باید ۵۱۲ پیکسل باشد');
+  check('فروشگاه/icon-512.png', store);
+
+  // ویندوز: icon.png و همهٔ تصویرهای داخل icon.ico
+  const winPng = decodePng(readFileSync('desktop/icon.png'));
+  assert.equal(winPng.width, 512, 'آیکون ویندوز (png) باید ۵۱۲ پیکسل باشد');
+  check('ویندوز/icon.png', winPng);
+  const icoImages = decodeIco(readFileSync('desktop/icon.ico'));
+  const icoSizes = icoImages.map((im) => im.width).sort((a, b) => a - b);
+  for (const s of [16, 24, 32, 48, 64, 128, 256]) {
+    assert.ok(icoSizes.includes(s), `اندازهٔ ${s} در desktop/icon.ico نیست (موجود: ${icoSizes.join(', ')})`);
+  }
+  icoImages.forEach((im, i) => check(`ویندوز/icon.ico[${i}] (${im.width}px)`, im));
+});
+
+test('لایه‌های آیکون تطبیقی اندروید با آیکون اصلی هم‌خوان‌اند', () => {
+  const app = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+  const ad = app.android.adaptiveIcon;
+  assert.ok(ad.foregroundImage && ad.backgroundImage && ad.monochromeImage, 'لایه‌های آیکون تطبیقی در app.json کامل نیست');
+  assert.equal(ad.foregroundImage, './assets/android-icon-foreground.png');
+  assert.equal(ad.backgroundImage, './assets/android-icon-background.png');
+  assert.equal(ad.monochromeImage, './assets/android-icon-monochrome.png');
+
+  const fg = decodePng(readFileSync('assets/android-icon-foreground.png'));
+  const bg = decodePng(readFileSync('assets/android-icon-background.png'));
+  const mono = decodePng(readFileSync('assets/android-icon-monochrome.png'));
+  assert.equal(fg.width, fg.height, 'پیش‌زمینه باید مربع باشد');
+  assert.equal(bg.width, fg.width, 'پس‌زمینه باید هم‌اندازهٔ پیش‌زمینه باشد');
+  assert.equal(mono.width, fg.width, 'آیکون تک‌رنگ باید هم‌اندازهٔ پیش‌زمینه باشد');
+
+  // پس‌زمینه باید یک رنگ یکدست برابر رنگ app.json باشد
+  const hex = String(ad.backgroundColor).replace('#', '');
+  const want = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+  for (let i = 0; i < bg.data.length; i += 4) {
+    assert.ok(bg.data[i + 3] > 250, 'پس‌زمینهٔ آیکون تطبیقی باید کاملاً مات باشد');
+    const d = Math.abs(bg.data[i] - want[0]) + Math.abs(bg.data[i + 1] - want[1]) + Math.abs(bg.data[i + 2] - want[2]);
+    assert.ok(d <= 6, `رنگ پس‌زمینهٔ آیکون تطبیقی با ${ad.backgroundColor} یکی نیست`);
+  }
+
+  // پیش‌زمینه با پس‌زمینه ترکیب می‌شود و باید آیکون اصلی را بسازد (شفاف یا مات)
+  let visible = 0;
+  for (let i = 0; i < fg.data.length; i += 4) {
+    if (fg.data[i + 3] > 200) visible++;
+  }
+  const total = fg.width * fg.height;
+  assert.ok(visible > total * 0.01, 'پیش‌زمینهٔ آیکون تطبیقی خالی است');
+  const composite: Rgba = { width: fg.width, height: fg.height, data: new Uint8Array(fg.data.length) };
+  for (let i = 0; i < fg.data.length; i += 4) {
+    const a = fg.data[i + 3] / 255;
+    for (let k = 0; k < 3; k++) composite.data[i + k] = Math.round(fg.data[i + k] * a + bg.data[i + k] * (1 - a));
+    composite.data[i + 3] = 255;
+  }
+  const mainGrid = averageGrid(decodePng(readFileSync('assets/icon.png')), 16);
+  const diff = gridDiff(mainGrid, averageGrid(composite, 16));
+  assert.ok(diff <= 12, `ترکیب پیش‌زمینه و پس‌زمینه با آیکون اصلی فرق دارد (اختلاف ${diff.toFixed(1)})`);
+
+  // آیکون تک‌رنگ: تک‌رنگ (خاکستری) با بخش شفاف و بخش روشن
+  let monoTransparent = 0, monoOpaque = 0;
+  for (let i = 0; i < mono.data.length; i += 4) {
+    const r = mono.data[i], g = mono.data[i + 1], b = mono.data[i + 2];
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 8, 'آیکون تک‌رنگ نباید رنگ داشته باشد');
+    if (mono.data[i + 3] < 10) monoTransparent++;
+    if (mono.data[i + 3] > 200) monoOpaque++;
+  }
+  assert.ok(monoTransparent > total * 0.5, 'آیکون تک‌رنگ باید زمینهٔ شفاف داشته باشد');
+  assert.ok(monoOpaque > total * 0.02 && monoOpaque < total * 0.35, `نسبت بخش روشن آیکون تک‌رنگ غیرمنتظره است (${monoOpaque}/${total})`);
 });
 
 for (const t of tests) {
