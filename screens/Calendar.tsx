@@ -12,6 +12,7 @@ import { syncAlarms, alarmsSupported } from '../lib/alarms';
 import { schoolDaySummary } from '../lib/domain/attendance';
 import { checklistDayReport, checklistDayTouched } from '../lib/domain/checklist';
 import { ProgressBar } from '../components/motion';
+import { AttendanceReportSheet } from '../components/AttendanceReportSheet';
 
 const HOLIDAYS: Record<string, string> = {
   '01-01': 'عید نوروز', '01-02': 'عید نوروز', '01-03': 'عید نوروز', '01-04': 'عید نوروز',
@@ -48,6 +49,8 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
   const tFab = useTourTarget('cal-fab');
   /** کلید روزی که پاپ‌آپ «گزارش روز» برایش باز است */
   const [reportKey, setReportKey] = useState<string | null>(null);
+  /** شیت «گزارش حضور و غیاب مدرسه» — درخواست کاربر: ارسال گزارش کل مدرسه از تقویم */
+  const [schoolReport, setSchoolReport] = useState(false);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { data, update } = useStore();
@@ -158,6 +161,22 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" help={onHelp} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        {/* گزارش کل مدرسه — از همین‌جا آماده و ارسال می‌شود */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="گزارش حضور و غیاب مدرسه"
+          onPress={() => setSchoolReport(true)}
+          style={{ marginBottom: 12, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 10 }}
+        >
+          <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="share-social-outline" size={18} color={theme.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T weight="700" size={13.5}>گزارش حضور و غیاب مدرسه</T>
+            <T size={11.5} color={theme.muted}>متن آمادهٔ ارسال برای گروه مدرسه یا اداره — کل مدرسه</T>
+          </View>
+          <Ionicons name="chevron-back" size={18} color={theme.primary} />
+        </Pressable>
         {!!toast && (
           <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>
             <Row gap={8} style={{ alignItems: 'center' }}>
@@ -388,6 +407,13 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
           </ScrollView>
         )}
       </Sheet>
+
+      <AttendanceReportSheet
+        visible={schoolReport}
+        onClose={() => setSchoolReport(false)}
+        classId={data.classes[0]?.id}
+        defaultScope="school"
+      />
 
       <Sheet visible={open} onClose={() => setOpen(false)} title="افزودن رویداد">
         <T size={13} color={theme.muted} style={{ marginBottom: 10 }}>تاریخ: {formatJalali(view.y, view.m, selected)}</T>

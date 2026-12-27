@@ -15,6 +15,28 @@ import { toGregorian, toJalali, jalaliKey, jMonths, jMonthLength, weekDayNameOfK
 export type AttendanceState = Record<string, AttendanceDay>;
 export type RangeMode = 'day' | 'week' | 'month' | 'custom';
 
+/**
+ * دامنهٔ گزارش:
+ *   • school → کل مدرسه
+ *   • class  → یک پایه/کلاس (همان پایه‌ای که در صفحهٔ حضور انتخاب شده)
+ */
+export type ReportScope = { kind: 'school' } | { kind: 'class'; classId: string; className?: string };
+
+/** جمع ستون‌ها برای ساخت خلاصهٔ محدودشده */
+function totalsOf(rows: ClassSummary[]): AttendanceSummary['totals'] {
+  const t = rows.reduce(
+    (acc, r) => ({
+      present: acc.present + r.present,
+      absent: acc.absent + r.absent,
+      late: acc.late + r.late,
+      recorded: acc.recorded + r.recorded,
+    }),
+    { ...EMPTY, recorded: 0 },
+  );
+  return { ...t, presentPercent: percent(t.present, t.recorded) };
+}
+
+
 export type ReportRange = { from: string; to: string };
 
 export type ClassLike = { id: string; name: string; studentIds: string[] };
@@ -175,28 +197,53 @@ export function summarizeAttendance(state: AttendanceState, range: ReportRange, 
   };
 }
 
+/**
+ * خلاصه را به دامنهٔ انتخاب‌شده محدود می‌کند.
+ * برای «همین پایه» فقط ردیف همان کلاس می‌ماند و جمع‌ها از نو حساب می‌شوند،
+ * تا متنی که به اولیا/گروه مدرسه می‌رود فقط آمار همان پایه را نشان دهد.
+ */
+export function scopeSummary(summary: AttendanceSummary, scope?: ReportScope): AttendanceSummary {
+  if (!scope || scope.kind === 'school') return summary;
+  const rows = summary.classes.filter((c) => c.classId === scope.classId);
+  return { ...summary, classes: rows, totals: totalsOf(rows) };
+}
+
+/** نام پایه برای متن گزارش */
+export function scopeTitle(summary: AttendanceSummary, scope?: ReportScope): string {
+  if (!scope || scope.kind === 'school') return 'کل مدرسه';
+  const row = summary.classes.find((c) => c.classId === scope.classId);
+  return scope.className || row?.className || 'این پایه';
+}
+
 /** متن آمادهٔ اشتراک‌گذاری گزارش */
-export function buildAttendanceReportText(summary: AttendanceSummary, opts: { school?: string; manager?: string; mode?: RangeMode } = {}): string {
+export function buildAttendanceReportText(
+  summary: AttendanceSummary,
+  opts: { school?: string; manager?: string; mode?: RangeMode; scope?: ReportScope } = {},
+): string {
+  const scoped = scopeSummary(summary, opts.scope);
+  const isClass = opts.scope?.kind === 'class';
+  const title = scopeTitle(summary, opts.scope);
   const p = (n: number) => toFa(n);
   const lines: string[] = [];
   lines.push('📋 گزارش حضور و غیاب مدیریار');
   if (opts.school) lines.push(`🏫 ${opts.school}`);
   if (opts.manager) lines.push(`👤 مدیر: ${opts.manager}`);
-  lines.push(`🗓 بازه: ${rangeLabel({ from: summary.from, to: summary.to }, opts.mode)}`);
-  lines.push(`📆 روزهای دارای ثبت: ${p(summary.recordedDays)} از ${p(summary.days)}`);
+  lines.push(`📚 پایه: ${title}`);
+  lines.push(`🗓 بازه: ${rangeLabel({ from: scoped.from, to: scoped.to }, opts.mode)}`);
+  lines.push(`📆 روزهای دارای ثبت: ${p(scoped.recordedDays)} از ${p(scoped.days)}`);
   lines.push('———————————————');
-  summary.classes.forEach((c) => {
+  scoped.classes.forEach((c) => {
     if (c.recorded === 0) {
       lines.push(`▪️ ${c.className}: ثبتی ندارد`);
       return;
     }
-    lines.push(`▪️ ${c.className} — ثبت‌شده ${p(c.recorded)}`);
+    if (!isClass) lines.push(`▪️ ${c.className} — ثبت‌شده ${p(c.recorded)}`);
     lines.push(`   ✅ حاضر ${p(c.present)} · ⛔️ غایب ${p(c.absent)} · ⏰ تأخیر ${p(c.late)}`);
     lines.push(`   📊 حضور ${p(c.presentPercent)}٪`);
   });
-  const t = summary.totals;
+  const t = scoped.totals;
   lines.push('———————————————');
-  lines.push('🏫 مجموع مدرسه');
+  lines.push(isClass ? `🏫 جمع پایهٔ ${title}` : '🏫 مجموع مدرسه');
   lines.push(`✅ حاضر ${p(t.present)} · ⛔️ غایب ${p(t.absent)} · ⏰ تأخیر ${p(t.late)}`);
   lines.push(`📊 درصد حضور: ${p(t.presentPercent)}٪`);
   if (t.recorded === 0) lines.push('⚠️ در این بازه هیچ حضوری ثبت نشده است.');

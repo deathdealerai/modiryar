@@ -28,9 +28,37 @@ export type DailyMessage = {
   label: string;
 };
 
-export const MORNING_TEXT = { title: 'صبح بخیر', body: 'برنامه امروزت رو چک کردی؟' };
-export const EVENING_TEXT = { title: 'وقت بخیر!', body: 'برنامه فرداتو تنظیم کردی؟' };
-export const WEEKLY_TEXT = { title: 'گزارش هفتگی', body: 'گزارش هفته‌ای که گذشت رو نمی‌خوای؟' };
+/**
+ * متن اعلان‌ها — کوتاه، روشن و بدون واژه‌های اضافی.
+ * (اصلاح درخواست کاربر: هیچ واژهٔ زائد/غلط تایپی در متن اعلان نباشد)
+ */
+export const MORNING_TEXT = { title: 'صبح بخیر', body: 'برنامهٔ امروزت رو چک کردی؟' };
+export const EVENING_TEXT = { title: 'وقت بخیر', body: 'برنامهٔ فردا رو تنظیم کردی؟' };
+export const WEEKLY_TEXT = { title: 'گزارش هفتگی', body: 'گزارش این هفته آماده است؛ یک صفحه برای گروه مدرسه.' };
+
+/** نسخهٔ متن اعلان‌ها — با تغییر متن، زمان‌بندی قبلی جایگزین می‌شود */
+export const DAILY_TEXT_VERSION = 2;
+
+/**
+ * شناسه‌هایی که مالِ همین نسخهٔ برنامه‌اند و نباید پاک شوند.
+ * (آلارم‌های تقویم جدا مدیریت می‌شوند.)
+ */
+export const KEEP_KINDS = [DAILY_KIND, 'modiryar-alarm', 'modiryar-alarm-test'];
+/** الگوی شناسهٔ اعلان‌های بیلدهای قدیمی (برند/نسخهٔ پیشین) */
+export const LEGACY_KIND_PATTERN = /daily|remind|moallem|moallemyar|notif/i;
+
+/**
+ * آیا این اعلان زمان‌بندی‌شده از بیلدهای قدیمی است و باید پاک شود؟
+ *
+ * چرا لازم است؟ کاربر روی گوشی اعلانی با متن قدیمی و شناسهٔ قدیمی می‌دید که
+ * با همگام‌سازی لغو نمی‌شد، چون `kind` آن با شناسهٔ فعلی یکی نبود.
+ */
+export function shouldPurgeNotification(data: unknown): boolean {
+  const kind = typeof (data as any)?.kind === 'string' ? String((data as any).kind) : '';
+  if (!kind) return true; // اعلان‌های بیلدهای قدیمی که شناسه نداشتند
+  if (KEEP_KINDS.includes(kind)) return false;
+  return LEGACY_KIND_PATTERN.test(kind);
+}
 
 /** فهرست کامل پیام‌های هفتگی (خالص و آزمون‌پذیر) */
 export function dailyMessages(): DailyMessage[] {

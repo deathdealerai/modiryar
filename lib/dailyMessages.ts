@@ -11,9 +11,9 @@
  */
 import { Platform } from 'react-native';
 import { loadJSON, saveJSONStrict } from './storage';
-import { DAILY_KEY, DAILY_KIND, DAILY_CHANNEL_ID, DailyConfig, DEFAULT_DAILY, dailyMessages } from './dailyPlan';
+import { DAILY_KEY, DAILY_KIND, DAILY_CHANNEL_ID, DAILY_TEXT_VERSION, DailyConfig, DEFAULT_DAILY, dailyMessages, shouldPurgeNotification } from './dailyPlan';
 
-export { DAILY_KEY, DAILY_KIND, DAILY_CHANNEL_ID, DEFAULT_DAILY, dailyMessages, dailySummary, WD, MORNING_TEXT, EVENING_TEXT, WEEKLY_TEXT } from './dailyPlan';
+export { DAILY_KEY, DAILY_KIND, DAILY_CHANNEL_ID, DAILY_TEXT_VERSION, DEFAULT_DAILY, dailyMessages, dailySummary, WD, MORNING_TEXT, EVENING_TEXT, WEEKLY_TEXT, KEEP_KINDS, LEGACY_KIND_PATTERN, shouldPurgeNotification } from './dailyPlan';
 export type { DailyConfig, DailyMessage } from './dailyPlan';
 
 
@@ -96,7 +96,25 @@ export type DailySyncResult = {
   message: string;
 };
 
-/** لغو همهٔ پیام‌های روزانهٔ ثبت‌شده (فقط همین دسته) */
+/** پاک‌کردن اعلان‌های زمان‌بندی‌شدهٔ بیلدهای قدیمی (متن‌های منقضی) */
+export async function purgeLegacyNotifications(): Promise<number> {
+  const mod = await notif();
+  if (!mod) return 0;
+  try {
+    const all = await mod.getAllScheduledNotificationsAsync();
+    const legacy = all.filter((n) => shouldPurgeNotification(n.content?.data));
+    await Promise.all(
+      legacy.map((n) => mod.cancelScheduledNotificationAsync(n.identifier).catch(() => undefined)),
+    );
+    return legacy.length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * لغو همهٔ پیام‌های روزانهٔ ثبت‌شده (فقط همین دسته) */
+
 export async function cancelDailyMessages(): Promise<void> {
   const mod = await notif();
   if (!mod) return;
@@ -141,6 +159,8 @@ export async function syncDailyMessages(cfg: DailyConfig, opts: { requestPermiss
     };
   }
 
+  // ابتدا اعلان‌های بیلدهای قدیمی (متن‌های منقضی) پاک می‌شوند
+  await purgeLegacyNotifications();
   await cancelDailyMessages();
   if (!cfg.enabled) {
     return { supported: true, permission: await dailyPermission(), scheduled: 0, total: list.length, message: 'پیام‌های روزانه خاموش است.' };
@@ -176,7 +196,7 @@ export async function syncDailyMessages(cfg: DailyConfig, opts: { requestPermiss
           body: m.body,
           sound: 'default',
           priority: mod.AndroidNotificationPriority?.DEFAULT,
-          data: { kind: DAILY_KIND, id: m.id, weekday: m.weekday, hour: m.hour },
+          data: { kind: DAILY_KIND, id: m.id, weekday: m.weekday, hour: m.hour, text: DAILY_TEXT_VERSION },
           ...(Platform.OS === 'android' ? { channelId: DAILY_CHANNEL_ID } : {}),
         } as any,
         trigger: {

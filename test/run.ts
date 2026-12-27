@@ -14,7 +14,7 @@ import { computeStreak, dayHasRecords, recordedDays, streakMessage } from '../li
 import { minutesOfDay, isPastReminder, untilReminder, displayTime, DEFAULT_REMINDER } from '../lib/reminder';
 import { buildWeeklyReport, weekWindowOf, weeklyReportText, weeklyReportHtml, weeklyPoster } from '../lib/weeklyReport';
 import { buildSetup } from '../lib/setup';
-import { dailyMessages, dailySummary, WD, MORNING_TEXT, EVENING_TEXT, WEEKLY_TEXT, DEFAULT_DAILY } from '../lib/dailyPlan';
+import { dailyMessages, dailySummary, WD, MORNING_TEXT, EVENING_TEXT, WEEKLY_TEXT, DEFAULT_DAILY, shouldPurgeNotification, DAILY_TEXT_VERSION } from '../lib/dailyPlan';
 import { checklistDayReport, itemStatus, nextCheckStatus, setItemStatus, checklistDayTouched } from '../lib/domain/checklist';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
 import { migrate } from '../lib/model/migrate';
@@ -29,7 +29,8 @@ import {
 } from '../lib/domain/followup';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
-import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey } from '../lib/domain/attendanceReport';
+import { pickTranscript, isSilentError } from '../lib/domain/voiceMatch';
+import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary } from '../lib/domain/attendanceReport';
 import {
   financeTotals,
   totalsByCategory,
@@ -528,6 +529,76 @@ test('گزارش حضور و غیاب آمار را درست جمع می‌زن�
   assert.equal(text.includes('درصد حضور'), true);
   // برچسب با نشانهٔ راست‌به‌چپ (RLM) شروع می‌شود تا ترتیب عدد/ماه به‌هم نریزد
   assert.equal(rangeLabel({ from: '1405-09-01', to: '1405-09-30' }, 'month').replace(/\u200F/g, ''), 'آذر ۱۴۰۵');
+});
+
+test('گزارش «همین پایه»: نام پایه در متن، آمار فقط همان پایه', () => {
+  const state: any = {
+    '1405-09-18': { c1: { s1: 'present', s2: 'absent' } },
+    '1405-09-19': { c1: { s1: 'late', s2: 'present' }, c2: { s3: 'absent' } },
+  };
+  const classes = [
+    { id: 'c1', name: 'هفتم یک', studentIds: ['s1', 's2'] },
+    { id: 'c2', name: 'هشتم دو', studentIds: ['s3'] },
+  ];
+  const sum = summarizeAttendance(state, { from: '1405-09-14', to: '1405-09-20' }, classes);
+
+  // دامنهٔ «همین پایه»
+  const one = scopeSummary(sum, { kind: 'class', classId: 'c1' });
+  assert.equal(one.classes.length, 1);
+  assert.equal(one.totals.recorded, 4);
+  assert.equal(one.totals.present, 2);
+  assert.equal(one.totals.absent, 1);
+  assert.equal(one.totals.late, 1);
+  assert.equal(one.totals.presentPercent, 50);
+
+  const classText = buildAttendanceReportText(sum, {
+    school: 'دبستان نمونه', manager: 'مهدی همتی', mode: 'week',
+    scope: { kind: 'class', classId: 'c1', className: 'هفتم یک' },
+  });
+  assert.ok(classText.includes('پایه: هفتم یک'), 'نام پایه باید در متن باشد');
+  assert.ok(classText.includes('جمع پایهٔ هفتم یک'), 'جمع باید مربوط به همان پایه باشد');
+  assert.ok(!classText.includes('هشتم دو'), 'پایه‌های دیگر نباید در گزارش همین پایه بیایند');
+  assert.ok(classText.includes('✅ حاضر ۲'), 'آمار حاضر فقط از همین پایه');
+
+  // دامنهٔ «کل مدرسه»
+  const schoolText = buildAttendanceReportText(sum, { school: 'دبستان نمونه', manager: 'مهدی همتی', mode: 'week', scope: { kind: 'school' } });
+  assert.ok(schoolText.includes('پایه: کل مدرسه'));
+  assert.ok(schoolText.includes('مجموع مدرسه'));
+  assert.ok(schoolText.includes('هشتم دو'), 'گزارش مدرسه همهٔ پایه‌ها را نشان می‌دهد');
+  assert.ok(schoolText.includes('✅ حاضر ۲ · ⛔️ غایب ۲'));
+
+  // پیش‌فرض بدون دامنه = کل مدرسه (سازگاری با نسخهٔ قبل)
+  assert.equal(scopeSummary(sum).totals.recorded, 5);
+});
+
+test('گفتار: فقط بهترین گزینهٔ جایگزین برداشته می‌شود (رفع ایراد ثبت با صدا)', () => {
+  // موتور تشخیص چند «گزینهٔ» جایگزین می‌دهد؛ چسباندن همه، نام را خراب می‌کرد
+  assert.equal(pickTranscript([{ transcript: 'محمد احمدی', confidence: 0.9 }, { transcript: 'محمد احمد', confidence: 0.4 }]), 'محمد احمدی');
+  assert.equal(pickTranscript([{ transcript: '   ' }, { transcript: 'زهرا کریمی' }]), 'زهرا کریمی');
+  assert.equal(pickTranscript(['مهدی همتی']), 'مهدی همتی');
+  assert.equal(pickTranscript([]), '');
+  assert.equal(pickTranscript(null), '');
+  assert.equal(pickTranscript(undefined), '');
+  // «چیزی شنیده نشد» یا توقف کاربر، خطای قرمز نیست
+  assert.equal(isSilentError('no-speech'), true);
+  assert.equal(isSilentError('speech-timeout'), true);
+  assert.equal(isSilentError('aborted'), true);
+  assert.equal(isSilentError('network'), false);
+  assert.equal(isSilentError('permission-denied'), false);
+});
+
+test('اعلان‌ها: متن‌های قدیمی بیلد پیشین پاک می‌شوند و اعلان‌های خودمان می‌مانند', () => {
+  assert.equal(DAILY_TEXT_VERSION >= 2, true);
+  // بیلدهای قدیمی (برند/شناسهٔ قبلی) باید پاک شوند تا متن قدیمی روی گوشی نماند
+  assert.equal(shouldPurgeNotification({ kind: 'moallemyar-daily' }), true);
+  assert.equal(shouldPurgeNotification({ kind: 'daily-reminder' }), true);
+  assert.equal(shouldPurgeNotification({ kind: 'daily' }), true);
+  assert.equal(shouldPurgeNotification(undefined), true);
+  assert.equal(shouldPurgeNotification({}), true);
+  // پیام‌های روزانه و آلارم‌های خودمان دست‌نخورده می‌مانند
+  assert.equal(shouldPurgeNotification({ kind: 'modiryar-daily' }), false);
+  assert.equal(shouldPurgeNotification({ kind: 'modiryar-alarm' }), false);
+  assert.equal(shouldPurgeNotification({ kind: 'modiryar-alarm-test' }), false);
 });
 
 
@@ -1146,19 +1217,24 @@ test('پیام‌های روزانه: روزها، ساعت‌ها و متن‌�
   assert.deepEqual(morning.map((m) => m.weekday).sort(), [WD.sat, WD.sun, WD.mon, WD.tue, WD.wed].sort());
   morning.forEach((m) => { assert.equal(m.hour, 8); assert.equal(m.minute, 0); });
   assert.equal(morning[0].title, 'صبح بخیر');
-  assert.equal(morning[0].body, 'برنامه امروزت رو چک کردی؟');
+  assert.equal(morning[0].body, 'برنامهٔ امروزت رو چک کردی؟');
 
   // جمعه تا سه‌شنبه ۱۸:۰۰
   assert.deepEqual(evening.map((m) => m.weekday).sort(), [WD.fri, WD.sat, WD.sun, WD.mon, WD.tue].sort());
   evening.forEach((m) => { assert.equal(m.hour, 18); assert.equal(m.minute, 0); });
-  assert.equal(evening[0].body, 'برنامه فرداتو تنظیم کردی؟');
+  assert.equal(evening[0].body, 'برنامهٔ فردا رو تنظیم کردی؟');
 
   // پنجشنبه‌ها گزارش هفته (تنها پیام پنجشنبه)
   assert.equal(weekly.length, 1);
   assert.equal(weekly[0].weekday, WD.thu);
   assert.equal(weekly[0].hour, 18);
-  assert.equal(weekly[0].body, 'گزارش هفته‌ای که گذشت رو نمی‌خوای؟');
+  assert.equal(weekly[0].body, 'گزارش این هفته آماده است؛ یک صفحه برای گروه مدرسه.');
   assert.equal(list.filter((m) => m.weekday === WD.thu).length, 1, 'پنجشنبه فقط یک پیام');
+
+  // متن اعلان‌ها پاک است: هیچ واژهٔ زائد/تایپی و فاصلهٔ اضافی پیش از «؟» نباشد
+  const all = list.map((m) => `${m.title} ${m.body}`).join('\n');
+  ['بیاد', 'ياد', ' ، ', ' ؟'].forEach((bad) => assert.ok(!all.includes(bad), `واژه/فاصلهٔ زائد در متن اعلان: ${bad}`));
+  assert.ok(list.every((m) => m.body.trim() === m.body && m.body.length > 8), 'متن اعلان‌ها کوتاه و تمیز باشد');
 
   // شناسه‌ها یکتا و خلاصهٔ تنظیمات سه ردیف
   assert.equal(new Set(list.map((m) => m.id)).size, list.length);
