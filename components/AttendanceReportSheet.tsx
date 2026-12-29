@@ -23,6 +23,7 @@ import {
   rangeFor,
   rangeLabel,
   summarizeAttendance,
+  absentLateByClass,
   buildAttendanceReportText,
   type RangeMode,
   type ReportScope,
@@ -59,6 +60,8 @@ export function AttendanceReportSheet({
   const [anchor, setAnchor] = useState(todayKey);
   const [to, setTo] = useState(todayKey);
   const [msg, setMsg] = useState('');
+  /** نام غایب‌ها و تأخیردارها در متن گزارش بیاید یا فقط آمار */
+  const [withNames, setWithNames] = useState(true);
 
   // هر بار باز شدن: دامنه و بازه به وضعیت پیش‌فرض برگردد
   useEffect(() => {
@@ -69,6 +72,7 @@ export function AttendanceReportSheet({
     setAnchor(todayKey);
     setTo(todayKey);
     setMsg('');
+    setWithNames(true);
   }, [visible, defaultScope, classId, todayKey, data.classes]);
 
   const range = useMemo(() => rangeFor(mode, anchor, to), [mode, anchor, to]);
@@ -89,6 +93,19 @@ export function AttendanceReportSheet({
       ? { kind: 'class', classId: scopeClassId, className: activeClass?.name }
       : { kind: 'school' };
 
+  // نام غایب‌ها و تأخیردارها، به تفکیک پایه (هر دانش‌آموز یک‌بار + تعداد روز)
+  const nameGroups = useMemo(
+    () =>
+      absentLateByClass(
+        data.attendance,
+        range,
+        data.classes.map((c) => ({ id: c.id, name: c.name, studentIds: c.students.map((st) => st.id) })),
+        data.classes.flatMap((c) => c.students.map((st) => ({ id: st.id, name: st.name }))),
+      ),
+    [data.attendance, data.classes, range],
+  );
+  const scopedNames = scopeKind === 'class' ? nameGroups.filter((g) => g.classId === scopeClassId) : nameGroups;
+
   const reportText = useMemo(
     () =>
       buildAttendanceReportText(summary, {
@@ -96,8 +113,10 @@ export function AttendanceReportSheet({
         manager: data.profile.manager,
         mode,
         scope,
+        names: nameGroups,
+        withNames,
       }),
-    [summary, data.profile.school, data.profile.manager, mode, scope],
+    [summary, data.profile.school, data.profile.manager, mode, scope, nameGroups, withNames],
   );
 
   const share = async () => {
@@ -164,6 +183,25 @@ export function AttendanceReportSheet({
         </View>
       )}
 
+      {/* نام دانش‌آموزان در متن گزارش */}
+      <Row gap={8} style={{ marginBottom: 12 }}>
+        {([[true, 'با نام دانش‌آموزان'], [false, 'فقط آمار']] as [boolean, string][]).map(([v, label]) => {
+          const active = withNames === v;
+          return (
+            <Pressable
+              key={String(v)}
+              accessibilityRole="button"
+              accessibilityLabel={`گزارش ${label}`}
+              accessibilityState={{ selected: active }}
+              onPress={() => setWithNames(v)}
+              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+            >
+              <T size={12} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
+            </Pressable>
+          );
+        })}
+      </Row>
+
       {/* بازهٔ گزارش */}
       <View style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
         {([['day', 'یک روز'], ['week', 'یک هفته'], ['month', 'ماهانه'], ['custom', 'بازهٔ دلخواه']] as [RangeMode, string][]).map(([m, label]) => {
@@ -213,6 +251,36 @@ export function AttendanceReportSheet({
         </Row>
       </Card>
 
+      {/* فهرست غایب‌ها و تأخیردارها — به تفکیک پایه */}
+      {withNames && scopedNames.some((g) => g.absentTotal > 0 || g.lateTotal > 0) && (
+        <Card style={{ marginBottom: 12 }}>
+          <Row gap={6} style={{ alignItems: 'center', marginBottom: 8 }}>
+            <Ionicons name="people-outline" size={16} color={theme.primary} />
+            <T size={12.5} weight="800" color={theme.primary}>غایب‌ها و تأخیردارها</T>
+          </Row>
+          {scopedNames
+            .filter((g) => g.absentTotal > 0 || g.lateTotal > 0)
+            .map((g) => (
+              <View key={g.classId} style={{ marginBottom: 10 }}>
+                <Row style={{ justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
+                  <T weight="800" size={12.5}>{g.className}</T>
+                  <T size={11.5} color={theme.muted}>
+                    {toFa(g.absentTotal)} غایب · {toFa(g.lateTotal)} تأخیر
+                  </T>
+                </Row>
+                <T size={11.5} color={theme.subtext} style={{ lineHeight: 19 }}>
+                  ⛔️ غایب: {g.absent.length ? g.absent.map((e) => e.name).join('، ') : '—'}
+                  {g.absentTotal > g.absent.length ? ` و ${toFa(g.absentTotal - g.absent.length)} نفر دیگر` : ''}
+                </T>
+                <T size={11.5} color={theme.subtext} style={{ lineHeight: 19 }}>
+                  ⏰ تأخیر: {g.late.length ? g.late.map((e) => e.name).join('، ') : '—'}
+                  {g.lateTotal > g.late.length ? ` و ${toFa(g.lateTotal - g.late.length)} نفر دیگر` : ''}
+                </T>
+              </View>
+            ))}
+        </Card>
+      )}
+
       {/* ریز آمار پایه‌ها — فقط در گزارش مدرسه */}
       {scopeKind === 'school' && (
         scopeSummaryClasses.length === 0 ? (
@@ -243,7 +311,7 @@ export function AttendanceReportSheet({
           <Ionicons name="document-text-outline" size={15} color={theme.primary} />
           <T size={12.5} weight="700" color={theme.primary}>متن آمادهٔ ارسال</T>
         </Row>
-        <T size={11.5} color={theme.subtext} style={{ lineHeight: 19 }} numberOfLines={5}>{reportText}</T>
+        <T size={11.5} color={theme.subtext} style={{ lineHeight: 19 }} numberOfLines={8}>{reportText}</T>
       </Card>
 
       {!!msg && <T size={12} color={theme.primary} style={{ textAlign: 'center', marginBottom: 8 }}>{msg}</T>}

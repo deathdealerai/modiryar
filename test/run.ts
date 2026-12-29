@@ -31,7 +31,7 @@ import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup'
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { pickTranscript, isSilentError } from '../lib/domain/voiceMatch';
 import { R, SP, contrastRatio, inkOn, legible, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme, blueLightTheme, tealLightTheme, roseLightTheme, amberLightTheme, orangeLightTheme, slateTealLightTheme, greenLightTheme, plumLightTheme, blueDarkTheme, tealDarkTheme, roseDarkTheme, amberDarkTheme, orangeDarkTheme, slateTealDarkTheme, greenDarkTheme, plumDarkTheme } from '../lib/theme';
-import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary } from '../lib/domain/attendanceReport';
+import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary, absentLateByClass, type NameGroup } from '../lib/domain/attendanceReport';
 import {
   financeTotals,
   totalsByCategory,
@@ -626,6 +626,85 @@ test('گزارش «همین پایه»: نام پایه در متن، آمار �
 
   // پیش‌فرض بدون دامنه = کل مدرسه (سازگاری با نسخهٔ قبل)
   assert.equal(scopeSummary(sum).totals.recorded, 5);
+});
+
+test('گزارش غیبت: نام غایب‌ها و تأخیردارها به تفکیک کلاس می‌آید', () => {
+  const state: any = {
+    '1405-09-18': { c1: { s1: 'present', s2: 'absent', s3: 'late' } },
+    '1405-09-19': { c1: { s1: 'absent', s2: 'absent', s3: 'late' }, c2: { s4: 'absent' } },
+  };
+  const classes = [
+    { id: 'c1', name: 'هفتم یک', studentIds: ['s1', 's2', 's3'] },
+    { id: 'c2', name: 'هشتم دو', studentIds: ['s4'] },
+  ];
+  const students = [
+    { id: 's1', name: 'علی رضایی' },
+    { id: 's2', name: 'زهرا کریمی' },
+    { id: 's3', name: 'محمد احمدی' },
+    { id: 's4', name: 'سارا موسوی' },
+  ];
+  const range = { from: '1405-09-14', to: '1405-09-20' };
+  const groups = absentLateByClass(state, range, classes, students);
+  const g1 = groups.find((g) => g.classId === 'c1')!;
+  const g2 = groups.find((g) => g.classId === 'c2')!;
+
+  // هر دانش‌آموز یک‌بار، با تعداد روزها
+  assert.equal(g1.absentTotal, 2);
+  assert.deepEqual(g1.absent.map((e) => e.name).sort(), ['زهرا کریمی', 'علی رضایی'].sort());
+  assert.equal(g1.absent.find((e) => e.name === 'زهرا کریمی')!.days, 2);
+  assert.equal(g1.absent.find((e) => e.name === 'علی رضایی')!.days, 1);
+  assert.equal(g1.lateTotal, 1);
+  assert.equal(g1.late[0].name, 'محمد احمدی');
+  assert.equal(g1.late[0].days, 2);
+  assert.equal(g2.absent[0].name, 'سارا موسوی');
+
+  const sum = summarizeAttendance(state, range, classes);
+  const text = buildAttendanceReportText(sum, { mode: 'week', names: groups });
+  assert.ok(text.includes('⛔️ غایب:'), 'سطر غایب‌ها باید در متن باشد');
+  assert.ok(text.includes('علی رضایی'), 'نام غایب باید در متن باشد');
+  assert.ok(text.includes('زهرا کریمی (۲ روز)'), 'تعداد روزِ غیبت کنار نام می‌آید');
+  assert.ok(text.includes('⏰ تأخیر: محمد احمدی (۲ روز)'), 'نام تأخیردار با تعداد روز');
+  assert.ok(text.includes('هشتم دو') && text.includes('سارا موسوی'), 'گروه‌بندی بر پایهٔ کلاس');
+
+  // خاموش‌کردن نام‌ها: فقط آمار
+  const plain = buildAttendanceReportText(sum, { mode: 'week', names: groups, withNames: false });
+  assert.ok(!plain.includes('علی رضایی'), 'با withNames:false نامی نیاید');
+
+  // دامنهٔ «همین پایه» فقط نام‌های همان پایه را می‌آورد
+  const classText = buildAttendanceReportText(sum, {
+    mode: 'week', names: groups, scope: { kind: 'class', classId: 'c1', className: 'هفتم یک' },
+  });
+  assert.ok(classText.includes('علی رضایی'));
+  assert.ok(!classText.includes('سارا موسوی'), 'نام پایهٔ دیگر در گزارش همین پایه نمی‌آید');
+
+  // سقف نمایش هر دسته، با شمارش درست باقی‌مانده
+  const capped = absentLateByClass(state, range, classes, students, { maxPerClass: 1 });
+  const c1 = capped.find((g) => g.classId === 'c1')!;
+  assert.equal(c1.absent.length, 1);
+  assert.equal(c1.absentTotal, 2);
+  const cappedText = buildAttendanceReportText(sum, { mode: 'week', names: capped });
+  assert.ok(cappedText.includes('و ۱ نفر دیگر'), 'باقی‌مانده با «و … نفر دیگر» می‌آید');
+
+  // نام ناشناس هم متن را نمی‌شکند (پایه بدون فهرست دانش‌آموز)
+  const unknown: NameGroup[] = absentLateByClass(
+    { '1405-09-18': { c9: { sx: 'absent' } } } as any,
+    { from: '1405-09-18', to: '1405-09-18' },
+    [{ id: 'c9', name: 'نهم', studentIds: [] }],
+    students,
+  );
+  assert.equal(unknown[0].absent[0].name, 'دانش‌آموز');
+});
+
+test('گزارش غیبت: تاریخ‌های پراکنده در بازه درست جمع می‌شوند', () => {
+  const state: any = {};
+  ['1405-09-14', '1405-09-16', '1405-09-20'].forEach((k) => { state[k] = { c1: { s1: 'absent' } }; });
+  const classes = [{ id: 'c1', name: '۷/۱', studentIds: ['s1'] }];
+  const students = [{ id: 's1', name: 'مهدی همتی' }];
+  const g = absentLateByClass(state, { from: '1405-09-14', to: '1405-09-20' }, classes, students)[0];
+  assert.equal(g.absent[0].days, 3);
+  // بیرون از بازه شمرده نمی‌شود
+  const g2 = absentLateByClass(state, { from: '1405-09-15', to: '1405-09-16' }, classes, students)[0];
+  assert.equal(g2.absent[0].days, 1);
 });
 
 test('گفتار: فقط بهترین گزینهٔ جایگزین برداشته می‌شود (رفع ایراد ثبت با صدا)', () => {

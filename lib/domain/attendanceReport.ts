@@ -215,10 +215,82 @@ export function scopeTitle(summary: AttendanceSummary, scope?: ReportScope): str
   return scope.className || row?.className || 'این پایه';
 }
 
+/* --------------------- نام غایب‌ها و تأخیردارها --------------------- */
+
+export type StudentLike = { id: string; name: string };
+
+/** یک نام با تعداد روزهایی که آن وضعیت را داشته است */
+export type NameEntry = { id: string; name: string; days: number };
+
+/** نام‌های تفکیک‌شده بر پایهٔ کلاس */
+export type NameGroup = {
+  classId: string;
+  className: string;
+  absent: NameEntry[];
+  late: NameEntry[];
+  /** تعداد کل (پیش از سقف نمایش) */
+  absentTotal: number;
+  lateTotal: number;
+};
+
+/**
+ * نام دانش‌آموزان غایب و تأخیردار را در بازهٔ گزارش، به‌تفکیک کلاس برمی‌گرداند.
+ * هر دانش‌آموز یک‌بار می‌آید و کنارش تعداد روزها ذکر می‌شود (مثلاً «۳ روز»).
+ * `maxPerClass` سقف نمایش هر دسته است تا متن برای پیام‌رسان بیش از حد بلند نشود.
+ */
+export function absentLateByClass(
+  state: AttendanceState,
+  range: ReportRange,
+  classes: ClassLike[],
+  students: StudentLike[],
+  opts: { maxPerClass?: number } = {},
+): NameGroup[] {
+  const cap = opts.maxPerClass ?? 15;
+  const nameOf = new Map(students.map((st) => [st.id, st.name]));
+  const keys = dateKeysBetween(range.from, range.to);
+
+  return classes.map((cls) => {
+    const absent = new Map<string, number>();
+    const late = new Map<string, number>();
+    keys.forEach((k) => {
+      const rec = state[k]?.[cls.id];
+      if (!rec) return;
+      Object.entries(rec).forEach(([sid, st]) => {
+        if (cls.studentIds.length > 0 && !cls.studentIds.includes(sid)) return;
+        if (st === 'absent') absent.set(sid, (absent.get(sid) || 0) + 1);
+        else if (st === 'late') late.set(sid, (late.get(sid) || 0) + 1);
+      });
+    });
+    const toEntries = (m: Map<string, number>): NameEntry[] =>
+      [...m.entries()]
+        .map(([id, days]) => ({ id, name: (nameOf.get(id) || 'دانش‌آموز').trim(), days }))
+        .sort((a, b) => (b.days - a.days) || a.name.localeCompare(b.name, 'fa'));
+    const allAbsent = toEntries(absent);
+    const allLate = toEntries(late);
+    return {
+      classId: cls.id,
+      className: cls.name,
+      absent: allAbsent.slice(0, cap),
+      late: allLate.slice(0, cap),
+      absentTotal: allAbsent.length,
+      lateTotal: allLate.length,
+    };
+  });
+}
+
 /** متن آمادهٔ اشتراک‌گذاری گزارش */
 export function buildAttendanceReportText(
   summary: AttendanceSummary,
-  opts: { school?: string; manager?: string; mode?: RangeMode; scope?: ReportScope } = {},
+  opts: {
+    school?: string;
+    manager?: string;
+    mode?: RangeMode;
+    scope?: ReportScope;
+    /** نام غایب‌ها و تأخیردارها به تفکیک کلاس (از absentLateByClass) */
+    names?: NameGroup[];
+    /** اگر false باشد، فهرست نام‌ها نیامده و فقط آمار می‌آید */
+    withNames?: boolean;
+  } = {},
 ): string {
   const scoped = scopeSummary(summary, opts.scope);
   const isClass = opts.scope?.kind === 'class';
@@ -232,14 +304,37 @@ export function buildAttendanceReportText(
   lines.push(`🗓 بازه: ${rangeLabel({ from: scoped.from, to: scoped.to }, opts.mode)}`);
   lines.push(`📆 روزهای دارای ثبت: ${p(scoped.recordedDays)} از ${p(scoped.days)}`);
   lines.push('———————————————');
+  const showNames = opts.withNames !== false && !!opts.names?.length;
+  const nameGroups = (opts.names || []).filter((g) => scoped.classes.some((c) => c.classId === g.classId));
+  const nameLine = (entry: NameEntry, days: (n: number) => string) =>
+    entry.days > 1 ? `${entry.name} (${days(entry.days)})` : entry.name;
+
   scoped.classes.forEach((c) => {
     if (c.recorded === 0) {
       lines.push(`▪️ ${c.className}: ثبتی ندارد`);
       return;
     }
-    if (!isClass) lines.push(`▪️ ${c.className} — ثبت‌شده ${p(c.recorded)}`);
+    const group = nameGroups.find((g) => g.classId === c.classId);
+    const hasNames = showNames && !!group && (group.absent.length > 0 || group.late.length > 0);
+    // اگر نام می‌آید، سرتیتر کلاس هم لازم است (حتی در دامنهٔ «همین پایه»)
+    if (!isClass || hasNames) lines.push(`▪️ ${c.className} — ثبت‌شده ${p(c.recorded)}`);
     lines.push(`   ✅ حاضر ${p(c.present)} · ⛔️ غایب ${p(c.absent)} · ⏰ تأخیر ${p(c.late)}`);
     lines.push(`   📊 حضور ${p(c.presentPercent)}٪`);
+    if (hasNames && group) {
+      const days = (n: number) => `${toFa(n)} روز`;
+      if (group.absent.length) {
+        const more = group.absentTotal > group.absent.length ? ` و ${p(group.absentTotal - group.absent.length)} نفر دیگر` : '';
+        lines.push(`   ⛔️ غایب: ${group.absent.map((e) => nameLine(e, days)).join('، ')}${more}`);
+      } else {
+        lines.push('   ⛔️ غایب: —');
+      }
+      if (group.late.length) {
+        const more = group.lateTotal > group.late.length ? ` و ${p(group.lateTotal - group.late.length)} نفر دیگر` : '';
+        lines.push(`   ⏰ تأخیر: ${group.late.map((e) => nameLine(e, days)).join('، ')}${more}`);
+      } else {
+        lines.push('   ⏰ تأخیر: —');
+      }
+    }
   });
   const t = scoped.totals;
   lines.push('———————————————');
