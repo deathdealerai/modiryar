@@ -46,7 +46,7 @@ function AttChip({ color, value, soft }: { color: string; value: number; soft: s
   return (
     <Row gap={4} style={{ alignItems: 'center', backgroundColor: soft, borderRadius: 99, paddingHorizontal: 7, paddingVertical: 3 }}>
       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
-      <T size={11} weight="800" color={color}>{toFa(value)}</T>
+      <T size={11.5} weight="800" color={color}>{toFa(value)}</T>
     </Row>
   );
 }
@@ -199,7 +199,7 @@ export function Hero({
           <Row
             style={{
               justifyContent: 'space-between',
-              backgroundColor: '#fff',
+              backgroundColor: theme.dark ? theme.card : '#fff',
               borderRadius: 16,
               paddingHorizontal: 18,
               paddingVertical: 14,
@@ -213,7 +213,7 @@ export function Hero({
               <View style={{ flex: 1 }} />
               {attendance ? (
                 attendance.present + attendance.late + attendance.absent === 0 ? (
-                  <T size={11} weight="700" color={theme.muted}>ثبت نشده</T>
+                  <T size={11.5} weight="700" color={theme.muted}>ثبت نشده</T>
                 ) : (
                   <Row gap={5} style={{ alignItems: 'center' }}>
                     <AttChip color="#0B7A4B" soft="#E8F7EE" value={attendance.present} />
@@ -228,8 +228,8 @@ export function Hero({
             {attendance && <PresenceBar a={attendance} />}
             {attendance && attendance.total > 0 && (
               <Row gap={5} style={{ alignItems: 'center', marginTop: 7 }}>
-                <Ionicons name="people-outline" size={11} color={theme.muted} />
-                <T size={10.5} weight="500" color={theme.muted}>
+                <Ionicons name="people-outline" size={11.5} color={theme.muted} />
+                <T size={11.5} weight="500" color={theme.muted}>
                   {attendance.present + attendance.late + attendance.absent === 0
                     ? 'هنوز چیزی ثبت نشده — با اولین کلاس شروع کنید'
                     : `${toFa(attendance.percent)}٪ حضور — ${toFa(attendance.present)} حاضر · ${toFa(attendance.late)} تأخیر · ${toFa(attendance.absent)} غایب از ${toFa(attendance.total)}`}

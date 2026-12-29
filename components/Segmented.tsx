@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '../lib/icons';
 import { T, useTheme } from './ui';
+import { inkOn } from '../lib/theme';
 import { useHaptics } from './motion';
 import { useTourTarget } from './tour/registry';
 
@@ -15,10 +16,10 @@ function SegCell({ item, active, tourId, onPress }: { item: SegItem; active: boo
       <Pressable
         onPress={onPress}
         accessibilityLabel={item.label}
-        style={{ paddingVertical: 10, borderRadius: 12, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 }}
+        style={{ paddingVertical: 12, borderRadius: 12, minHeight: 44, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5 }}
       >
-        {item.icon ? <Ionicons name={item.icon as any} size={(item.size || 12.5) + 2.5} color={active ? '#fff' : theme.muted} /> : null}
-        <T weight="700" size={item.size || 12.5} color={active ? '#fff' : theme.subtext} numberOfLines={1}>{item.label}</T>
+        {item.icon ? <Ionicons name={item.icon as any} size={(item.size || 12.5) + 2.5} color={active ? inkOn(theme.primary) : theme.muted} /> : null}
+        <T weight="700" size={item.size || 12.5} color={active ? inkOn(theme.primary) : theme.subtext} numberOfLines={1}>{item.label}</T>
       </Pressable>
     </View>
   );

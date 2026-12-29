@@ -74,7 +74,7 @@ export function Checklist({ checklistId, onBack }: { checklistId: string; onBack
             </Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <T size={13} weight="800">{offset === 0 ? 'امروز' : day.weekday} · {day.label}</T>
-              <T size={10.5} color={theme.muted} style={{ marginTop: 2 }}>وضعیت هر روز جداست؛ تیک دیروز به امروز منتقل نمی‌شود</T>
+              <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>وضعیت هر روز جداست؛ تیک دیروز به امروز منتقل نمی‌شود</T>
             </View>
             <Pressable accessibilityLabel="روز بعد" onPress={() => setOffset((v) => Math.min(0, v + 1))} hitSlop={8} style={{ paddingHorizontal: 8, opacity: offset < 0 ? 1 : 0.35 }}>
               <Ionicons name="chevron-back" size={20} color={theme.primary} />

@@ -46,11 +46,11 @@ export const lightTheme: Theme = {
   border: '#E9F2F2',
   primary: '#48797D',
   primaryDeep: '#2F565A',
-  primarySoft: '#E7F1F2',
-  accent: '#558487',
-  success: '#16A34A',
-  warning: '#D97706',
-  danger: '#E5484D',
+  primarySoft: '#F1F8F8',
+  accent: '#507C7F',
+  success: '#12863D',
+  warning: '#B06005',
+  danger: '#CE4145',
   tabBar: '#FFFFFF',
   shadow: '#16393B',
 };
@@ -88,10 +88,10 @@ export const femaleLightTheme: Theme = {
   primary: '#A21CAF',
   primaryDeep: '#7A1485',
   primarySoft: '#F7E4F5',
-  accent: '#C84FC9',
-  success: '#16A34A',
-  warning: '#D97706',
-  danger: '#E5484D',
+  accent: '#B447B5',
+  success: '#12863D',
+  warning: '#B06005',
+  danger: '#CE4145',
   tabBar: '#FFFFFF',
   shadow: '#3A0F3A',
 };
@@ -125,44 +125,44 @@ export const femaleDarkTheme: Theme = {
 /** آقا ۱ — آبی اقیانوسی */
 export const blueLightTheme: Theme = {
   dark: false, bg: '#F5F8FE', card: '#FFFFFF', cardAlt: '#EAF1FD', text: '#0F1B33', subtext: '#46536E',
-  muted: '#8894AC', border: '#E2E9F6', primary: '#2563EB', primaryDeep: '#1D4ED8', primarySoft: '#E5EDFD',
-  accent: '#3B82F6', success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#0F2A5A',
+  muted: '#6B7588', border: '#E2E9F6', primary: '#2563EB', primaryDeep: '#1D4ED8', primarySoft: '#EFF4FE',
+  accent: '#3371D6', success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#0F2A5A',
 };
 export const blueDarkTheme: Theme = {
   dark: true, bg: '#0B1220', card: '#141E33', cardAlt: '#1B2740', text: '#EEF3FD', subtext: '#B0BED8',
-  muted: '#6F7F9C', border: '#23314C', primary: '#6FA0FF', primaryDeep: '#2F62C9', primarySoft: '#1A2947',
+  muted: '#7988A3', border: '#23314C', primary: '#6FA0FF', primaryDeep: '#2F62C9', primarySoft: '#1A2947',
   accent: '#93B7FF', success: '#34D399', warning: '#FBBF24', danger: '#F2686C', tabBar: '#101827', shadow: '#000000',
 };
 
 /** آقا ۲ — فیروزه‌ای */
 export const tealLightTheme: Theme = {
   dark: false, bg: '#F4FAFA', card: '#FFFFFF', cardAlt: '#E8F5F6', text: '#10302F', subtext: '#45605F',
-  muted: '#8AA3A2', border: '#DCEDEE', primary: '#0E7C86', primaryDeep: '#0B5F67', primarySoft: '#E0F4F5',
-  accent: '#14A8B4', success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#0B3A3D',
+  muted: '#657776', border: '#DCEDEE', primary: '#0E7C86', primaryDeep: '#0B5F67', primarySoft: '#EEF9FA',
+  accent: '#0F8089', success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#0B3A3D',
 };
 export const tealDarkTheme: Theme = {
   dark: true, bg: '#081718', card: '#0F2426', cardAlt: '#152F32', text: '#E9F7F7', subtext: '#A9C6C6',
-  muted: '#6E8E8E', border: '#1C3A3D', primary: '#37C2CC', primaryDeep: '#177F88', primarySoft: '#123033',
+  muted: '#6F8F8F', border: '#1C3A3D', primary: '#37C2CC', primaryDeep: '#177F88', primarySoft: '#123033',
   accent: '#6AD6DE', success: '#34D399', warning: '#FBBF24', danger: '#F2686C', tabBar: '#0B1D1F', shadow: '#000000',
 };
 
 /** بانو ۱ — سرخابی */
 export const roseLightTheme: Theme = {
   dark: false, bg: '#FDF5F7', card: '#FFFFFF', cardAlt: '#FAE9EF', text: '#33101C', subtext: '#6E3F4E',
-  muted: '#AE8B96', border: '#F5DFE6', primary: '#C2255C', primaryDeep: '#9D1B48', primarySoft: '#FBE4EC',
-  accent: '#E0457B', success: '#16A34A', warning: '#D97706', danger: '#DC2626', tabBar: '#FFFFFF', shadow: '#4A0F1F',
+  muted: '#886C75', border: '#F5DFE6', primary: '#C2255C', primaryDeep: '#9D1B48', primarySoft: '#FDEEF3',
+  accent: '#CC3F70', success: '#12863D', warning: '#B06005', danger: '#DC2626', tabBar: '#FFFFFF', shadow: '#4A0F1F',
 };
 export const roseDarkTheme: Theme = {
   dark: true, bg: '#1A0D12', card: '#2A121A', cardAlt: '#361A24', text: '#FCEFF3', subtext: '#D6AEBB',
-  muted: '#9C7A85', border: '#43202B', primary: '#F2688F', primaryDeep: '#B7305A', primarySoft: '#3A1A24',
+  muted: '#9D7B86', border: '#43202B', primary: '#F2688F', primaryDeep: '#B7305A', primarySoft: '#3A1A24',
   accent: '#FB93AE', success: '#34D399', warning: '#FBBF24', danger: '#F2686C', tabBar: '#1E1015', shadow: '#000000',
 };
 
 /** بانو ۲ — کهربایی */
 export const amberLightTheme: Theme = {
   dark: false, bg: '#FDF9F2', card: '#FFFFFF', cardAlt: '#FAF0E1', text: '#33220C', subtext: '#6B5133',
-  muted: '#A89A85', border: '#F3E7D3', primary: '#B45309', primaryDeep: '#92400E', primarySoft: '#FDF0DD',
-  accent: '#D97706', success: '#16A34A', warning: '#B45309', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#4A2C07',
+  muted: '#7E7464', border: '#F3E7D3', primary: '#B45309', primaryDeep: '#92400E', primarySoft: '#FEF5E7',
+  accent: '#B06005', success: '#12863D', warning: '#B45309', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#4A2C07',
 };
 export const amberDarkTheme: Theme = {
   dark: true, bg: '#17110A', card: '#241A0F', cardAlt: '#302214', text: '#FBF1E4', subtext: '#D4BB99',
@@ -176,9 +176,9 @@ export const amberDarkTheme: Theme = {
 
 // تم گرم نارنجی برای «نومعلم آقا»
 export const orangeLightTheme: Theme = {
-  dark: false, bg: '#FDF7F0', card: '#FFFFFF', cardAlt: '#F8EDE0', text: '#33220C', subtext: '#6B5133', muted: '#8A7458',
-  border: '#F0E3D0', primary: '#D97A29', primaryDeep: '#A85A18', primarySoft: '#FAEADB', accent: '#E89A4F',
-  success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#3A2A12',
+  dark: false, bg: '#FDF7F0', card: '#FFFFFF', cardAlt: '#F8EDE0', text: '#33220C', subtext: '#6B5133', muted: '#867155',
+  border: '#F0E3D0', primary: '#D97A29', primaryDeep: '#A85A18', primarySoft: '#FDF2E7', accent: '#9E6936',
+  success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#3A2A12',
 };
 export const orangeDarkTheme: Theme = {
   dark: true, bg: '#17110A', card: '#241A0F', cardAlt: '#302214', text: '#FBF1E4', subtext: '#D4BB99', muted: '#A98F6E',
@@ -188,9 +188,9 @@ export const orangeDarkTheme: Theme = {
 
 // تم فیروزه‌ای-خاکستری برای «نومعلم بانو»
 export const slateTealLightTheme: Theme = {
-  dark: false, bg: '#F2F7F9', card: '#FFFFFF', cardAlt: '#E7F1F3', text: '#122A30', subtext: '#41606A', muted: '#62808B',
-  border: '#DFEBEE', primary: '#3E9C96', primaryDeep: '#2A7370', primarySoft: '#DFF0EE', accent: '#6FBDB6',
-  success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#123A40',
+  dark: false, bg: '#F2F7F9', card: '#FFFFFF', cardAlt: '#E7F1F3', text: '#122A30', subtext: '#41606A', muted: '#5C7883',
+  border: '#DFEBEE', primary: '#3E9C96', primaryDeep: '#2A7370', primarySoft: '#DFF0EE', accent: '#497D78',
+  success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#123A40',
 };
 export const slateTealDarkTheme: Theme = {
   dark: true, bg: '#0B171B', card: '#132429', cardAlt: '#1A3138', text: '#EAF6F8', subtext: '#A8C6CC', muted: '#7FA0A8',
@@ -200,9 +200,9 @@ export const slateTealDarkTheme: Theme = {
 
 // تم سبز برای «معلم مجرب آقا»
 export const greenLightTheme: Theme = {
-  dark: false, bg: '#F3F8F2', card: '#FFFFFF', cardAlt: '#E9F3E8', text: '#1B2E1A', subtext: '#4A6647', muted: '#6C8768',
-  border: '#DFEDDC', primary: '#2F7D4F', primaryDeep: '#1F5C38', primarySoft: '#DFF0E2', accent: '#5AA375',
-  success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#1C3A22',
+  dark: false, bg: '#F3F8F2', card: '#FFFFFF', cardAlt: '#E9F3E8', text: '#1B2E1A', subtext: '#4A6647', muted: '#627B5F',
+  border: '#DFEDDC', primary: '#2F7D4F', primaryDeep: '#1F5C38', primarySoft: '#DFF0E2', accent: '#467F5B',
+  success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#1C3A22',
 };
 export const greenDarkTheme: Theme = {
   dark: true, bg: '#0C160D', card: '#152417', cardAlt: '#1D3220', text: '#EFF7EE', subtext: '#B2CBB0', muted: '#88A685',
@@ -213,8 +213,8 @@ export const greenDarkTheme: Theme = {
 // تم آلویی برای «معلم مجرب بانو»
 export const plumLightTheme: Theme = {
   dark: false, bg: '#F9F4F8', card: '#FFFFFF', cardAlt: '#F4E9F1', text: '#33182B', subtext: '#6E4560', muted: '#8E6680',
-  border: '#EEDFEA', primary: '#92557F', primaryDeep: '#6E3A5F', primarySoft: '#F2E2EE', accent: '#B57BA3',
-  success: '#16A34A', warning: '#D97706', danger: '#E5484D', tabBar: '#FFFFFF', shadow: '#3A1E30',
+  border: '#EEDFEA', primary: '#92557F', primaryDeep: '#6E3A5F', primarySoft: '#F2E2EE', accent: '#946586',
+  success: '#12863D', warning: '#B06005', danger: '#CE4145', tabBar: '#FFFFFF', shadow: '#3A1E30',
 };
 export const plumDarkTheme: Theme = {
   dark: true, bg: '#170D15', card: '#251622', cardAlt: '#321F2E', text: '#F9EDF5', subtext: '#D2B2C7', muted: '#A67E99',
@@ -246,4 +246,58 @@ export function themeForAvatar(avatarId: string | undefined, gender: 'male' | 'f
   if (pair) return dark ? pair.dark : pair.light;
   if (gender === 'female') return dark ? femaleDarkTheme : femaleLightTheme;
   return dark ? darkTheme : lightTheme;
+}
+
+// ---------------------------------------------------------------------------
+//  استاندارد خوانایی (Guidelines): انتخاب رنگ متن روی پرکنندهٔ رنگی
+//  در تم تیره، رنگ‌های برند روشن‌اند ⇒ متن سفید خوانا نیست و باید سرمه‌ای شود.
+// ---------------------------------------------------------------------------
+
+function _rgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+
+function _lum(hex: string): number {
+  const [r, g, b] = _rgb(hex).map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** نسبت کنتراست WCAG میان دو رنگ هگز */
+export function contrastRatio(a: string, b: string): number {
+  const l1 = _lum(a);
+  const l2 = _lum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+/**
+ * رنگ متن روی یک پرکنندهٔ رنگی: سفید یا سرمه‌ای — هرکدام کنتراست بیشتری بدهد.
+ * در تم روشن معمولاً سفید و در تم تیره سرمه‌ای برمی‌گردد.
+ */
+export function inkOn(bg: string): string {
+  const white = '#FFFFFF';
+  const ink = '#0A1B1D';
+  // اولویت با سفید است (هم‌خوان با هویت برند)؛ اگر سفید به ۴٫۵:۱ نرسید، سرمه‌ای
+  if (contrastRatio(bg, white) >= 4.5) return white;
+  return contrastRatio(bg, ink) >= contrastRatio(bg, white) ? ink : white;
+}
+
+/**
+ * رنگ متن را در همان فامیل، تا رسیدن به کنتراست ۴٫۶:۱ روی کارت تنظیم می‌کند.
+ * تم روشن: تیره‌تر — تم تیره: روشن‌تر. برای رنگ‌های ثابتِ دسته‌ها و برچسب‌ها.
+ */
+export function legible(color: string, theme: Theme): string {
+  const target = 4.6;
+  if (contrastRatio(color, theme.card) >= target) return color;
+  const src = _rgb(color);
+  for (let i = 1; i <= 100; i++) {
+    const t = i / 100;
+    const c = src.map((v) => Math.round(theme.dark ? v + (255 - v) * t : v * (1 - t)));
+    const hex = '#' + c.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('').toUpperCase();
+    if (contrastRatio(hex, theme.card) >= target) return hex;
+  }
+  return theme.dark ? '#FFFFFF' : '#000000';
 }

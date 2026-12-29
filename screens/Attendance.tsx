@@ -2,6 +2,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { View, ScrollView, Pressable, Platform, Linking, FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
@@ -148,7 +149,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
-      {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable onPress={openVoice} hitSlop={10} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
+      {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable onPress={openVoice} hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
       {/* فهرست دانش‌آموزان با FlatList — نسخهٔ ۱٫۰٫۱۰:
           قبلاً همهٔ ردیف‌ها یک‌جا رندر می‌شدند و در کلاس‌های پرجمعیت کند می‌شد */}
       <FlatList
@@ -163,7 +164,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
           <>
             <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
               <Pressable accessibilityRole="button" accessibilityLabel="روز قبل" onPress={() => setOffset((o) => o - 1)} style={{ padding: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-forward" size={22} color={theme.primary} /></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="رفتن به امروز" onPress={() => setOffset(0)}><T weight="700" color={offset === 0 ? theme.primary : theme.text}>{offset === 0 ? 'امروز' : label}</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="رفتن به امروز" onPress={() => setOffset(0)} style={{ minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' }}><T weight="700" color={offset === 0 ? theme.primary : theme.text}>{offset === 0 ? 'امروز' : label}</T></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="روز بعد" onPress={() => setOffset((o) => o + 1)} style={{ padding: 8, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="chevron-back" size={22} color={theme.primary} /></Pressable>
             </Row>
 
@@ -190,8 +191,8 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
             <View ref={tQuick} collapsable={false}>
             <Row style={{ marginBottom: 12 }} gap={8}>
-              <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 12, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 12, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
             </View>
 
@@ -252,9 +253,9 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
                         accessibilityLabel={`${s.label} — ${st.name}`}
                         accessibilityState={{ selected: active }}
                         onPress={() => setStatus(st.id, s.key)}
-                        style={{ width: 40, height: 40, borderRadius: 11, backgroundColor: active ? s.color : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}
+                        style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: active ? s.color : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}
                       >
-                        <Ionicons name={s.icon as any} size={19} color={active ? '#fff' : theme.muted} />
+                        <Ionicons name={s.icon as any} size={19} color={active ? inkOn(s.color) : theme.muted} />
                       </Pressable>
                     );
                   })}
@@ -347,13 +348,13 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
                     </Row>
                     <Row gap={5}>
                       <Pressable accessibilityRole="button" accessibilityLabel={`حاضر — ${m.name}`} onPress={() => applyPick(m, 'present')} style={{ backgroundColor: theme.success + '18', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7 }}>
-                        <T size={11} weight="800" color={theme.success}>حاضر</T>
+                        <T size={11.5} weight="800" color={theme.success}>حاضر</T>
                       </Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`غایب — ${m.name}`} onPress={() => applyPick(m, 'absent')} style={{ backgroundColor: theme.danger + '16', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7 }}>
-                        <T size={11} weight="800" color={theme.danger}>غایب</T>
+                        <T size={11.5} weight="800" color={theme.danger}>غایب</T>
                       </Pressable>
                       <Pressable accessibilityRole="button" accessibilityLabel={`تأخیر — ${m.name}`} onPress={() => applyPick(m, 'late')} style={{ backgroundColor: theme.warning + '18', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 7 }}>
-                        <T size={11} weight="800" color={theme.warning}>تأخیر</T>
+                        <T size={11.5} weight="800" color={theme.warning}>تأخیر</T>
                       </Pressable>
                     </Row>
                   </Row>

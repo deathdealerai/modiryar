@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SectionHeader, SelectRow, Dropdown, Pill } from '../components/ui';
 import { DatePickerJalali } from '../components/DatePickerJalali';
@@ -154,7 +155,7 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
                   borderWidth: 1, borderColor: active ? sc.color : theme.border,
                 }}
               >
-                <T size={11.5} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{sc.label}</T>
+                <T size={11.5} weight={active ? '800' : '600'} color={active ? inkOn(sc.color) : theme.subtext}>{sc.label}</T>
               </Pressable>
             );
           })}
@@ -242,7 +243,7 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
             )}
 
             {!!v.strengths?.trim() && (
-              <View style={{ backgroundColor: '#E7F7EE', borderRadius: 12, padding: 10, marginBottom: 6, borderRightWidth: 3, borderRightColor: '#12874A' }}>
+              <View style={{ backgroundColor: '#E7F7EE', borderRadius: 12, padding: 10, marginBottom: 6, borderRightWidth: 3, borderRightColor: '#0F7A41' }}>
                 <T size={11.5} weight="800" color="#0B6B3A" style={{ marginBottom: 3 }}>نقاط قوت و کارهای خلاقانه</T>
                 <T size={12.5} color="#154D34" style={{ lineHeight: 21 }}>{v.strengths}</T>
               </View>
@@ -320,7 +321,7 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
             {/* نقاط قوت — سبز */}
             <View style={{ backgroundColor: '#E7F7EE', borderRadius: 14, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: '#BFE8D0' }}>
               <Row gap={6} style={{ marginBottom: 8 }}>
-                <Ionicons name="checkmark-circle" size={16} color="#12874A" />
+                <Ionicons name="checkmark-circle" size={16} color="#0F7A41" />
                 <T size={12.5} weight="800" color="#0B6B3A">نقاط قوت و کارهای خلاقانه</T>
               </Row>
               <Field label="" value={draft.strengths} onChangeText={(t) => setDraft({ ...draft, strengths: t })} placeholder="آنچه خوب بود و ارزش قدردانی دارد…" multiline />

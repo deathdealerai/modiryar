@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SectionHeader, SearchField } from '../components/ui';
 import { DateField } from '../components/Fields';
@@ -241,10 +242,10 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
         {memberSource === 'both' && (
           <Row gap={8} style={{ marginBottom: 12 }}>
             <Pressable onPress={() => setPickStudents(false)} style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: !pickStudents ? theme.primary : theme.cardAlt }}>
-              <T size={12.5} weight="700" color={!pickStudents ? '#fff' : theme.subtext}>پرسنل</T>
+              <T size={12.5} weight="700" color={!pickStudents ? inkOn(theme.primary) : theme.subtext}>پرسنل</T>
             </Pressable>
             <Pressable onPress={() => setPickStudents(true)} style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: pickStudents ? theme.primary : theme.cardAlt }}>
-              <T size={12.5} weight="700" color={pickStudents ? '#fff' : theme.subtext}>دانش‌آموزان</T>
+              <T size={12.5} weight="700" color={pickStudents ? inkOn(theme.primary) : theme.subtext}>دانش‌آموزان</T>
             </Pressable>
           </Row>
         )}
@@ -260,7 +261,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
                   return (
                     <Pressable key={t.id} onPress={() => toggleMember(t.id)} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
                       <View style={{ width: 26, height: 26, borderRadius: 9, backgroundColor: on ? theme.primary : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={on ? 'checkmark' : 'add'} size={15} color={on ? '#fff' : theme.muted} />
+                        <Ionicons name={on ? 'checkmark' : 'add'} size={15} color={on ? inkOn(theme.primary) : theme.muted} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={13.5} weight="700">{t.name}</T>
@@ -277,7 +278,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
               {[''].concat(grades).map((g) => (
                 <Pressable key={g || 'all'} onPress={() => setGradeTab(g)} style={{ paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: gradeTab === g ? theme.accent : theme.cardAlt }}>
-                  <T size={11.5} weight="700" color={gradeTab === g ? '#fff' : theme.subtext}>{g ? `پایه ${g}` : 'همه'}</T>
+                  <T size={11.5} weight="700" color={gradeTab === g ? inkOn(theme.accent) : theme.subtext}>{g ? `پایه ${g}` : 'همه'}</T>
                 </Pressable>
               ))}
             </ScrollView>
@@ -289,7 +290,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
                   return (
                     <Pressable key={s.id} onPress={() => toggleStudent(s.id)} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: theme.border }}>
                       <View style={{ width: 26, height: 26, borderRadius: 9, backgroundColor: on ? theme.accent : theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                        <Ionicons name={on ? 'checkmark' : 'add'} size={15} color={on ? '#fff' : theme.muted} />
+                        <Ionicons name={on ? 'checkmark' : 'add'} size={15} color={on ? inkOn(theme.primary) : theme.muted} />
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={13.5} weight="700">{s.name}</T>

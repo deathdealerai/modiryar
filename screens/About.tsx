@@ -73,7 +73,7 @@ export function About({ onBack }: { onBack: () => void }) {
             </Pressable>
           ))}
         </Card>
-        <T size={10.5} color={theme.muted} style={{ marginTop: 8, textAlign: 'center', lineHeight: 18 }}>
+        <T size={11.5} color={theme.muted} style={{ marginTop: 8, textAlign: 'center', lineHeight: 18 }}>
           {CONTACT_EMAIL} • {CIVILICA_URL.replace('https://', '')}
         </T>
 

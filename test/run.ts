@@ -30,6 +30,7 @@ import {
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { pickTranscript, isSilentError } from '../lib/domain/voiceMatch';
+import { R, SP, contrastRatio, inkOn, legible, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme, blueLightTheme, tealLightTheme, roseLightTheme, amberLightTheme, orangeLightTheme, slateTealLightTheme, greenLightTheme, plumLightTheme, blueDarkTheme, tealDarkTheme, roseDarkTheme, amberDarkTheme, orangeDarkTheme, slateTealDarkTheme, greenDarkTheme, plumDarkTheme } from '../lib/theme';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary } from '../lib/domain/attendanceReport';
 import {
   financeTotals,
@@ -65,9 +66,65 @@ import {
 } from '../lib/domain/planner';
 
 type Test = { name: string; fn: () => void };
+
 const tests: Test[] = [];
 
 const test = (name: string, fn: () => void) => tests.push({ name, fn });
+
+// ---------------------------------------------------------------------------
+//  استانداردهای طراحی (سنجهٔ Guidelines/Taste) — همان چیزی که ui-audit.py هم می‌سنجد
+// ---------------------------------------------------------------------------
+const ALL_THEMES = [
+  lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme, blueLightTheme, blueDarkTheme,
+  tealLightTheme, tealDarkTheme, roseLightTheme, roseDarkTheme, amberLightTheme, amberDarkTheme,
+  orangeLightTheme, orangeDarkTheme, slateTealLightTheme, slateTealDarkTheme,
+  greenLightTheme, greenDarkTheme, plumLightTheme, plumDarkTheme,
+];
+
+test('همهٔ تم‌ها: متن اصلی و فرعی روی کارت کنتراست ≥ ۴٫۵:۱ دارند', () => {
+  for (const th of ALL_THEMES) {
+    const name = th.dark ? 'تیره' : 'روشن';
+    assert.ok(contrastRatio(th.text, th.card) >= 4.5, `text روی card در تم ${name}`);
+    assert.ok(contrastRatio(th.subtext, th.card) >= 4.5, `subtext روی card در تم ${name}`);
+    assert.ok(contrastRatio(th.subtext, th.cardAlt) >= 4.5, `subtext روی cardAlt در تم ${name}`);
+  }
+});
+
+test('همهٔ تم‌ها: رنگ‌های وضعیت (متن ریز) کنتراست ≥ ۴٫۴:۱ دارند', () => {
+  for (const th of ALL_THEMES) {
+    for (const key of ['muted', 'success', 'warning', 'danger', 'accent'] as const) {
+      assert.ok(contrastRatio(th[key], th.card) >= 4.4, `${key} روی card (تم ${th.dark ? 'تیره' : 'روشن'})`);
+    }
+  }
+});
+
+test('مقیاس‌های طراحی ثابت مانده‌اند (شعاع کارت ۲۲، فاصله‌ها ۴/۸/۱۲/۱۶)', () => {
+  assert.equal(R.lg, 22);
+  assert.equal(SP.xs, 4);
+  assert.equal(SP.sm, 8);
+  assert.equal(SP.md, 12);
+  assert.equal(SP.lg, 16);
+  assert.equal(SP.xl, 22);
+  assert.equal(SP.xxl, 30);
+});
+
+test('inkOn روی پرکنندهٔ روشن و تیره، متن خوانا انتخاب می‌کند', () => {
+  assert.equal(inkOn('#FFFFFF'), '#0A1B1D');   // سفید روی سفید ⇒ سرمه‌ای
+  assert.equal(inkOn('#B06005'), '#FFFFFF');   // کهربایی تیره ⇒ سفید
+  assert.equal(inkOn('#2F565A'), '#FFFFFF');
+  assert.ok(contrastRatio(inkOn('#8FBCC0'), '#8FBCC0') >= 4.5);
+  assert.ok(contrastRatio(inkOn('#48797D'), '#48797D') >= 4.5);
+});
+
+test('legible رنگ‌های ثابت را روی کارت هر دو تم خوانا می‌کند', () => {
+  for (const th of [lightTheme, darkTheme]) {
+    for (const c of ['#0F7A41', '#C22B31', '#A55A05', '#0B7C56']) {
+      assert.ok(contrastRatio(legible(c, th), th.card) >= 4.5, `${c} در تم ${th.dark ? 'تیره' : 'روشن'}`);
+    }
+  }
+});
+
+
 
 /* ------------------------------ تاریخ شمسی ------------------------------ */
 test('تبدیل میلادی↔شمسی رفت‌وبرگشت پایدار است', () => {

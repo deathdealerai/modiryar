@@ -48,3 +48,4 @@ release/
 desktop/node_modules/
 desktop/out/
 desktop/app/
+__pycache__/

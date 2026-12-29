@@ -53,7 +53,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             </View>
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12, paddingTop: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
               <T size={18} weight="800">{title}</T>
-              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="بستن" style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" accessibilityLabel="بستن" style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close" size={18} color={theme.subtext} />
               </Pressable>
             </View>

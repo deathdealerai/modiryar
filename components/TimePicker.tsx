@@ -12,6 +12,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Modal, TextInput } from 'react-native';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { T, useTheme } from './ui';
 import { toFa } from '../lib/persian';
 import { parseTime, formatTime, resolveTime } from '../lib/domain/time';
@@ -49,7 +50,7 @@ function DialNumber({ label, angle, radius, selected, onPress, color, selectedBg
       style={{ position: 'absolute', left: x - 21, top: y - 21, width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' }}
     >
       <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: selected ? selectedBg : 'transparent' }}>
-        <T size={15} weight={selected ? '800' : '500'} color={selected ? '#fff' : color}>{label}</T>
+        <T size={15} weight={selected ? '800' : '500'} color={selected ? inkOn(selectedBg) : color}>{label}</T>
       </View>
     </Pressable>
   );

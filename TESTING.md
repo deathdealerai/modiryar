@@ -13,6 +13,7 @@
 | `test/nativePath.test.ts` | مسیر بومی بدون `TextDecoder`/`structuredClone` (شبیه‌سازی هرمس) + پارس نام و نام پدر از فایل | ~۳ ثانیه | Node |
 | `test/parse.test.ts` | استخراج PDF/XLSX و تشخیص هوشمند ستون‌ها (با `test/fixtures/`) | ~۵ ثانیه | Node |
 | `tsconfig.check.json` | تایپ‌چک کل کد برنامه (`App.tsx`, `screens/`, `components/`, `lib/`) | ~۱۵ ثانیه | Node |
+| `scripts/ui-audit.py` | **سنجهٔ چهارگانهٔ رابط با Playwright**: سرریز افقی، متن ریز (<۱۱٫۵px)، کنتراست WCAG (با اعتبارسنجی پیکسلی)، هدف لمسی <۴۴px، شعاع کارت، جهت متن، خطای کنسول — در ۶ اندازهٔ صفحه و ۱۵ مسیر | ~۳ دقیقه | Python + Playwright + Pillow + سرور پیش‌نمایش |
 | `scripts/preview_server.py` | سرور تست محلی با SPA fallback و هدرهای درست PWA (**بدون آن `/calendar` صفحهٔ سفید می‌دهد**) | — | Python |
 
 > خروجی تصویری و گزارش‌های ممیزی در `/tmp/audit/` و `/tmp/audit-deep/` ساخته می‌شوند و در مخزن نگه‌داری نمی‌شوند.
@@ -135,3 +136,23 @@ keytool -list -v -keystore keystore/modiryar-release.keystore -storepass <رمز
 | تغییر در بیلد اندروید/امضا | GitHub Actions → `sign=release` و بعد مقایسهٔ اثر انگشت گواهی |
 
 **سنجه‌های سبز فعلی:** تایپ‌چک پاک · **۱۰۹/۱۰۹** تست واحد · `nativePath` · `parse` · `heroArt` سبز.
+
+
+---
+
+## ۴) آزمون نهایی رابط با Playwright (`scripts/ui-audit.py`)
+
+```bash
+npm run build:web
+python3 scripts/preview_server.py --dir dist --port 4180 --host 0.0.0.0 &   # یا npm run preview
+npm run test:ui          # تم روشن
+npm run test:ui:dark     # تم تیره
+python3 scripts/ui-audit.py http://127.0.0.1:4180 --shots   # + ذخیرهٔ اسکرین‌شات در /tmp/ui-audit
+```
+
+- **۱۶۰ ترکیب:** ۶ اندازهٔ صفحه (۳۲۰×۶۴۰ تا ۱۲۸۰×۹۰۰) × ۱۵ مسیر (`tab/0..4` + صفحه‌های سفیدلیست).
+- **هر اندازه چه می‌سنجد:** سرریز افقی، متن < ۱۱٫۵px، کنتراست، هدف لمسی، شعاع غالب کارت، جهت متن، خطای کنسول.
+- **اعتبارسنجی پیکسلی:** هر کنتراست مشکوک، از اسکرین‌شات واقعی هم سنجیده می‌شود تا گرادیان و لایهٔ
+  رنگیِ متحرک «ایراد دروغین» نسازند.
+- **خروج ۱** اگر ایرادی بماند؛ گزارش ماشین‌خوان در `/tmp/ui-audit/report.json`.
+- تور راهنما و دیالوگ‌ها پیش از سنجش بسته می‌شوند (`dismiss_overlays`) و کلیک‌ها با `force=True` است.

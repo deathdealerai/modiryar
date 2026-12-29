@@ -3,6 +3,7 @@ import { View, ScrollView, Pressable, Modal, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { legible } from '../lib/theme';
 import { Header } from '../components/Header';
 import { useTourTarget } from '../components/tour/registry';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout } from '../components/ui';
@@ -39,7 +40,7 @@ const PASTELS = [
 type Kind = 'income' | 'expense';
 
 const KIND_META: Record<Kind, { label: string; one: string; color: string; icon: any; tint: string }> = {
-  income: { label: 'دریافت‌ها', one: 'دریافتی', color: '#12874A', icon: 'arrow-down-circle', tint: '#E7F7EE' },
+  income: { label: 'دریافت‌ها', one: 'دریافتی', color: '#0F7A41', icon: 'arrow-down-circle', tint: '#E7F7EE' },
   expense: { label: 'پرداخت‌ها', one: 'پرداختی', color: '#C22B31', icon: 'arrow-up-circle', tint: '#FDECEC' },
 };
 
@@ -50,6 +51,8 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   const tExpense = useTourTarget('fin-expense');
   const tLatest = useTourTarget('fin-latest');
   const theme = useTheme();
+  /** رنگ متنِ خوانا روی کارت — در تم تیره روشن‌تر می‌شود */
+  const ink = (c: string) => legible(c, theme);
   const insets = useSafeAreaInsets();
   const { data, update, logEvent } = useStore();
   const undo = useUndo();
@@ -238,7 +241,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
               </Row>
               <View style={{ flexDirection: stackSummary ? 'row-reverse' : 'column', alignItems: stackSummary ? 'baseline' : 'flex-start', gap: 4, marginTop: stackSummary ? 0 : 6 }}>
                 <T size={16} weight="800" color={it.color} numberOfLines={1} style={{ flexShrink: 1 }}>{it.value}</T>
-                <T size={10.5} weight="700" color={it.color} numberOfLines={1} style={{ marginTop: stackSummary ? 0 : 1 }}>تومان</T>
+                <T size={11.5} weight="700" color={it.color} numberOfLines={1} style={{ marginTop: stackSummary ? 0 : 1 }}>تومان</T>
               </View>
             </View>
           ))}
@@ -251,14 +254,14 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
         <PressableScale innerRef={tIncome} accessibilityLabel="دریافت‌ها" style={{ flex: 1 }} scaleTo={0.97} haptic="medium" onPress={() => { setKind('income'); setCatId(null); }}>
           <View style={{ backgroundColor: '#E7F7EE', borderWidth: 1.5, borderColor: '#B7E6CD', borderRadius: 20, padding: 14 }}>
             <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#12874A18', alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="arrow-down-circle" size={21} color="#12874A" />
+              <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: '#0F7A4118', alignItems: 'center', justifyContent: 'center' }}>
+                <Ionicons name="arrow-down-circle" size={21} color="#0F7A41" />
               </View>
-              <Ionicons name="chevron-back" size={18} color="#12874A" />
+              <Ionicons name="chevron-back" size={18} color="#0F7A41" />
             </Row>
             <T size={15} weight="800" color="#0E6B3B" style={{ marginTop: 10 }}>دریافت‌ها</T>
-            <T size={12.5} weight="800" color="#12874A" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
-            <T size={11.5} color="#3F7C5E" style={{ marginTop: 3 }}>{toFa(data.incomeCategories.length)} دسته‌بندی • {toFa(receipts.length)} سند</T>
+            <T size={12.5} weight="800" color="#0F7A41" style={{ marginTop: 2 }} numberOfLines={1}>{shortMoney(totals.income)} تومان</T>
+            <T size={11.5} color="#2F6448" style={{ marginTop: 3 }}>{toFa(data.incomeCategories.length)} دسته‌بندی • {toFa(receipts.length)} سند</T>
           </View>
         </PressableScale>
 
@@ -311,7 +314,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
                       <T size={13} weight="700" numberOfLines={1}>{d.title}</T>
                       <T size={11.5} color={theme.muted} numberOfLines={1}>{cat?.name || '—'} • {prettyKey(d.dateKey)}</T>
                     </View>
-                    <T size={12.5} weight="800" color={m.color}>{faToman(d.amount)}</T>
+                    <T size={12.5} weight="800" color={ink(m.color)}>{faToman(d.amount)}</T>
                   </View>
                 );
               })}
@@ -324,15 +327,15 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   // ==================== نمای دسته‌بندی‌ها ====================
   const CatList = kind && (
     <>
-      <Card style={{ borderRadius: 18, padding: 13, backgroundColor: meta!.tint, borderColor: meta!.color + '30' }}>
+      <Card style={{ borderRadius: 18, padding: 13, backgroundColor: theme.dark ? meta!.color + '22' : meta!.tint, borderColor: meta!.color + '30' }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <Row gap={8} style={{ alignItems: 'center' }}>
             <Ionicons name={meta!.icon} size={18} color={meta!.color} />
-            <T size={12.5} weight="800" color={meta!.color}>جمع {meta!.label}: {faToman(kind === 'income' ? totals.income : totals.expense)}</T>
+            <T size={12.5} weight="800" color={ink(meta!.color)}>جمع {meta!.label}: {faToman(kind === 'income' ? totals.income : totals.expense)}</T>
           </Row>
           <Pressable onPress={openNewCat} hitSlop={8} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
             <Ionicons name="add-circle" size={18} color={meta!.color} />
-            <T size={11.5} weight="700" color={meta!.color}>دستهٔ نو</T>
+            <T size={11.5} weight="700" color={ink(meta!.color)}>دستهٔ نو</T>
           </Pressable>
         </Row>
       </Card>

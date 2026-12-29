@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Linking, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, Sheet, Field, Button, EmptyState, Pill, useTheme, useLayout, SectionHeader } from '../components/ui';
 import { useToast } from '../components/kit/snackbar';
@@ -168,9 +169,9 @@ export function FollowUp({ onBack }: { onBack: () => void }) {
                 accessibilityLabel={`بازهٔ ${r.label}`}
                 accessibilityState={{ selected: active }}
                 onPress={() => setRange(r.key)}
-                style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+                style={{ flex: 1, paddingVertical: 12, minHeight: 44, justifyContent: 'center', borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
               >
-                <T size={12.5} weight="700" color={active ? '#fff' : theme.subtext}>{r.label}</T>
+                <T size={12.5} weight="700" color={active ? inkOn(theme.primary) : theme.subtext}>{r.label}</T>
               </Pressable>
             );
           })}
@@ -224,7 +225,7 @@ function Stat({ label, value, color, suffix }: { label: string; value: number; c
   return (
     <View style={{ flex: 1, backgroundColor: theme.card, borderRadius: 14, paddingVertical: 10, alignItems: 'center', gap: 2 }}>
       <T weight="800" size={17} color={color}>{toFa(value)}{suffix || ''}</T>
-      <T size={10.5} color={theme.muted} numberOfLines={1}>{label}</T>
+      <T size={11.5} color={theme.muted} numberOfLines={1}>{label}</T>
     </View>
   );
 }
@@ -239,7 +240,7 @@ function SmallBtn({ icon, label, onPress, color }: { icon: string; label: string
       style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9, borderRadius: 11, backgroundColor: theme.cardAlt }}
     >
       <Ionicons name={icon as any} size={15} color={color} />
-      <T size={11} weight="700" color={color} numberOfLines={1}>{label}</T>
+      <T size={11.5} weight="700" color={color} numberOfLines={1}>{label}</T>
     </Pressable>
   );
 }

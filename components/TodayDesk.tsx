@@ -59,7 +59,7 @@ export function TodayDesk({ steps }: { steps: DeskStep[] }) {
         <Ring done={done} total={steps.length} color={color} track={theme.border} />
         <View style={{ flex: 1 }}>
           <T size={13} weight="800">میز کار امروز</T>
-          <T size={11} color={theme.subtext} style={{ marginTop: 3, lineHeight: 18 }}>
+          <T size={11.5} color={theme.subtext} style={{ marginTop: 3, lineHeight: 18 }}>
             {all ? 'کارِ امروز بسته شد ✓ — فردا هم همین‌جا' : `${toFa(steps.length - done)} قدم تا بسته شدن روزِ مدرسه`}
           </T>
         </View>
@@ -89,7 +89,7 @@ export function TodayDesk({ steps }: { steps: DeskStep[] }) {
               <T size={11.5} weight={s.done ? '700' : '600'} color={s.done ? theme.subtext : theme.text} numberOfLines={1}>
                 {s.title}
               </T>
-              {!s.done && <T size={10} color={theme.muted} numberOfLines={1} style={{ marginTop: 1 }}>{s.hint}</T>}
+              {!s.done && <T size={11.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 1 }}>{s.hint}</T>}
             </View>
             {!s.done && <Ionicons name="chevron-back" size={15} color={theme.muted} />}
           </Pressable>

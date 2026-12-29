@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { useTourTarget } from '../components/tour/registry';
 import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow } from '../components/ui';
@@ -212,7 +213,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
               return (
                 <Pressable key={idx} accessibilityLabel={`گزارش روز ${toFa(c)} ${jMonths[view.m - 1]} ${toFa(view.y)}`} onPress={() => { setSelected(c); setReportKey(jalaliKey(view.y, view.m, c)); }} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? theme.primary : isToday ? theme.primarySoft : 'transparent' }}>
-                    <T weight={isToday || isSel ? '800' : '500'} color={isSel ? '#fff' : (isFriday || hol) ? theme.danger : theme.text}>{toFa(c)}</T>
+                    <T weight={isToday || isSel ? '800' : '500'} color={isSel ? inkOn(theme.primary) : (isFriday || hol) ? theme.danger : theme.text}>{toFa(c)}</T>
                     {(hasEvent || hasAtt || hasChk) && (
                       <View style={{ position: 'absolute', bottom: 3, flexDirection: 'row-reverse', gap: 2 }}>
                         {hasEvent && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: isSel ? '#fff' : theme.warning }} />}
@@ -310,7 +311,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                   ].map((x) => (
                     <View key={x.k} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingVertical: 9, alignItems: 'center' }}>
                       <T size={17} weight="800" color={x.c}>{toFa(x.v)}</T>
-                      <T size={10.5} color={theme.muted}>{x.k}</T>
+                      <T size={11.5} color={theme.muted}>{x.k}</T>
                     </View>
                   ))}
                 </Row>
@@ -328,13 +329,13 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                         <Row gap={8} style={{ flex: 1 }}>
                           <Ionicons name={x.status === 'late' ? 'time-outline' : 'close-circle-outline'} size={17} color={x.status === 'late' ? theme.warning : theme.danger} />
                           <T size={12.5} weight="700" style={{ flex: 1 }} numberOfLines={1}>{x.name}</T>
-                          <T size={11} color={theme.muted}>{x.className}</T>
+                          <T size={11.5} color={theme.muted}>{x.className}</T>
                         </Row>
-                        <T size={11} weight="800" color={x.status === 'late' ? theme.warning : theme.danger}>{x.status === 'late' ? 'تأخیر' : 'غایب'}</T>
+                        <T size={11.5} weight="800" color={x.status === 'late' ? theme.warning : theme.danger}>{x.status === 'late' ? 'تأخیر' : 'غایب'}</T>
                       </Row>
                     ))}
                     {dayReport.absentees.length > 12 && (
-                      <T size={11} color={theme.muted} style={{ padding: 10 }}>و {toFa(dayReport.absentees.length - 12)} نفر دیگر…</T>
+                      <T size={11.5} color={theme.muted} style={{ padding: 10 }}>و {toFa(dayReport.absentees.length - 12)} نفر دیگر…</T>
                     )}
                   </Card>
                 )}
@@ -354,7 +355,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                   <View key={x.id}>
                     <Row style={{ justifyContent: 'space-between', marginBottom: 4 }} gap={6}>
                       <T size={11.5} color={theme.subtext} numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
-                      <T size={11} weight="700" color={x.done === x.total && x.total > 0 ? theme.success : theme.muted}>
+                      <T size={11.5} weight="700" color={x.done === x.total && x.total > 0 ? theme.success : theme.muted}>
                         {toFa(x.done)}/{toFa(x.total)}{x.fail ? ` · ${toFa(x.fail)} نیازمند پیگیری` : ''}
                       </T>
                     </Row>
@@ -363,7 +364,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                 ))}
               </View>
               {!dayReport.chk.touched && (
-                <T size={11} color={theme.muted} style={{ marginTop: 10 }}>در این روز موردی تیک نخورده است.</T>
+                <T size={11.5} color={theme.muted} style={{ marginTop: 10 }}>در این روز موردی تیک نخورده است.</T>
               )}
             </Card>
 
@@ -378,7 +379,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                 {dayReport.tasks.slice(0, 8).map((t, i) => (
                   <Row key={t.id} style={{ justifyContent: 'space-between', padding: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
                     <T size={12.5} weight="700" numberOfLines={1} style={{ flex: 1 }}>{t.title}</T>
-                    <T size={11} color={t.status === 'done' ? theme.success : theme.muted}>
+                    <T size={11.5} color={t.status === 'done' ? theme.success : theme.muted}>
                       {t.status === 'done' ? 'انجام‌شده' : t.status === 'doing' ? 'در حال اجرا' : 'در انتظار'}
                     </T>
                   </Row>
@@ -397,7 +398,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                 {dayReport.events.map((e, i) => (
                   <Row key={e.id} style={{ justifyContent: 'space-between', padding: 11, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: theme.border }}>
                     <T size={12.5} weight="700" numberOfLines={1} style={{ flex: 1 }}>{e.title}</T>
-                    <T size={11} color={theme.muted}>{e.time ? `ساعت ${toFa(e.time)}` : ''}</T>
+                    <T size={11.5} color={theme.muted}>{e.time ? `ساعت ${toFa(e.time)}` : ''}</T>
                   </Row>
                 ))}
               </Card>

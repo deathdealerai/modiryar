@@ -224,7 +224,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
       {/* نوار بالای جدول: نام کلاس + تنظیم تعداد زنگ */}
       <View style={{ paddingHorizontal: 16, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Row style={{ alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
-          <Pressable onPress={() => setOpenClassId(null)} accessibilityLabel="بازگشت به فهرست کلاس‌ها" style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 40 }}>
+          <Pressable onPress={() => setOpenClassId(null)} accessibilityLabel="بازگشت به فهرست کلاس‌ها" style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 44 }}>
             <Ionicons name="grid-outline" size={16} color={theme.primary} />
             <T size={12.5} weight="600" color={theme.subtext}>کلاس‌ها</T>
           </Pressable>
@@ -232,7 +232,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
             <Pressable
               onPress={() => { setPeriodsDraft(periods); setPeriodsOpen(true); }}
               accessibilityLabel="تنظیم تعداد زنگ‌های روز"
-              style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 40 }}
+              style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 12, height: 44 }}
             >
               <Ionicons name="options-outline" size={16} color={theme.primary} />
               <T size={12.5} weight="600" color={theme.subtext}>تعداد زنگ‌ها: {toFa(periods)}</T>
@@ -251,7 +251,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
             {/* ستون راست: روزهای هفته */}
             <View style={{ width: DAY_W }}>
               <View style={{ height: HEAD_H, alignItems: 'center', justifyContent: 'center' }}>
-                <T size={10.5} color={theme.muted} center>روز / زنگ</T>
+                <T size={11.5} color={theme.muted} center>روز / زنگ</T>
               </View>
               {DAYS.map((d) => (
                 <View key={d} style={{ height: ROW_H, marginTop: 4, alignItems: 'center', justifyContent: 'center' }}>
@@ -268,11 +268,11 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
                     <View style={{ height: HEAD_H, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primarySoft, borderRadius: 10, paddingHorizontal: 1 }}>
                       {/* اگر ستون باریک شود، «زنگ» در خط اول و شمارهٔ زنگ در خط دوم نمایش داده می‌شود */}
                       {colW >= 52 ? (
-                        <T size={11} weight="700" color={theme.primary} center numberOfLines={1}>{periodLabel(p)}</T>
+                        <T size={11.5} weight="700" color={theme.primary} center numberOfLines={1}>{periodLabel(p)}</T>
                       ) : (
                         <>
                           <T size={7.5} weight="600" color={theme.primary} center>زنگ</T>
-                          <T size={10.5} weight="700" color={theme.primary} center face="body" numberOfLines={1}>{toFa(p)}</T>
+                          <T size={11.5} weight="700" color={theme.primary} center face="body" numberOfLines={1}>{toFa(p)}</T>
                         </>
                       )}
                     </View>
@@ -382,7 +382,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
                   <IconCircle name="person-outline" color={theme.primary} bg={theme.primarySoft} size={17} />
                   <View style={{ flex: 1 }}>
                     <T size={13.5} weight="600">{t.name}</T>
-                    <T size={11} color={theme.muted} style={{ marginTop: 2 }}>
+                    <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>
                       {roleMeta(t.role as any).label}{t.subject ? ` · ${t.subject}` : ''}
                     </T>
                   </View>
@@ -435,7 +435,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
           </Pressable>
           <View style={{ minWidth: 84, alignItems: 'center' }}>
             <T size={30} weight="800" face="body" color={theme.primary}>{toFa(periodsDraft)}</T>
-            <T size={11} color={theme.muted}>زنگ در روز</T>
+            <T size={11.5} color={theme.muted}>زنگ در روز</T>
           </View>
           <Pressable
             onPress={() => applyPeriods(Math.min(MAX_PERIOD_COUNT, periodsDraft + 1))}
@@ -524,7 +524,7 @@ function LeafRow({ icon, color, title, subtitle, onPress }: { icon: any; color: 
       <IconCircle name={icon} color={color} bg={theme.primarySoft} size={17} />
       <View style={{ flex: 1 }}>
         <T size={13.5} weight="600">{title}</T>
-        {subtitle ? <T size={11} color={theme.muted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
+        {subtitle ? <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>{subtitle}</T> : null}
       </View>
       <Ionicons name="chevron-back" size={17} color={theme.muted} />
     </Pressable>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { View, Pressable, Modal, ScrollView } from 'react-native';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { T, useTheme } from './ui';
 import { toFa, toGregorian, jalaliWeekDay, jMonthLength, jMonths, jWeekShort, jalaliKey, todayJalali, parseKey, todayKeyJ } from '../lib/persian';
 import { clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
@@ -126,7 +127,7 @@ export function DatePickerJalali({ visible, value, onClose, onPick, title = 'Ø§Ù
                       style={{ width: '25%', paddingVertical: 5, alignItems: 'center' }}
                     >
                       <View style={{ width: '100%', paddingVertical: 9, borderRadius: 11, alignItems: 'center', backgroundColor: isSel ? theme.primary : theme.cardAlt, borderWidth: 1, borderColor: isSel ? theme.primary : theme.border }}>
-                        <T size={13} weight={isSel ? '800' : '600'} color={isSel ? '#fff' : theme.text}>{toFa(y)}</T>
+                        <T size={13} weight={isSel ? '800' : '600'} color={isSel ? inkOn(theme.primary) : theme.text}>{toFa(y)}</T>
                       </View>
                     </Pressable>
                   );
@@ -151,7 +152,7 @@ export function DatePickerJalali({ visible, value, onClose, onPick, title = 'Ø§Ù
                       style={{ width: '25%', paddingVertical: 5, alignItems: 'center' }}
                     >
                       <View style={{ width: '100%', paddingVertical: 11, borderRadius: 11, alignItems: 'center', backgroundColor: isSel ? theme.primary : theme.cardAlt, borderWidth: 1, borderColor: isSel ? theme.primary : theme.border }}>
-                        <T size={12.5} weight={isSel ? '800' : '600'} color={isSel ? '#fff' : theme.text}>{name}</T>
+                        <T size={12.5} weight={isSel ? '800' : '600'} color={isSel ? inkOn(theme.primary) : theme.text}>{name}</T>
                       </View>
                     </Pressable>
                   );
@@ -189,7 +190,7 @@ export function DatePickerJalali({ visible, value, onClose, onPick, title = 'Ø§Ù
                         backgroundColor: isSel ? theme.primary : isToday ? theme.primarySoft : 'transparent',
                         borderWidth: isToday && !isSel ? 1 : 0, borderColor: theme.primary + '55',
                       }}>
-                        <T size={13} weight={isSel || isToday ? '800' : '500'} color={isSel ? '#fff' : isToday ? theme.primary : theme.text}>{toFa(d)}</T>
+                        <T size={13} weight={isSel || isToday ? '800' : '500'} color={isSel ? inkOn(theme.primary) : isToday ? theme.primary : theme.text}>{toFa(d)}</T>
                       </View>
                     </Pressable>
                   );

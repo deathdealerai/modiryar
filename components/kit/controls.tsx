@@ -8,6 +8,7 @@ import { View, Pressable, TextInput, ScrollView, Modal, StyleSheet, Animated, Pl
 import { Ionicons } from '../../lib/icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { R, cardShadow, primaryGradient } from '../../lib/theme';
+import { inkOn } from '../../lib/theme';
 import { useTheme, useLayout } from './hooks';
 import { T } from './typography';
 import { Row } from './layout';
@@ -22,7 +23,7 @@ export function SearchField({ value, onChangeText, placeholder = 'جستجو…'
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.muted}
-        style={{ flex: 1, fontFamily: 'VazirmatnMedium', fontSize: 14, color: theme.text, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 0 }}
+        style={{ flex: 1, fontFamily: 'VazirmatnMedium', fontSize: 14, color: theme.text, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 0, minHeight: 44 }}
       />
       {value ? (
         <Pressable onPress={() => onChangeText('')} hitSlop={8}>
@@ -176,7 +177,7 @@ export function SelectRow({ options, value, onChange }: { options: { label: stri
         const active = o.value === value;
         return (
           <Pressable key={o.value} onPress={() => onChange(o.value)} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12, backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}>
-            <T weight="600" size={14} color={active ? '#fff' : theme.subtext}>{o.label}</T>
+            <T weight="600" size={14} color={active ? inkOn(theme.primary) : theme.subtext}>{o.label}</T>
           </Pressable>
         );
       })}

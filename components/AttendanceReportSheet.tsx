@@ -13,6 +13,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { T, Card, Row, Button, Sheet, useTheme } from './ui';
 import { DateField } from './Fields';
 import { useStore } from '../lib/store';
@@ -136,7 +137,7 @@ export function AttendanceReportSheet({
               onPress={() => setScopeKind(k)}
               style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
             >
-              <T size={12.5} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{label}</T>
+              <T size={12.5} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
             </Pressable>
           );
         })}
@@ -176,7 +177,7 @@ export function AttendanceReportSheet({
               onPress={() => setMode(m)}
               style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
             >
-              <T size={12} weight={active ? '800' : '600'} color={active ? '#fff' : theme.subtext}>{label}</T>
+              <T size={12} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
             </Pressable>
           );
         })}
@@ -202,7 +203,7 @@ export function AttendanceReportSheet({
           {STATUS_ROWS.map((st) => (
             <View key={st.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 10, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: theme.border }}>
               <T weight="800" size={16} color={st.color}>{toFa(scopedTotals[st.key])}</T>
-              <T size={11} color={theme.muted}>{st.label}</T>
+              <T size={11.5} color={theme.muted}>{st.label}</T>
             </View>
           ))}
         </View>
@@ -228,7 +229,7 @@ export function AttendanceReportSheet({
             <Row key={c.classId} style={{ justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
               <View style={{ flex: 1 }}>
                 <T weight="700" size={12.5}>{c.className}</T>
-                <T size={11} color={theme.muted}>حاضر {toFa(c.present)} · غایب {toFa(c.absent)} · تأخیر {toFa(c.late)}</T>
+                <T size={11.5} color={theme.muted}>حاضر {toFa(c.present)} · غایب {toFa(c.absent)} · تأخیر {toFa(c.late)}</T>
               </View>
               <T size={12} weight="800" color={theme.primary}>{toFa(c.presentPercent)}٪</T>
             </Row>

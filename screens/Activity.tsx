@@ -66,13 +66,13 @@ export function Activity({ onBack }: { onBack: () => void }) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <T size={13.5} weight="700" numberOfLines={1}>{ACTION_LABEL[e.action] || e.action}</T>
-                    <T size={11} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
+                    <T size={11.5} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>
                       {e.userName}
                       {e.detail ? ` · ${e.detail}` : ''}
                     </T>
                   </View>
                 </Row>
-                <T size={10.5} color={theme.subtext}>{stamp(e.ts)}</T>
+                <T size={11.5} color={theme.subtext}>{stamp(e.ts)}</T>
               </Row>
             </Card>
           ))

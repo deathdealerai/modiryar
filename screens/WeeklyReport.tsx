@@ -68,10 +68,10 @@ export function WeeklyReport({ onBack }: { onBack?: () => void }) {
         </View>
         <View style={{ flex: 1 }}>
           <T size={15} weight="800" color={color}>{value}</T>
-          <T size={10.5} color={theme.muted} numberOfLines={1}>{label}</T>
+          <T size={11.5} color={theme.muted} numberOfLines={1}>{label}</T>
         </View>
       </Row>
-      <T size={9.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 6 }}>{hint}</T>
+      <T size={11.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 6 }}>{hint}</T>
     </Card>
   );
 
@@ -95,7 +95,7 @@ export function WeeklyReport({ onBack }: { onBack?: () => void }) {
             </Pressable>
             <View style={{ alignItems: 'center', flex: 1 }}>
               <T size={12.5} weight="800">{report.label}</T>
-              <T size={10} color={theme.muted} style={{ marginTop: 2 }}>
+              <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>
                 {isCurrentWeek ? 'همین هفته' : `هفتهٔ ${shortDateLabel(report.from)}`}
               </T>
             </View>
@@ -118,23 +118,23 @@ export function WeeklyReport({ onBack }: { onBack?: () => void }) {
             <Pressable onPress={() => void run('text')} disabled={busy} accessibilityLabel="ارسال متن گزارش" style={{ flex: 1 }}>
               <Card style={{ padding: 11, borderRadius: 14, alignItems: 'center' }}>
                 <Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} />
-                <T size={10.5} weight="700" style={{ marginTop: 5 }}>متن</T>
+                <T size={11.5} weight="700" style={{ marginTop: 5 }}>متن</T>
               </Card>
             </Pressable>
             <Pressable onPress={() => void run('pdf', Platform.OS === 'web' ? 'save' : 'share')} disabled={busy} accessibilityLabel="ارسال PDF گزارش" style={{ flex: 1 }}>
               <Card style={{ padding: 11, borderRadius: 14, alignItems: 'center' }}>
                 <Ionicons name="document-text-outline" size={19} color={theme.danger} />
-                <T size={10.5} weight="700" style={{ marginTop: 5 }}>PDF</T>
+                <T size={11.5} weight="700" style={{ marginTop: 5 }}>PDF</T>
               </Card>
             </Pressable>
             <Pressable onPress={() => void run('png')} disabled={busy} accessibilityLabel="ارسال تصویر گزارش" style={{ flex: 1 }}>
               <Card style={{ padding: 11, borderRadius: 14, alignItems: 'center' }}>
                 <Ionicons name="image-outline" size={19} color={theme.success} />
-                <T size={10.5} weight="700" style={{ marginTop: 5 }}>تصویر</T>
+                <T size={11.5} weight="700" style={{ marginTop: 5 }}>تصویر</T>
               </Card>
             </Pressable>
           </Row>
-          {busy && <T size={11} color={theme.muted} center style={{ marginTop: 8 }}>در حال ساخت خروجی…</T>}
+          {busy && <T size={11.5} color={theme.muted} center style={{ marginTop: 8 }}>در حال ساخت خروجی…</T>}
         </Card>
 
         {/* اعداد کلیدی */}
@@ -214,7 +214,7 @@ const WeeklyPosterView = React.forwardRef<any, { report: ReturnType<typeof build
         {P.kpis.map((k) => (
           <View key={k.label} style={{ flex: 1, borderWidth: 1, borderColor: '#E0EEEF', borderRadius: 16, padding: 14, alignItems: 'center' }}>
             <T size={20} weight="800" color="#2F565A">{k.value}</T>
-            <T size={10} color="#6B7280" style={{ marginTop: 4 }}>{k.label}</T>
+            <T size={11.5} color="#6B7280" style={{ marginTop: 4 }}>{k.label}</T>
           </View>
         ))}
       </View>
@@ -226,7 +226,7 @@ const WeeklyPosterView = React.forwardRef<any, { report: ReturnType<typeof build
           ))}
         </View>
       ))}
-      <T size={9.5} color="#6F8A8C" style={{ marginTop: 8 }}>{P.footer}</T>
+      <T size={11.5} color="#6F8A8C" style={{ marginTop: 8 }}>{P.footer}</T>
     </View>
   );
 });

@@ -281,7 +281,7 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
               </View>
               <View style={{ flex: 1 }}>
                 <T size={12.5} weight="800">گزارش هفتگی مدرسه</T>
-                <T size={10.5} color={theme.subtext} style={{ marginTop: 2 }}>
+                <T size={11.5} color={theme.subtext} style={{ marginTop: 2 }}>
                   خلاصهٔ هفته آماده است — متن، PDF با سربرگ یا تصویر برای گروه
                 </T>
               </View>

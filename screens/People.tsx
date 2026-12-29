@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, ScrollView, Pressable, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
 import { DateField } from '../components/Fields';
@@ -272,8 +273,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             const active = tab === k;
             return (
               <Pressable key={k} onPress={() => setTab(k)} style={{ flex: 1, paddingVertical: 11, borderRadius: 10, backgroundColor: active ? theme.primary : 'transparent', flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <Ionicons name={ic as any} size={18} color={active ? '#fff' : theme.muted} />
-                <T weight="700" size={14} color={active ? '#fff' : theme.subtext}>{lbl}</T>
+                <Ionicons name={ic as any} size={18} color={active ? inkOn(theme.primary) : theme.muted} />
+                <T weight="700" size={14} color={active ? inkOn(theme.primary) : theme.subtext}>{lbl}</T>
               </Pressable>
             );
           })}
@@ -297,11 +298,11 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                 <Row gap={10}><View style={{ width: 44, height: 44, borderRadius: 13, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="easel-outline" size={22} color={theme.primary} /></View><View><T weight="800" size={16}>{cls.name}</T><T size={12} color={theme.muted}>{cls.grade ? `پایه ${cls.grade}` : 'کلاس'}</T></View></Row>
                 <Row gap={10} style={{ alignItems: 'center' }}>
                   {cls ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel="ویرایش کلاس" onPress={() => openEditClass(cls)} hitSlop={8}>
+                    <Pressable accessibilityRole="button" accessibilityLabel="ویرایش کلاس" onPress={() => openEditClass(cls)} hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                       <Ionicons name="create-outline" size={20} color={theme.primary} />
                     </Pressable>
                   ) : null}
-                  {data.classes.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel="حذف کلاس" onPress={() => removeClass(classId)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>}
+                  {data.classes.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel="حذف کلاس" onPress={() => removeClass(classId)} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>}
                 </Row>
               </Row>
               <Row gap={8}>
@@ -336,8 +337,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                           </View>
                         </Row>
                         <Row gap={12}>
-                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
@@ -413,8 +414,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                         </Row>
                         <Row gap={12}>
                           {t.phone ? <Pressable accessibilityLabel={`پیامک به ${t.name}`} onPress={() => contact.open({ name: t.name, phone: t.phone })} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
-                          <Pressable accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
@@ -616,7 +617,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                   </View>
                   <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
                     <Ionicons name={dup ? 'refresh-circle-outline' : 'checkmark-circle'} size={17} color={dup ? theme.warning : theme.success} />
-                    <T size={10.5} weight="700" color={dup ? theme.warning : theme.success}>{dup ? 'تکراری' : 'تازه'}</T>
+                    <T size={11.5} weight="700" color={dup ? theme.warning : theme.success}>{dup ? 'تکراری' : 'تازه'}</T>
                   </View>
                 </Row>
               );
@@ -702,7 +703,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                     <T size={11.5} weight="800" color={h.status === 'late' ? theme.warning : theme.danger}>{h.status === 'late' ? 'تأخیر' : 'غایب'}</T>
                   </Row>
                 ))}
-                <T size={10.5} color={theme.muted} style={{ padding: 10, lineHeight: 17 }}>
+                <T size={11.5} color={theme.muted} style={{ padding: 10, lineHeight: 17 }}>
                   این سوابق به‌طور خودکار از ثبت حضور و غیاب همان روز ساخته می‌شوند و جزو داده‌های ذخیره‌شدهٔ برنامه‌اند.
                 </T>
               </Card>

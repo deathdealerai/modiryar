@@ -179,10 +179,10 @@ export function Planner({ onHelp }: { onHelp?: () => void } = {}) {
           value={filter}
           onChange={(k) => setFilter(k as PlannerFilter)}
           items={[
-            { key: 'all', label: 'همه', icon: 'apps-outline', size: 11 },
-            { key: 'today', label: 'امروز', icon: 'today-outline', size: 11 },
-            { key: 'week', label: 'این هفته', icon: 'calendar-outline', size: 11 },
-            { key: 'done', label: 'انجام‌شده', icon: 'checkmark-done-outline', size: 11 },
+            { key: 'all', label: 'همه', icon: 'apps-outline', size: 11.5 },
+            { key: 'today', label: 'امروز', icon: 'today-outline', size: 11.5 },
+            { key: 'week', label: 'این هفته', icon: 'calendar-outline', size: 11.5 },
+            { key: 'done', label: 'انجام‌شده', icon: 'checkmark-done-outline', size: 11.5 },
           ]}
         />
         </View>

@@ -227,7 +227,7 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
             <ScrollView style={{ maxHeight: 430 }} keyboardShouldPersistTaps="handled">
               {pages.length > 0 && (
                 <View>
-                  <T size={10.5} weight="800" color={theme.muted} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>رفتن به بخش</T>
+                  <T size={11.5} weight="800" color={theme.muted} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>رفتن به بخش</T>
                   {pages.map(({ page, why }) => (
                     <Pressable
                       key={page.key}
@@ -241,9 +241,9 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={13} weight="800" numberOfLines={1}>{page.title}</T>
-                        <T size={10.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 2 }}>{page.sub}</T>
+                        <T size={11.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 2 }}>{page.sub}</T>
                       </View>
-                      <T size={9.5} color={theme.muted}>{why}</T>
+                      <T size={11.5} color={theme.muted}>{why}</T>
                       <Ionicons name="return-down-back" size={15} color={theme.primary} />
                     </Pressable>
                   ))}
@@ -252,7 +252,7 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
 
               {hits.length > 0 && (
                 <View>
-                  <T size={10.5} weight="800" color={theme.muted} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>داده‌ها</T>
+                  <T size={11.5} weight="800" color={theme.muted} style={{ paddingHorizontal: 14, paddingTop: 12, paddingBottom: 6 }}>داده‌ها</T>
                   {hits.map((h) => (
                     <Pressable
                       key={h.id}
@@ -266,7 +266,7 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
                       </View>
                       <View style={{ flex: 1 }}>
                         <T size={12.5} weight="700" numberOfLines={1}>{h.title}</T>
-                        <T size={10.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 2 }}>
+                        <T size={11.5} color={theme.subtext} numberOfLines={1} style={{ marginTop: 2 }}>
                           {h.kind}{h.sub ? ` • ${h.sub}` : ''}
                         </T>
                       </View>
@@ -284,7 +284,7 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
                 </View>
               )}
               <View style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
-                <T size={10.5} color={theme.muted}>{toFa(pages.length)} بخش · {toFa(hits.length)} نتیجه</T>
+                <T size={11.5} color={theme.muted}>{toFa(pages.length)} بخش · {toFa(hits.length)} نتیجه</T>
               </View>
             </ScrollView>
           )}

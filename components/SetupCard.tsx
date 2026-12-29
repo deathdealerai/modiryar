@@ -25,9 +25,9 @@ export function SetupCard({ progress, onGo }: { progress: SetupProgress; onGo: (
         <View style={{ flex: 1 }}>
           <Row gap={6} style={{ alignItems: 'center' }}>
             <T size={12.5} weight="800">راه‌اندازی مدرسه</T>
-            <T size={11} weight="800" color={color}>{toFa(progress.percent)}٪</T>
+            <T size={11.5} weight="800" color={color}>{toFa(progress.percent)}٪</T>
           </Row>
-          <T size={11} color={theme.subtext} numberOfLines={2} style={{ marginTop: 3, lineHeight: 18 }}>
+          <T size={11.5} color={theme.subtext} numberOfLines={2} style={{ marginTop: 3, lineHeight: 18 }}>
             {setupMessage(progress)}
           </T>
         </View>
@@ -44,7 +44,7 @@ export function SetupCard({ progress, onGo }: { progress: SetupProgress; onGo: (
           accessibilityLabel={`تکمیل قدم: ${progress.next.title}`}
           style={({ pressed }) => ({
             marginTop: 11, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between',
-            paddingVertical: 9, paddingHorizontal: 12, borderRadius: 13,
+            paddingVertical: 11, paddingHorizontal: 12, minHeight: 44, borderRadius: 13,
             backgroundColor: pressed ? color + '22' : theme.primarySoft,
           })}
         >

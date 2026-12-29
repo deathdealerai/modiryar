@@ -19,11 +19,11 @@ export type StudentFlags = {
 };
 
 export const STUDENT_FLAGS: { key: keyof StudentFlags; label: string; icon: string; color: string }[] = [
-  { key: 'illness', label: 'بیماری خاص', icon: 'medkit-outline', color: '#C2410C' },
-  { key: 'medication', label: 'مصرف دارو', icon: 'bandage-outline', color: '#B45309' },
-  { key: 'divorce', label: 'متارکهٔ والدین', icon: 'heart-dislike-outline', color: '#5E9195' },
-  { key: 'orphan', label: 'یتیم', icon: 'flower-outline', color: '#4B7BE5' },
-  { key: 'covered', label: 'تحت پوشش', icon: 'shield-checkmark-outline', color: '#0B6B3A' },
+  { key: 'illness', label: 'بیماری خاص', icon: 'medkit-outline', color: '#C0400C' },
+  { key: 'medication', label: 'مصرف دارو', icon: 'bandage-outline', color: '#AF5109' },
+  { key: 'divorce', label: 'متارکهٔ والدین', icon: 'heart-dislike-outline', color: '#4B7477' },
+  { key: 'orphan', label: 'یتیم', icon: 'flower-outline', color: '#406AC5' },
+  { key: 'covered', label: 'تحت پوشش', icon: 'shield-checkmark-outline', color: '0B6B3A' },
 ];
 
 /** یادداشت تاریخ‌دار برای دانش‌آموز یا پرسنل */
@@ -213,15 +213,15 @@ export type PlannerTask = {
 };
 
 export const PLANNER_PRIORITIES: { key: PlannerPriority; label: string; color: string; icon: string }[] = [
-  { key: 'high', label: 'بالا', color: '#DC2626', icon: 'flame-outline' },
-  { key: 'medium', label: 'متوسط', color: '#D97706', icon: 'alert-circle-outline' },
-  { key: 'low', label: 'پایین', color: '#0E9F6E', icon: 'leaf-outline' },
+  { key: 'high', label: 'بالا', color: '#CF2424', icon: 'flame-outline' },
+  { key: 'medium', label: 'متوسط', color: '#A55A05', icon: 'alert-circle-outline' },
+  { key: 'low', label: 'پایین', color: '#0B7C56', icon: 'leaf-outline' },
 ];
 
 export const PLANNER_STATUSES: { key: PlannerStatus; label: string; color: string; icon: string }[] = [
-  { key: 'todo', label: 'در انتظار', color: '#6B7280', icon: 'ellipse-outline' },
-  { key: 'doing', label: 'در حال اجرا', color: '#2563EB', icon: 'play-circle-outline' },
-  { key: 'done', label: 'انجام‌شده', color: '#0E9F6E', icon: 'checkmark-circle-outline' },
+  { key: 'todo', label: 'در انتظار', color: '#676D7B', icon: 'ellipse-outline' },
+  { key: 'doing', label: 'در حال اجرا', color: '#2562E9', icon: 'play-circle-outline' },
+  { key: 'done', label: 'انجام‌شده', color: '#0B7C56', icon: 'checkmark-circle-outline' },
 ];
 
 export type CalendarSettings = {

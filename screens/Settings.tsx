@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, ScrollView, Pressable, Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, Field, Button, Sheet, useTheme, useLayout, Dropdown, SelectRow, SectionHeader, ListRow, Pill } from '../components/ui';
 import { useStore, academicYearOptions, migrate, useFontScaleMode, useFontScaleSetter } from '../lib/store';
@@ -411,8 +412,8 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
               const active = themeMode === m.key;
               return (
                 <Pressable key={m.key} onPress={() => setThemeMode(m.key)} accessibilityRole="button" accessibilityLabel={`تم ${m.label}`} accessibilityState={{ selected: active }} style={{ flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: active ? theme.primary : 'transparent', alignItems: 'center', gap: 4 }}>
-                  <Ionicons name={m.icon as any} size={20} color={active ? '#fff' : theme.muted} />
-                  <T size={12} weight="700" color={active ? '#fff' : theme.subtext}>{m.label}</T>
+                  <Ionicons name={m.icon as any} size={20} color={active ? inkOn(theme.primary) : theme.muted} />
+                  <T size={12} weight="700" color={active ? inkOn(theme.primary) : theme.subtext}>{m.label}</T>
                 </Pressable>
               );
             })}
@@ -559,14 +560,14 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
             <Row gap={8} style={{ alignItems: 'flex-start' }}>
               <Ionicons name="time-outline" size={15} color={theme.primary} style={{ marginTop: 2 }} />
               <View style={{ flex: 1 }}>
-                <T size={11} weight="800" color={theme.primary}>{row.when}</T>
+                <T size={11.5} weight="800" color={theme.primary}>{row.when}</T>
                 <T size={11.5} color={theme.subtext} style={{ marginTop: 3, lineHeight: 19 }}>«{row.text}»</T>
               </View>
             </Row>
           </Card>
         ))}
         {dailyCount != null && daily.enabled && (
-          <T size={10.5} color={theme.muted} style={{ marginHorizontal: 4, marginBottom: 8, lineHeight: 18 }}>
+          <T size={11.5} color={theme.muted} style={{ marginHorizontal: 4, marginBottom: 8, lineHeight: 18 }}>
             {dailyCount > 0 ? `${toFa(dailyCount)} اعلان هفتگی در گوشی زمان‌بندی شده است.` : (dailyStatus || 'هنوز اعلانی زمان‌بندی نشده است.')}
           </T>
         )}
@@ -878,7 +879,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
           style={{ marginBottom: 8 }}
         />
         <Button label="بی‌خیال" icon="close-outline" variant="soft" onPress={() => setConfirmSample(false)} />
-        <T size={10.5} color={theme.muted} style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>
+        <T size={11.5} color={theme.muted} style={{ textAlign: 'center', marginTop: 10, lineHeight: 18 }}>
           برای اطمینان، پیش از این کار از «داده‌ها و پشتیبان‌گیری» یک فایل پشتیبان بگیر.
         </T>
       </Sheet>
