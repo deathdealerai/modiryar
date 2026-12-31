@@ -4,11 +4,10 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Pressable, Platform, Animated, BackHandler } from 'react-native';
+import { View, Pressable, Platform, Animated, BackHandler, ActivityIndicator } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useFonts } from 'expo-font';
 import { Ionicons } from './lib/icons';
 
@@ -36,24 +35,6 @@ import { Finance } from './screens/Finance';
 import { Schedule } from './screens/Schedule';
 import { Planner } from './screens/Planner';
 import { Calendar } from './screens/Calendar';
-import { More } from './screens/More';
-import { Exams } from './screens/Exams';
-import { Meetings } from './screens/Meetings';
-import { Visits } from './screens/Visits';
-import { FollowUp } from './screens/FollowUp';
-import { Councils } from './screens/Councils';
-import { CouncilDetail } from './screens/CouncilDetail';
-import { ClassVisitScreen } from './screens/ClassVisit';
-import { Sida } from './screens/Sida';
-import { Sms } from './screens/Sms';
-import { Links } from './screens/Links';
-import { Settings } from './screens/Settings';
-import { Activity } from './screens/Activity';
-import { About } from './screens/About';
-import { WeeklyReport } from './screens/WeeklyReport';
-import { People } from './screens/People';
-import { Documents } from './screens/Documents';
-import { Checklist } from './screens/Checklist';
 import { FadeSlide, PressableScale, useHaptics } from './components/motion';
 import { InstallBanner } from './components/InstallBanner';
 import { Splash } from './components/Splash';
@@ -61,6 +42,52 @@ import { AlarmWatcher } from './components/AlarmWatcher';
 import { UpdateNotice } from './components/UpdateNotice';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { describeStorageError } from './lib/storage';
+
+
+/**
+ * صفحه‌های «جزئیات» به‌صورت تنبل بارگذاری می‌شوند (کد‌شکنی مسیر).
+ * چرا؟ باندل اولیهٔ وب ۲٫۶ مگابایت بود و بیشترش مربوط به صفحه‌هایی است که
+ * کاربر در همان دقیقهٔ اول نمی‌بیند. تب‌های اصلی ایستا می‌مانند تا اولین
+ * نمایش معطل نشود؛ بعد از اولین رنگ‌آمیزی، بقیه در پس‌زمینه گرم می‌شوند.
+ * در نسخهٔ بومی، Metro همه را در باندل می‌آورد و این تقسیم بی‌اثر است.
+ */
+const lazyScreen = (name: string, loader: () => Promise<any>) =>
+  React.lazy(async () => {
+    const mod = await loader();
+    return { default: mod[name] as React.ComponentType<any> };
+  });
+
+const Exams = lazyScreen('Exams', () => import('./screens/Exams'));
+const Meetings = lazyScreen('Meetings', () => import('./screens/Meetings'));
+const Visits = lazyScreen('Visits', () => import('./screens/Visits'));
+const FollowUp = lazyScreen('FollowUp', () => import('./screens/FollowUp'));
+const Councils = lazyScreen('Councils', () => import('./screens/Councils'));
+const CouncilDetail = lazyScreen('CouncilDetail', () => import('./screens/CouncilDetail'));
+const ClassVisitScreen = lazyScreen('ClassVisitScreen', () => import('./screens/ClassVisit'));
+const Sida = lazyScreen('Sida', () => import('./screens/Sida'));
+const Sms = lazyScreen('Sms', () => import('./screens/Sms'));
+const Links = lazyScreen('Links', () => import('./screens/Links'));
+const People = lazyScreen('People', () => import('./screens/People'));
+const Documents = lazyScreen('Documents', () => import('./screens/Documents'));
+const Checklist = lazyScreen('Checklist', () => import('./screens/Checklist'));
+const Settings = lazyScreen('Settings', () => import('./screens/Settings'));
+const Activity = lazyScreen('Activity', () => import('./screens/Activity'));
+const About = lazyScreen('About', () => import('./screens/About'));
+const WeeklyReport = lazyScreen('WeeklyReport', () => import('./screens/WeeklyReport'));
+const More = lazyScreen('More', () => import('./screens/More'));
+
+/** پیش‌بارگذاری تنبل: بعد از اولین رنگ‌آمیزی، صفحه‌های پرکاربرد گرم می‌شوند */
+function warmChunksLater() {
+  const warm = () => {
+    void import('./screens/People');
+    void import('./screens/Settings');
+    void import('./screens/Exams');
+    void import('./screens/WeeklyReport');
+  };
+  const w: any = typeof window !== 'undefined' ? window : null;
+  if (w?.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 4000 });
+  else setTimeout(warm, 2500);
+}
 
 const TABS = [
   { label: 'داشبورد', icon: 'grid', iconOff: 'grid-outline' },
@@ -156,6 +183,9 @@ function Shell() {
     return !!day && Object.keys(day).length > 0;
   }, [storeData]);
   const haptics = useHaptics();
+
+  // گرم‌کردن تنبل صفحه‌های پرکاربرد بعد از اولین رنگ‌آمیزی (وب)
+  useEffect(() => { if (isWeb) warmChunksLater(); }, [isWeb]);
 
   // نوشتن نشانی با هر حرکت (push) و شنیدن دکمهٔ بازگشت مرورگر (popstate)
   const firstRoute = useRef(true);
@@ -290,7 +320,7 @@ function Shell() {
       case 'Meetings': return <Meetings onBack={goBack} />;
       case 'Visits': return <Visits onBack={goBack} />;
       case 'FollowUp': return <FollowUp onBack={goBack} />;
-      case 'Councils': return <Councils onBack={goBack} open={(id) => navigate('CouncilDetail', { id })} />;
+      case 'Councils': return <Councils onBack={goBack} open={(id: string) => navigate('CouncilDetail', { id })} />;
       case 'CouncilDetail': return <CouncilDetail councilId={top.params.id} onBack={goBack} />;
       case 'ClassVisit': return <ClassVisitScreen onBack={goBack} />;
       case 'Sida': return <Sida onBack={goBack} />;
@@ -326,7 +356,11 @@ function Shell() {
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         <StatusBar style="light" />
         <FadeSlide trigger={stack.length > 0 ? `d${stack.length}:${stack[stack.length - 1].name}` : `t${tab}`} style={{ flex: 1 }}>
-          {stack.length > 0 ? renderDetail() : renderTab()}
+          {stack.length > 0 ? (
+            <React.Suspense fallback={<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator size="large" color={theme.primary} /></View>}>
+              {renderDetail()}
+            </React.Suspense>
+          ) : renderTab()}
         </FadeSlide>
         {stack.length === 0 && (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: (insets.bottom || 8) + 2, alignItems: 'center', pointerEvents: 'box-none' }}>
@@ -496,7 +530,7 @@ export default function App() {
   return (
     <View style={{ flex: 1, backgroundColor: '#48797D' }}>
       {fontsLoaded ? (
-        <GestureHandlerRootView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }}>
           <SafeAreaProvider>
             <StoreProvider>
               <ErrorBoundary>
@@ -504,7 +538,7 @@ export default function App() {
               </ErrorBoundary>
             </StoreProvider>
           </SafeAreaProvider>
-        </GestureHandlerRootView>
+        </View>
       ) : null}
       {!splashGone && <Splash fading={fontsLoaded} />}
     </View>
