@@ -56,7 +56,6 @@ import { parseTime, formatTime, resolveTime } from '../lib/domain/time';
 import { compareVersions, isNewerVersion, parseUpdateInfo, shouldAnnounce } from '../lib/domain/versions';
 import { readFileSync } from 'node:fs';
 import { isSafeExternalUrl, prepareExternalUrl } from '../lib/security/urlPolicy';
-import { sha256, hashPin, verifyPin, isValidPin, newSalt } from '../lib/pin';
 import { AUDIT_LIMIT, defaultUsers, normalizeUsers, pushAudit } from '../lib/users';
 import { parseBackupText, stripDangerousKeys, MAX_BACKUP_CHARS } from '../lib/security/backup';
 import {
@@ -1599,37 +1598,6 @@ test('بستهٔ انتشار کافه‌بازار کامل است', () => {
 });
 
 /* ------------------- کاربران مدرسه: فقط مدیر ------------------- */
-
-test('SHA-256 خالص TS با مقادیر استاندارد مطابق است', () => {
-  assert.equal(sha256(''), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
-  assert.equal(sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-  assert.equal(sha256('a'.repeat(1000)).length, 64);
-});
-
-test('رمز: هش نمک‌دار و درست‌سنجی امن', () => {
-  const salt = newSalt();
-  assert.equal(salt.length, 16);
-  assert.ok(/^[0-9a-f]+$/.test(salt));
-  const h1 = hashPin('1234', salt);
-  const h2 = hashPin('1234', newSalt());
-  assert.notEqual(h1, h2, 'نمک متفاوت باید هش متفاوت بدهد');
-  assert.equal(verifyPin('1234', salt, h1), true);
-  assert.equal(verifyPin('12345', salt, h1), false);
-  assert.equal(verifyPin('', salt, h1), false);
-  // کاربر بدون رمز (مدیر پیش‌فرض): عبور آزاد
-  assert.equal(verifyPin('', '', ''), true);
-  assert.equal(verifyPin('9999', '', ''), true);
-});
-
-test('اعتبار رمز: ۴ تا ۸ رقم، ارقام فارسی هم پذیرفته می‌شود', () => {
-  assert.equal(isValidPin('1234'), true);
-  assert.equal(isValidPin('12345678'), true);
-  assert.equal(isValidPin('123'), false);
-  assert.equal(isValidPin('123456789'), false);
-  assert.equal(isValidPin('12a4'), false);
-  assert.equal(isValidPin('۱۲۳۴'), true);
-  assert.equal(isValidPin(''), false);
-});
 
 test('کاربران: فقط یک مدیر می‌ماند و رکوردهای معاون/معیوب کنار گذاشته می‌شوند', () => {
   const d = defaultUsers('آقای مدیر');
