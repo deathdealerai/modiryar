@@ -66,7 +66,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
     setI((v) => Math.min(STEPS.length - 1, Math.max(0, v + delta)));
   }, [STEPS]);
 
-  const finish = useCallback((opts: { permanent: boolean; finished: boolean }) => onClose(opts), [onClose]);
+  const finish = useCallback((opts: { permanent: boolean; finished: boolean; remember?: boolean }) => onClose(opts), [onClose]);
 
   const pad = 8;
   const ring = useMemo(() => (rect ? { x: rect.x - pad, y: rect.y - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 } : null), [rect]);
@@ -98,7 +98,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
   const dim = 'rgba(8,20,22,0.78)';
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={() => finish({ permanent: false, finished: false })}>
+    <Modal visible transparent animationType="fade" onRequestClose={() => finish({ permanent: false, finished: false, remember: true })}>
       <View style={{ flex: 1 }}>
         {/* تیرگی با حفرهٔ نورافکن (چهار نوار) */}
         {ring ? (
@@ -144,7 +144,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
                 <T size={15} weight="800" numberOfLines={2}>{step.title}</T>
                 <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>{label ? `${label} · ` : ''}گام {toFa(i + 1)} از {toFa(STEPS.length)}</T>
               </View>
-              <Pressable onPress={() => finish({ permanent: false, finished: false })} hitSlop={10} accessibilityRole="button" accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => finish({ permanent: false, finished: false, remember: true })} hitSlop={10} accessibilityRole="button" accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close" size={17} color={theme.subtext} />
               </Pressable>
             </View>
@@ -188,7 +188,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
             </View>
 
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="بستن آموزش" onPress={() => finish({ permanent: false, finished: false })} hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="بستن آموزش" onPress={() => finish({ permanent: false, finished: false, remember: true })} hitSlop={6} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 }}>
                 <T size={11.5} weight="700" color={theme.subtext}>بستن آموزش</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="دیگر نشان نده" onPress={() => finish({ permanent: true, finished: false })} hitSlop={6} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' }}>

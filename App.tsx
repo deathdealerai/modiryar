@@ -215,11 +215,13 @@ function Shell() {
     return () => { alive = false; };
   }, []);
 
-  const closeTour = useCallback(({ permanent, finished }: { permanent: boolean; finished: boolean }) => {
+  const closeTour = useCallback(({ permanent, finished, remember }: { permanent: boolean; finished: boolean; remember?: boolean }) => {
     const wasIntro = guideId === 'intro';
     setTourOpen(false);
     if (guideId === 'menu') setMenuOpen(false);
-    if (permanent || finished) void saveJSONStrict(TOUR_STORAGE_KEY, { done: true, at: Date.now() });
+    // «بستن» هم به‌معنای «دیدم» است: آموزش در هر اجرا دوباره باز نمی‌شود؛
+    // از «تنظیمات ← راهنمای تصویری برنامه» هر وقت خواست دوباره اجرا می‌شود.
+    if (permanent || finished || remember) void saveJSONStrict(TOUR_STORAGE_KEY, { done: true, at: Date.now() });
     // پیشنهاد حذف دادهٔ نمونه فقط پس از آموزش کامل (نه آموزش‌های بخشی)
     if (wasIntro) setAskSample(true);
   }, [guideId]);
