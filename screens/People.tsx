@@ -15,7 +15,7 @@ import { addClass, updateClass, renameClassReferences } from '../lib/domain/clas
 import { useUndo } from '../components/kit/snackbar';
 import { useContact } from '../components/ContactSheet';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
-import { mergeImportedStudents, mergeSummary, FIELD_LABEL } from '../lib/domain/students';
+import { mergeImportedStudents, mergeSummary, FIELD_LABEL, normalizePerson } from '../lib/domain/students';
 
 export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
@@ -64,6 +64,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   const [iSheet, setISheet] = useState<SheetMeta | undefined>(undefined);
   // پیام‌های اعتبارسنجی فرم‌ها (کاربر خواسته حالت خطا هم سنجیده و خوانا باشد)
   const [sErr, setSErr] = useState<Record<string, string>>({});
+  /** تأیید دوم برای نام تکراری (کاربر می‌تواند بگوید «واقعاً دو نفرند») */
+  const [dupOk, setDupOk] = useState('');
   const [cErr, setCErr] = useState<Record<string, string>>({});
   const [tErr, setTErr] = useState<Record<string, string>>({});
   const [iUseSheetClass, setIUseSheetClass] = useState(true);
@@ -126,6 +128,19 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     if (nid && nid.length !== 10) errs.nationalId = 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
     setSErr(errs);
     if (Object.keys(errs).length) return;
+    // هشدار «تکراری» (نه مسدودسازی): در یک کلاس، دو دانش‌آموز با نام و نام پدر یکسان
+    // معمولاً یعنی ثبت دوباره. کاربر با فشار دوم تأیید می‌کند که واقعاً دو نفرند.
+    if (!sForm.id) {
+      const key = `${normalizePerson(nm)}|${normalizePerson(sForm.fatherName)}`;
+      const twins = (data.classes.find((c) => c.id === classId)?.students || []).filter(
+        (s) => `${normalizePerson(s.name)}|${normalizePerson(s.fatherName)}` === key,
+      );
+      if (twins.length && dupOk !== key) {
+        setDupOk(key);
+        setSErr({ name: `«${nm}» با همین نام پدر در این کلاس هست. اگر دو نفر جدا هستند، دوباره «ذخیره» را بزنید.` });
+        return;
+      }
+    }
     update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: sForm.id ? c.students.map((s) => s.id === sForm.id ? { ...s, ...sForm } : s) : [...c.students, { ...sForm, id: uid() }] }) }));
     logEvent(sForm.id ? 'student.edit' : 'student.create', sForm.name);
     setSOpen(false);
