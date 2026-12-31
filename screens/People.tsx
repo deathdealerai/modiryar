@@ -738,11 +738,15 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             })}
             <View style={{ height: 12 }} />
             <Button
-              label={importPreview.added.length
-                ? `افزودن ${toFa(importPreview.added.length)} دانش‌آموز${importTargetName ? ` به کلاس «${importTargetName}»` : ''}`
-                : importPreview.updates.length
-                  ? `به‌روز کردن ${toFa(importPreview.updates.length)} دانش‌آموز`
-                  : 'ثبت (بدون تغییر)'}
+              label={
+                importPreview.added.length && importPreview.updates.length
+                  ? `افزودن ${toFa(importPreview.added.length)} و به‌روز کردن ${toFa(importPreview.updates.length)}`
+                  : importPreview.added.length
+                    ? `افزودن ${toFa(importPreview.added.length)} دانش‌آموز${importTargetName ? ` به کلاس «${importTargetName}»` : ''}`
+                    : importPreview.updates.length
+                      ? `به‌روز کردن ${toFa(importPreview.updates.length)} دانش‌آموز`
+                      : 'ثبت (بدون تغییر)'
+              }
               icon="cloud-upload-outline"
               onPress={doImport}
             />
