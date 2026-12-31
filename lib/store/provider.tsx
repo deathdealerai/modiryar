@@ -36,6 +36,8 @@ import {
   writeAllSections,
   writeAllSectionsNow,
   writeChangedSections,
+  flushSectionWrites,
+  onSectionMerge,
 } from './persistence';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -101,6 +103,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // هر خطای ذخیره‌سازی به کاربر نشان داده می‌شود (قبلاً بی‌صدا نادیده گرفته می‌شد)
   useEffect(() => onStorageError((e) => setSaveError(e)), []);
+
+  // اگر زبانه/پنجرهٔ دیگری داده را عوض کرده باشد، پیش از نوشتن ادغام می‌شود و
+  // نتیجهٔ ادغام‌شده همین‌جا در وضعیت می‌نشیند (بدون از دست رفتن هیچ رکوردی).
+  useEffect(() => onSectionMerge((section, value) => {
+    setData((prev) => (prev as any)[section] === value ? prev : ({ ...prev, [section]: value } as DataShape));
+  }), []);
 
   useEffect(() => {
     (async () => {
@@ -192,7 +200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   // هنگام رفتن برنامه به پس‌زمینه، نوشتن‌های معلق فوراً انجام شوند (جلوگیری از گم‌شدن آخرین تغییر)
   useEffect(() => {
     const sub = AppState.addEventListener('change', (st) => {
-      if (st !== 'active') void flushWrites();
+      if (st !== 'active') { void flushWrites(); void flushSectionWrites(); }
     });
     return () => sub.remove();
   }, []);

@@ -21,6 +21,7 @@ import { migrate } from '../lib/model/migrate';
 import { parseStudentGrid, detectFamilyFirstFromData } from '../lib/smartParse';
 import { mergeImportedStudents, mergeSummary, identityKeys } from '../lib/domain/students';
 import { hasCompleteStoredSections, hasCriticalStoredSections, SECTION_KEYS } from '../lib/store/persistence';
+import { mergeSection } from '../lib/domain/mergeSection';
 import { clearedSampleData } from '../lib/domain/sampleData';
 import { seed } from '../lib/model/seed';
 import {
@@ -1175,6 +1176,43 @@ test('مهاجرت: بخش‌بندی ناقص بدون بخش‌های الزا
   assert.equal(hasCompleteStoredSections(complete), true);
 });
 
+
+
+// ─────────────── ادغام غیرمخرب دو زبانه (باگ از دست رفتن داده) ───────────────
+test('ادغام بخش: دانش‌آموز افزوده در دو زبانه هر دو می‌مانند', () => {
+  const stored = [{ id: 'c1', name: 'هفتم ۱', students: [{ id: 's1', name: 'الف' }, { id: 's2', name: 'از تب آ' }] }];
+  const incoming = [{ id: 'c1', name: 'هفتم ۱', students: [{ id: 's1', name: 'الف' }, { id: 's3', name: 'از تب ب' }] }];
+  const merged: any = mergeSection(stored, incoming);
+  assert.equal(merged.length, 1, 'کلاس تکرار نشود');
+  assert.deepEqual(merged[0].students.map((s: any) => s.name), ['الف', 'از تب آ', 'از تب ب']);
+});
+
+test('ادغام بخش: ویرایش یک رکورد، رکورد تازه‌تر را برنده می‌کند', () => {
+  const stored = [{ id: 't1', name: 'قدیمی', phone: '1' }];
+  const incoming = [{ id: 't1', name: 'تازه', phone: '1' }];
+  const merged: any = mergeSection(stored, incoming);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].name, 'تازه');
+});
+
+test('ادغام بخش: حضور (نگاشت تاریخ ← کلاس ← دانش‌آموز) بی‌افت می‌ماند', () => {
+  const stored = { '1405-01-01': { c1: { s1: 'present' } }, '1405-01-02': { c1: { s1: 'absent' } } };
+  const incoming = { '1405-01-01': { c1: { s2: 'late' } } };
+  const merged: any = mergeSection(stored, incoming);
+  assert.deepEqual(merged['1405-01-01'].c1, { s1: 'present', s2: 'late' });
+  assert.deepEqual(merged['1405-01-02'].c1, { s1: 'absent' });
+});
+
+test('ادغام بخش: آرایهٔ شناسه‌های ساده بی‌تکرار ادغام می‌شود', () => {
+  assert.deepEqual(mergeSection(['a', 'b'], ['b', 'c']), ['a', 'b', 'c']);
+});
+
+test('ادغام بخش: ناسازگاری نوع ⇒ نسخهٔ تازه‌تر', () => {
+  assert.deepEqual(mergeSection({ a: 1 }, [1, 2]) as any, [1, 2]);
+  assert.equal(mergeSection('x', 'y'), 'y');
+  assert.equal(mergeSection(undefined, 5), 5);
+  assert.equal(mergeSection(7, undefined), 7);
+});
 
 // ─────────────── ایرادهای پیدا‌شده در تست کامل ۱٫۰٫۱۷ ───────────────
 test('حذف داده‌های نمونه: پنج شورا می‌مانند و فقط صورت‌جلسه‌های نمونه پاک می‌شوند', () => {
