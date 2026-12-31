@@ -516,13 +516,21 @@ test('فایل نسخهٔ نامعتبر پذیرفته نمی‌شود و نس�
   assert.equal(shouldAnnounce(info, '', '1.0.12'), false);
 });
 
-test('نسخهٔ کد، app.json و فایل version.json همگام‌اند', () => {
+test('نسخهٔ همهٔ سکوها (اندروید/وب/ویندوز/آی‌اواس) همگام است', () => {
   const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf-8'));
   const feed = JSON.parse(readFileSync(new URL('../web/version.json', import.meta.url), 'utf-8'));
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8'));
+  const desk = JSON.parse(readFileSync(new URL('../desktop/package.json', import.meta.url), 'utf-8'));
   const appVersion = app.expo?.version;
   assert.equal(appVersion, feed.version, 'app.json با web/version.json یکی نیست');
   assert.equal(appVersion, pkg.version, 'app.json با package.json یکی نیست');
+  assert.equal(appVersion, desk.version, 'app.json با desktop/package.json (ویندوز) یکی نیست');
+  // iOS هم همان نسخه را می‌گیرد (buildNumber از versionCode)
+  assert.equal(String(app.expo?.ios?.buildNumber), String(app.expo?.android?.versionCode), 'buildNumber آی‌اواس با versionCode اندروید یکی نیست');
+  // قاعدهٔ versionCode: 1.3.6 → 10306
+  const [maj, min, pat] = String(appVersion).split('.').map(Number);
+  assert.equal(app.expo?.android?.versionCode, maj * 10000 + min * 100 + pat, 'versionCode از نسخه ساخته نشده');
+  assert.equal(feed.versionCode, app.expo?.android?.versionCode, 'versionCode فایل نسخه با app.json یکی نیست');
   assert.equal(isNewerVersion(feed.version, '1.0.10'), true);
 });
 

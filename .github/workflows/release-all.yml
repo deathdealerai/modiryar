@@ -1,0 +1,314 @@
+# =============================================================================
+#  مدیریار — انتشار هم‌زمان همهٔ سکوها در یک ریلیز
+#
+#  چرا؟ تا امروز هر سکو ورک‌فلوی خودش را داشت و نسخه‌ها می‌توانستند عقب بمانند.
+#  این ورک‌فلو از «یک کامیت» و «یک نسخه» همهٔ خروجی‌ها را می‌سازد و در یک
+#  ریلیز گیت‌هاب کنار هم می‌گذارد:
+#     • اندروید: APK امضاشده با کلید کافه‌بازار
+#     • ویندوز:  نصب‌کنندهٔ NSIS + نسخهٔ پرتابل (Electron)
+#     • وب:      فایل ZIP بیلد ایستا (برای میزبانی روی هر سرور) + PWA
+#     • آی‌اواس: تا وقتی حساب Apple Developer وصل نشود، IPA امضاشده ساخته
+#                نمی‌شود؛ مسیر عملی امروز «افزودن به صفحهٔ خانهٔ» همان وب‌اپ است.
+#                با ساختن Secretهای APPLE_* این جاب خودش IPA را هم می‌سازد.
+#
+#  اجرا: Actions → «انتشار همهٔ پلتفرم‌ها» → Run workflow
+# =============================================================================
+name: انتشار همهٔ پلتفرم‌ها
+
+on:
+  workflow_dispatch:
+    inputs:
+      android_abi:
+        description: 'معماری‌های اندروید'
+        required: false
+        default: 'arm64-v8a,armeabi-v7a'
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-all-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ------------------------------------------------------------------ نسخه
+  meta:
+    name: نسخه و هم‌گامی
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      code: ${{ steps.v.outputs.code }}
+      abi: ${{ steps.v.outputs.abi }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: v
+        env:
+          ABI_INPUT: ${{ github.event.inputs.android_abi }}
+        run: |
+          set -euo pipefail
+          V="$(node -p "require('./app.json').expo.version")"
+          C="$(node -p "require('./app.json').expo.android.versionCode")"
+          echo "نسخه: $V · versionCode: $C"
+          node scripts/set-version.mjs --check
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "code=$C" >> "$GITHUB_OUTPUT"
+          echo "abi=${ABI_INPUT:-arm64-v8a,armeabi-v7a}" >> "$GITHUB_OUTPUT"
+
+  # -------------------------------------------------------------------- وب
+  web:
+    name: وب (ZIP + PWA)
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: ساخت بیلد وب
+        run: npm run build:web
+      - name: بسته‌بندی ZIP
+        env:
+          V: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          sed "s/__VERSION__/$V/g" release-templates/HOW-TO-RUN.txt > dist/HOW-TO-RUN.txt
+          mv dist "modiryar-web-$V"
+          zip -qr "modiryar-web-$V.zip" "modiryar-web-$V"
+          ls -lh "modiryar-web-$V.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: modiryar-web-*.zip
+          if-no-files-found: error
+
+  # --------------------------------------------------------------- اندروید
+  android:
+    name: اندروید (APK بازار)
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: کش Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            .gradle-home/caches
+            .gradle-home/wrapper
+            .gradle-home/notifications
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: npm ci --no-audit --no-fund
+      - name: نصب اجزای Android SDK
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platforms;android-36" "build-tools;36.0.0" "platform-tools" | tail -3
+      - run: npx expo prebuild --platform android --no-install
+      - run: python3 scripts/fix-gradle-memory.py
+      - run: python3 scripts/fix-android-manifest.py
+      - name: نوشتن کلید امضا از Secret
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "${KEYSTORE_BASE64:-}" ] || { echo "::error title=کلید امضا تنظیم نشده::Secret به نام KEYSTORE_BASE64 خالی است."; exit 1; }
+          KS="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$KS"
+          keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null \
+            || { echo "::error title=کلید باز نشد::رمز مخزن یا alias کلید درست نیست"; exit 1; }
+          {
+            echo "MODIRYAR_STORE_FILE=$KS"
+            echo "MODIRYAR_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "MODIRYAR_KEY_ALIAS=$KEY_ALIAS"
+            echo "MODIRYAR_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } >> "$GITHUB_ENV"
+      - run: python3 scripts/ci-inject-signing.py
+      - name: ساخت APK امضاشده
+        env:
+          GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1536m -Dorg.gradle.parallel=false -Dorg.gradle.daemon=false -Dorg.gradle.caching=true'
+          ABI: ${{ needs.meta.outputs.abi }}
+        run: bash scripts/build-bazaar-apk.sh --abi="$ABI"
+      - name: بررسی گواهی
+        run: |
+          set -euo pipefail
+          V="$(node -p "require('./app.json').expo.version")"
+          APK="dist-apk/modiryar-$V-bazaar.apk"
+          python3 scripts/apk-cert-sha256.py --expect "${{ vars.EXPECTED_CERT_SHA256 }}" "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: |
+            dist-apk/*.apk
+            dist-apk/SHA256-*.txt
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- ویندوز
+  windows:
+    name: ویندوز (نصب‌کننده)
+    needs: meta
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:web
+      - name: کپی بیلد وب در پوستهٔ دسکتاپ
+        shell: bash
+        run: |
+          rm -rf desktop/app
+          cp -r dist desktop/app
+          node -e "const f='desktop/package.json';const p=require('./'+f);p.version=require('./app.json').expo.version;require('fs').writeFileSync(f,JSON.stringify(p,null,2)+'\n')"
+          echo "نسخهٔ دسکتاپ: $(node -p "require('./desktop/package.json').version")"
+      - name: ساخت نصب‌کننده و نسخهٔ پرتابل
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            desktop/out/*.exe
+            desktop/out/*.blockmap
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- آی‌اواس
+  ios:
+    name: آی‌اواس (IPA یا گزارش وضعیت)
+    needs: meta
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: آیا کلید Apple وصل است؟
+        id: apple
+        env:
+          HAS_APPLE: ${{ secrets.APPLE_TEAM_ID != '' && secrets.IOS_DIST_P12_BASE64 != '' && secrets.IOS_PROFILE_BASE64 != '' }}
+        run: |
+          echo "has=$HAS_APPLE" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_APPLE" != "true" ]; then
+            echo "### آی‌اواس: کلید Apple تنظیم نشده — IPA ساخته نشد" >> "$GITHUB_STEP_SUMMARY"
+            echo "مسیر امروز iOS: همان وب‌اپ (سافاری → Add to Home Screen)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: ساخت IPA امضاشده
+        if: steps.apple.outputs.has == 'true'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DIST_P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          IOS_P12_PASSWORD: ${{ secrets.IOS_P12_PASSWORD }}
+          IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+          IOS_EXPORT_METHOD: ${{ vars.IOS_EXPORT_METHOD }}
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --no-install
+          # کلید توزیع و پروفایل موقت در keychain
+          echo "$IOS_DIST_P12_BASE64" | base64 -d > "$RUNNER_TEMP/dist.p12"
+          echo "$IOS_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/profile.mobileprovision"
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          security create-keychain -p build "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p build "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -k "$KEYCHAIN" -P "${IOS_P12_PASSWORD:-}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -k build "$KEYCHAIN" > /dev/null
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/
+          ( cd ios && pod install )
+          cat > /tmp/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>${IOS_EXPORT_METHOD:-app-store-connect}</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>stripSwiftSymbols</key><true/>
+            <key>compileBitcode</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -workspace ios/*.xcworkspace -scheme "$(node -p "require('./app.json').expo.name || 'modiryar'")" \
+            -configuration Release -sdk iphoneos -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/ipa" -exportOptionsPlist /tmp/ExportOptions.plist \
+            -allowProvisioningUpdates
+          V="$(node -p "require('./app.json').expo.version")"
+          mkdir -p dist-ios
+          cp "$RUNNER_TEMP/ipa/"*.ipa "dist-ios/modiryar-$V-ios.ipa"
+          echo "✓ IPA ساخته شد: dist-ios/modiryar-$V-ios.ipa"
+      - name: گزارش وضعیت آی‌اواس (وقتی IPA ساخته نشد)
+        if: steps.apple.outputs.has != 'true'
+        env:
+          V: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p dist-ios
+          sed "s/__VERSION__/$V/g" release-templates/IOS-STATUS.txt > "dist-ios/IOS-STATUS-$V.txt"
+          ls -la dist-ios
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: |
+            dist-ios/*.ipa
+            dist-ios/*.txt
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- ریلیز
+  publish:
+    name: ساخت ریلیز گیت‌هاب
+    needs: [meta, web, android, windows, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+      - name: مرتب‌کردن نام فایل‌ها و ساخت بیانیهٔ سکوها
+        env:
+          V: ${{ needs.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find assets -type f \( -name '*.apk' -o -name 'SHA256-*.txt' \) -exec cp {} out/ \;
+          if [ -f "out/modiryar-$V-bazaar.apk" ]; then
+            mv "out/modiryar-$V-bazaar.apk" "out/modiryar-$V-android.apk"
+          fi
+          cp assets/web/*.zip out/ 2>/dev/null || true
+          cp assets/windows/*.exe out/ 2>/dev/null || true
+          cp assets/ios/*.ipa out/ 2>/dev/null || true
+          cp assets/ios/*.txt out/ 2>/dev/null || true
+          sed "s/__VERSION__/$V/g" release-templates/PLATFORMS.md > "out/PLATFORMS-$V.md"
+          ls -lh out
+      - name: انتشار ریلیز
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.meta.outputs.version }}
+          name: مدیریار ${{ needs.meta.outputs.version }}
+          body_path: apk/RELEASE-NOTES-${{ needs.meta.outputs.version }}.md
+          files: out/*
+          fail_on_unmatched_files: false
+          generate_release_notes: false
+          overwrite_files: true
