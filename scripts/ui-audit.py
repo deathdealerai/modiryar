@@ -49,7 +49,29 @@ ROUTES = [
     ('Documents', 'اسناد'),
     ('More', 'بیشتر'),
     ('About', 'درباره'),
+    ('Activity', 'فعالیت‌ها'),
+    ('Meetings', 'جلسات'),
+    ('Visits', 'بازدیدها'),
+    ('Councils', 'شوراها'),
+    ('Sida', 'سیدا'),
+    ('Sms', 'پیامک'),
+    ('Links', 'پیوندها'),
 ]
+
+# شیت‌ها، دیالوگ‌ها و منوها — لایه‌ای که کاربر بیشتر با آن کار می‌کند
+OVERLAYS = [
+    ('tab/0', 'جست‌وجوی سراسری', 'جستجوی سراسری'),
+    ('tab/0', 'باز کردن منو', 'منوی کنار'),
+    ('tab/1', 'تهیه گزارش حضور و غیاب', 'شیت گزارش حضور'),
+    ('People', 'افزودن', 'شیت افزودن دانش‌آموز'),
+    ('People', 'پروندهٔ علی رضایی', 'پروندهٔ دانش‌آموز'),
+    ('tab/2', 'افزودن کار', 'شیت کار تازه'),
+    ('tab/4', 'گزارش حضور و غیاب مدرسه', 'گزارش مدرسه از تقویم'),
+    ('tab/4', 'افزودن', 'شیت رویداد تقویم'),
+    ('Documents', 'سند تحول بنیادین آموزش و پرورش', 'نمایش سند'),
+]
+# برای کنترل زمان اجرا، لایه‌ها در سه اندازهٔ نماینده سنجیده می‌شوند
+OVERLAY_VIEWPORTS = [(320, 640), (390, 844), (768, 1024)]
 
 JS_AUDIT = r"""
 () => {
@@ -59,6 +81,19 @@ JS_AUDIT = r"""
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
     return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05;
+  };
+
+  // فقط عنصری که در نقطهٔ مرکزش «بالاترین» است سنجیده می‌شود؛
+  // چیزی که زیر شیت/دیالوگ پنهان است، بخشی از تجربهٔ دیداری کاربر نیست.
+  const topmost = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return false;
+    const x = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+    const y = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+    if (r.bottom < 0 || r.top > window.innerHeight) return false;
+    const pt = document.elementFromPoint(x, y);
+    if (!pt) return true;
+    return pt === el || el.contains(pt) || pt.contains(el);
   };
 
   // ---- سرریز افقی ----
@@ -114,7 +149,7 @@ JS_AUDIT = r"""
 
   // ---- متن‌ها: اندازه و کنتراست ----
   const texts = [...document.querySelectorAll('div,span,p')].filter((el) => {
-    if (!vis(el)) return false;
+    if (!vis(el) || !topmost(el)) return false;
     const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
     return own;
   });
@@ -139,7 +174,7 @@ JS_AUDIT = r"""
   });
 
   // ---- هدف لمسی ----
-  const targets = [...document.querySelectorAll('[role="button"],[role="tab"],[role="link"],button,a,input')].filter(vis);
+  const targets = [...document.querySelectorAll('[role="button"],[role="tab"],[role="link"],button,a,input')].filter(vis).filter(topmost);
   targets.forEach((el) => {
     const r = el.getBoundingClientRect();
     if (r.width < 44 || r.height < 44) {
@@ -236,10 +271,10 @@ def pixel_contrast(img, rect):
 
 def audit_route(page, base, route, shots, viewport_tag):
     url = f'{base}#/{route}'
-    page.goto(url, wait_until='networkidle', timeout=45000)
-    page.wait_for_timeout(1400)
+    page.goto(url, wait_until='load', timeout=45000)
+    page.wait_for_timeout(800)
     dismiss_overlays(page)
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(300)
     data = page.evaluate(JS_AUDIT)
 
     # ---- اعتبارسنجی پیکسلیِ موارد کنتراست ----
@@ -269,7 +304,7 @@ def audit_route(page, base, route, shots, viewport_tag):
 def set_theme(page, base, mode):
     """تم را از مسیر «ظاهر برنامه» عوض می‌کند (روشن/تیره) و در حافظهٔ مرورگر می‌ماند"""
     label = 'تم تیره' if mode == 'dark' else 'تم روشن'
-    page.goto(base + '#/Settings/appearance', wait_until='networkidle')
+    page.goto(base + '#/Settings/appearance', wait_until='load')
     page.wait_for_timeout(1200)
     dismiss_overlays(page)
     try:
@@ -280,11 +315,44 @@ def set_theme(page, base, mode):
         return False
 
 
+def open_overlay(page, base, route, label):
+    """صفحه را باز می‌کند، لایه را با برچسب داده‌شده باز می‌کند و همان سنجه را اجرا می‌کند"""
+    page.goto(base + '#' + route, wait_until='load')
+    page.wait_for_timeout(800)
+    dismiss_overlays(page)
+    try:
+        page.locator(f'[aria-label="{label}"]').first.click(force=True, timeout=5000)
+    except Exception:
+        return None
+    page.wait_for_timeout(700)
+    data = page.evaluate(JS_AUDIT)
+    # اعتبارسنجی پیکسلی مانند صفحه‌های اصلی
+    if data['lowContrast']:
+        try:
+            from PIL import Image
+            import io as _io
+            img = Image.open(_io.BytesIO(page.screenshot())).convert('RGB')
+            kept = []
+            for item in data['lowContrast']:
+                real = pixel_contrast(img, item.get('rect') or [0, 0, 0, 0])
+                if real is not None:
+                    if real >= item['need'] - 0.1:
+                        continue
+                    item['ratio'] = round(real, 2)
+                    item['source'] = 'pixel'
+                kept.append(item)
+            data['lowContrast'] = kept
+        except Exception:
+            pass
+    return data
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('base', nargs='?', default='http://127.0.0.1:4180')
     ap.add_argument('--shots', action='store_true', help='ذخیرهٔ اسکرین‌شات هر صفحه در /tmp/ui-audit')
     ap.add_argument('--dark', action='store_true', help='آزمون در تم تیره (به‌جای روشن)')
+    ap.add_argument('--no-overlays', action='store_true', help='بدون سنجش شیت‌ها و دیالوگ‌ها')
     args = ap.parse_args()
     base = args.base.rstrip('/') + '/'
 
@@ -329,6 +397,32 @@ def main():
                     top = max(d['radii'].items(), key=lambda kv: kv[1])[0]
                     if top not in ('22', '28', '20', '18', '999'):
                         problems.append(f'[{tag}] {route} — شعاع غالب {top}px نیست ۲۲px')
+            # ---- لایه‌های شناور: شیت‌ها، دیالوگ‌ها، منو ----
+            if not args.no_overlays and (w, h) in OVERLAY_VIEWPORTS:
+                for route, label, name in OVERLAYS:
+                    errors.clear()
+                    d = open_overlay(page, base, route, label)
+                    if d is None:
+                        print(f'  · لایه باز نشد: {name} ({label}) در {tag}')
+                        continue
+                    row = {
+                        'viewport': tag, 'route': f'{route} ▸ {name}', 'title': name, 'overlay': True,
+                        'overflow': d['overflow'], 'tiny': len(d['tiny']),
+                        'lowContrast': len(d['lowContrast']), 'smallTargets': len(d['smallTargets']),
+                        'console': len(errors), 'radii': d['radii'],
+                    }
+                    report.append(row)
+                    where = f'{name} در {route}'
+                    if d['overflow'] > 1:
+                        problems.append(f'[{tag}] {where} — سرریز افقی {d["overflow"]}px')
+                    if d['tiny']:
+                        problems.append(f'[{tag}] {where} — {len(d["tiny"])} متن ریز: ' + json.dumps(d['tiny'][:3], ensure_ascii=False))
+                    if d['lowContrast']:
+                        problems.append(f'[{tag}] {where} — {len(d["lowContrast"])} کنتراست کم: ' + json.dumps(d['lowContrast'][:3], ensure_ascii=False))
+                    if d['smallTargets']:
+                        problems.append(f'[{tag}] {where} — {len(d["smallTargets"])} هدف لمسی < ۴۴px: ' + json.dumps(d['smallTargets'][:3], ensure_ascii=False))
+                    if errors:
+                        problems.append(f'[{tag}] {where} — {len(errors)} خطای کنسول: {errors[0][:120]}')
             ctx.close()
         browser.close()
 

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
 import { useStore, AttendStatus } from '../lib/store';
@@ -44,7 +45,7 @@ export function Sida({ onBack }: { onBack: () => void }) {
 
   const Col = ({ children, w, header }: { children: React.ReactNode; w: number; header?: boolean }) => (
     <View style={{ width: w, paddingVertical: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' }}>
-      <T size={13} weight={header ? '800' : '500'} color={header ? '#fff' : theme.text} center>{children}</T>
+      <T size={13} weight={header ? '800' : '500'} color={header ? inkOn(theme.primary) : theme.text} center>{children}</T>
     </View>
   );
 

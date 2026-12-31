@@ -14,7 +14,7 @@
 | **Taste (سلیقه)** | یکدستی: فاصله‌ها از مقیاس ۴/۸/۱۲/۱۶/۲۲/۳۰، شعاع کارت ۲۲، هیچ متن ریزی، هیچ سرریز افقی، صفر خطای کنسول | `lib/theme.ts` → `R`, `SP`؛ `components/kit/*` | `npm run test:ui` — ۶ اندازهٔ صفحه × ۱۵ مسیر |
 | **Guidelines (استاندارد)** | کنتراست ≥ ۴٫۵:۱ (متن بزرگ ≥ ۳:۱)، هدف لمسی ≥ ۴۴px، جهت متن راست‌به‌چپ، فونت فارسی، `accessibilityLabel` روی کنش‌ها | `lightTheme`/`darkTheme` و ۱۸ تم دیگر؛ `inkOn()` و `legible()` | `npm run test:ui` + ۵ تست واحد تازه در `test/run.ts` |
 | **Awesome Design (برند)** | یک کنش اصلی روشن در هر صفحه، سرتیتر یکسان (`SectionHeader`)، آیکون‌نگاری هم‌اندازه، زبان برند در حالت خالی و پیام موفقیت، هویت فیروزه‌ای `#48797D`/`#2F565A` | `SectionHeader`, `EmptyState`, `Pill`, `Button` | بازبینی اسکرین‌شات‌های `--shots` + سنجهٔ «کنش اصلی» در گزارش |
-| **Playwright (تست نهایی)** | همان سه سنجهٔ بالا، خودکار و بدون دخالت انسان | `scripts/ui-audit.py` | `npm run test:ui` / `npm run test:ui:dark` |
+| **Playwright (تست نهایی)** | همان سه سنجهٔ بالا، خودکار و بدون دخالت انسان — روی ۲۲ صفحه **و** ۹ شیت/دیالوگ/منو | `scripts/ui-audit.py` | `npm run test:ui` / `npm run test:ui:dark` |
 
 ### قاعده‌های ثابتی که دیگر نباید بشکنند
 

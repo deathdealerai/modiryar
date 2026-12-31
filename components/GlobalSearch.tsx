@@ -207,9 +207,9 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
               placeholder="بخش، دانش‌آموز، امتحان، جلسه، سند مالی…"
               placeholderTextColor={theme.muted}
               accessibilityLabel="جست‌وجوی سراسری"
-              style={{ flex: 1, fontFamily: 'Vazirmatn', fontSize: 14.5, color: theme.text, textAlign: 'right', paddingVertical: 4, outlineStyle: 'none' as any }}
+              style={{ flex: 1, fontFamily: 'Vazirmatn', fontSize: 14.5, color: theme.text, textAlign: 'right', paddingVertical: 6, minHeight: 44, outlineStyle: 'none' as any }}
             />
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="بستن جست‌وجو" style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="بستن جست‌وجو" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="close" size={17} color={theme.subtext} />
             </Pressable>
           </View>

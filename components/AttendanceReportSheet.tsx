@@ -154,7 +154,7 @@ export function AttendanceReportSheet({
               accessibilityLabel={`گزارش ${label}`}
               accessibilityState={{ selected: active }}
               onPress={() => setScopeKind(k)}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+              style={{ flex: 1, paddingVertical: 12, minHeight: 44, justifyContent: 'center', borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
             >
               <T size={12.5} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
             </Pressable>
@@ -174,7 +174,7 @@ export function AttendanceReportSheet({
                 accessibilityLabel={`پایهٔ ${c.name}`}
                 accessibilityState={{ selected: active }}
                 onPress={() => setScopeClassId(c.id)}
-                style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: 11, backgroundColor: active ? theme.primarySoft : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+                style={{ paddingVertical: 11, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 11, backgroundColor: active ? theme.primarySoft : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
               >
                 <T size={12.5} weight={active ? '800' : '600'} color={active ? theme.primary : theme.subtext}>{c.name}</T>
               </Pressable>
@@ -194,7 +194,7 @@ export function AttendanceReportSheet({
               accessibilityLabel={`گزارش ${label}`}
               accessibilityState={{ selected: active }}
               onPress={() => setWithNames(v)}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+              style={{ flex: 1, paddingVertical: 12, minHeight: 44, justifyContent: 'center', borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
             >
               <T size={12} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
             </Pressable>
@@ -213,7 +213,7 @@ export function AttendanceReportSheet({
               accessibilityLabel={`گزارش ${label}`}
               accessibilityState={{ selected: active }}
               onPress={() => setMode(m)}
-              style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
+              style={{ flex: 1, paddingVertical: 12, minHeight: 44, justifyContent: 'center', borderRadius: 12, alignItems: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}
             >
               <T size={12} weight={active ? '800' : '600'} color={active ? inkOn(theme.primary) : theme.subtext}>{label}</T>
             </Pressable>
