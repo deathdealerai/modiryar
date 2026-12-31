@@ -33,7 +33,8 @@ on:
       abi:
         description: 'معماری‌ها'
         required: false
-        default: 'arm64-v8a'
+        # پیش‌فرض هر دو معماری تا تبلت/گوشی‌های ۳۲بیتی هم نصب شوند
+        default: 'arm64-v8a,armeabi-v7a'
       sign:
         description: 'release = APK امضاشده برای بازار · debug = فقط آزمون خط تولید (قابل انتشار نیست)'
         required: true
