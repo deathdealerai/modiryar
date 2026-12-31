@@ -73,6 +73,197 @@ OVERLAYS = [
 # برای کنترل زمان اجرا، لایه‌ها در سه اندازهٔ نماینده سنجیده می‌شوند
 OVERLAY_VIEWPORTS = [(320, 640), (390, 844), (768, 1024)]
 
+# ---------------------------------------------------------------------------
+#  فرم‌ها در «حالت خطا» + کیبورد/صفحه‌خوان
+#  کاربر خواست همان چهار سنجه روی پیام اعتبارسنجی، حالت فوکوس و حالت خالی
+#  هم اجرا شود، به‌همراه دسترس‌پذیری (پیمایش با Tab و صفحه‌خوان).
+# ---------------------------------------------------------------------------
+FORMS = [
+    # مسیر، برچسب بازکننده، نام فرم، برچسب دکمهٔ ارسال
+    ('People', 'افزودن', 'فرم دانش‌آموز تازه', 'ذخیره'),
+    ('People', 'کلاس جدید', 'فرم کلاس تازه', 'افزودن کلاس'),
+]
+A11Y_ROUTES = [
+    ('tab/0', 'داشبورد'),
+    ('People', 'دانش‌آموزان'),
+    ('tab/1', 'امور آموزشی'),
+    ('Settings', 'تنظیمات'),
+]
+FORM_VIEWPORTS = [(320, 640), (390, 844), (768, 1024)]
+
+# متن‌هایی که «پیام اعتبارسنجی» هستند
+JS_ERRORS = r"""
+() => {
+  const vis = (el) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.05;
+  };
+  const ownText = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
+  const reErr = /(را وارد کنید|الزامی|لازم است|باید|معتبر|پر کنید|انتخاب کنید|دقیقاً|نمی‌تواند)/;
+
+  const msgs = [];
+  const seen = new Set();
+  [...document.querySelectorAll('div,span,p')].filter(vis).forEach((el) => {
+    const t = (el.textContent || '').trim();
+    if (t.length < 4 || t.length > 90) return;
+    if (!ownText(el) || el.children.length > 3) return;
+    if (!reErr.test(t) || seen.has(t)) return;
+    seen.add(t);
+    const st = getComputedStyle(el);
+    const bb = el.getBoundingClientRect();
+    msgs.push({
+      t: t.slice(0, 60),
+      size: Math.round(parseFloat(st.fontSize) * 10) / 10,
+      color: st.color,
+      live: !!el.closest('[aria-live="polite"],[aria-live="assertive"],[role="alert"]'),
+      rect: [bb.left, bb.top, bb.width, bb.height],
+    });
+  });
+
+  const inputs = [...document.querySelectorAll('input,textarea,select')].filter(vis);
+  const unlabeled = inputs.filter((el) => {
+    const hasAria = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby');
+    const hasPh = el.getAttribute('placeholder');
+    const hasLabel = el.id && document.querySelector(`label[for="${el.id}"]`);
+    return !(hasAria || hasPh || hasLabel);
+  }).map((el) => (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.tagName).slice(0, 30));
+
+  const interactive = [...document.querySelectorAll('button,a,[role="button"],[role="tab"],[role="link"],[role="switch"],[role="checkbox"]')].filter(vis);
+  const unnamed = interactive
+    .filter((el) => !((el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim()))
+    .map((el) => el.tagName.toLowerCase());
+
+  return {
+    msgs,
+    inputs: inputs.length,
+    invalid: inputs.filter((el) => el.getAttribute('aria-invalid') === 'true').length,
+    described: inputs.filter((el) => !!el.getAttribute('aria-describedby')).length,
+    unlabeled,
+    unnamed,
+    interactive: interactive.length,
+  };
+}
+"""
+
+# پیمایش با Tab: هر توقف باید نشانگر فوکوس داشته باشد و نام دسترس‌پذیر
+JS_FOCUS = r"""
+() => {
+  const el = document.activeElement;
+  if (!el || el === document.body || el === document.documentElement) return null;
+  const st = getComputedStyle(el);
+  const r = el.getBoundingClientRect();
+  const ring = (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0)
+    || (st.boxShadow && st.boxShadow !== 'none');
+  return {
+    tag: el.tagName.toLowerCase(),
+    name: (el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.textContent || '').trim().slice(0, 30),
+    ring,
+    w: Math.round(r.width),
+    h: Math.round(r.height),
+  };
+}
+"""
+
+
+def _roleclick(page, label):
+    """کلیک روی عنصر با نام دسترس‌پذیر، اگر نبود روی متن، و در آخر کلیک مستقیم JS"""
+    for _ in range(2):
+        try:
+            page.locator(f'[aria-label="{label}"]').first.click(force=True, timeout=3000)
+            return True
+        except Exception:
+            pass
+        try:
+            page.get_by_text(label, exact=True).first.click(force=True, timeout=2200)
+            return True
+        except Exception:
+            pass
+        try:
+            done = page.evaluate(
+                """(label) => {
+                  const all = [...document.querySelectorAll('[aria-label],[role="button"],button')];
+                  const el = all.find((e) => e.getAttribute('aria-label') === label)
+                    || all.find((e) => (e.textContent || '').trim() === label);
+                  if (!el) return false;
+                  el.click();
+                  return true;
+                }""",
+                label,
+            )
+            if done:
+                return True
+        except Exception:
+            pass
+        page.wait_for_timeout(250)
+    return False
+
+
+def refine_contrast(page, data):
+    """کنتراست پیکسلیِ واقعی برای موارد مشکوک (مثل صفحه‌های اصلی)"""
+    if not data.get('lowContrast'):
+        return data
+    try:
+        from PIL import Image
+        import io as _io
+        img = Image.open(_io.BytesIO(page.screenshot())).convert('RGB')
+        kept = []
+        for item in data['lowContrast']:
+            real = pixel_contrast(img, item.get('rect') or [0, 0, 0, 0])
+            if real is not None:
+                if real >= item['need'] - 0.1:
+                    continue
+                item['ratio'] = round(real, 2)
+                item['source'] = 'pixel'
+            kept.append(item)
+        data['lowContrast'] = kept
+    except Exception:
+        pass
+    return data
+
+
+def audit_form(page, base, route, opener, form_name, submit_label, shots, viewport_tag):
+    """باز کردن فرم، ارسال خالی و سنجش «حالت خطا» + دسترس‌پذیری آن"""
+    hard_goto(page, f'{base}#/{route}')
+    page.wait_for_timeout(800)
+    dismiss_overlays(page)
+    if not _roleclick(page, opener):
+        return None
+    page.wait_for_timeout(700)
+    # ارسال با فیلدهای خالی ⇒ باید پیام اعتبارسنجی ظاهر شود
+    if not _roleclick(page, submit_label):
+        return None
+    page.wait_for_timeout(700)
+    probe = page.evaluate(JS_ERRORS)
+    if not probe['msgs']:
+        # یک بار دیگر؛ بعضی شیت‌ها انیمیشن ورود دارند و کلیک اول بی‌اثر است
+        _roleclick(page, submit_label)
+        page.wait_for_timeout(800)
+        probe = page.evaluate(JS_ERRORS)
+    data = page.evaluate(JS_AUDIT)
+    data = refine_contrast(page, data)
+    data['form'] = probe
+    if shots:
+        page.screenshot(path=f'/tmp/ui-audit/form-{form_name}-{viewport_tag}.png', full_page=False)
+    return data
+
+
+def audit_keyboard(page, base, route, shots=None, viewport_tag=''):
+    """پیمایش با Tab: نشانگر فوکوس + نام دسترس‌پذیر هر توقف"""
+    hard_goto(page, f'{base}#/{route}')
+    page.wait_for_timeout(700)
+    dismiss_overlays(page)
+    stops = []
+    for _ in range(14):
+        page.keyboard.press('Tab')
+        page.wait_for_timeout(60)
+        info = page.evaluate(JS_FOCUS)
+        if info:
+            stops.append(info)
+    data = page.evaluate(JS_ERRORS)
+    return {'stops': stops, 'a11y': data}
+
+
 JS_AUDIT = r"""
 () => {
   const out = { overflow: 0, tiny: [], lowContrast: [], smallTargets: [], radii: {}, dirs: {}, fonts: {} };
@@ -269,9 +460,17 @@ def pixel_contrast(img, rect):
     fg = max(cand, key=lambda c: abs(_lum(c) - bg_l))
     return _ratio(fg, bg)
 
+def hard_goto(page, url):
+    """رفتن به نشانی با بازنشانی کامل.
+    فقط تغییر hash صفحه را دوباره بارگذاری نمی‌کند؛ شیت بازِ مرحلهٔ قبل
+    باقی می‌ماند و سنجهٔ بعدی را خراب می‌کند."""
+    page.goto('about:blank')
+    page.goto(url, wait_until='load', timeout=45000)
+
+
 def audit_route(page, base, route, shots, viewport_tag):
     url = f'{base}#/{route}'
-    page.goto(url, wait_until='load', timeout=45000)
+    hard_goto(page, url)
     page.wait_for_timeout(800)
     dismiss_overlays(page)
     page.wait_for_timeout(300)
@@ -317,7 +516,7 @@ def set_theme(page, base, mode):
 
 def open_overlay(page, base, route, label):
     """صفحه را باز می‌کند، لایه را با برچسب داده‌شده باز می‌کند و همان سنجه را اجرا می‌کند"""
-    page.goto(base + '#' + route, wait_until='load')
+    hard_goto(page, base + '#' + route)
     page.wait_for_timeout(800)
     dismiss_overlays(page)
     try:
@@ -423,6 +622,72 @@ def main():
                         problems.append(f'[{tag}] {where} — {len(d["smallTargets"])} هدف لمسی < ۴۴px: ' + json.dumps(d['smallTargets'][:3], ensure_ascii=False))
                     if errors:
                         problems.append(f'[{tag}] {where} — {len(errors)} خطای کنسول: {errors[0][:120]}')
+            # ---- فرم‌ها در حالت خطا (اعتبارسنجی، فوکوس، کنتراست، هدف لمسی) ----
+            if (w, h) in FORM_VIEWPORTS:
+                for froute, opener, fname, submit in FORMS:
+                    errors.clear()
+                    d = audit_form(page, base, froute, opener, fname, submit, args.shots, tag)
+                    if d is None:
+                        print(f'  · فرم باز نشد: {fname} در {tag}')
+                        continue
+                    f = d['form']
+                    row = {
+                        'viewport': tag, 'route': f'{froute} ▸ {fname}', 'title': fname, 'form': True,
+                        'overflow': d['overflow'], 'tiny': len(d['tiny']),
+                        'lowContrast': len(d['lowContrast']), 'smallTargets': len(d['smallTargets']),
+                        'console': len(errors), 'radii': d['radii'],
+                        'messages': len(f['msgs']), 'invalid': f['invalid'], 'live': sum(1 for m in f['msgs'] if m['live']),
+                    }
+                    report.append(row)
+                    where = f'{fname} ({froute})'
+                    if not f['msgs']:
+                        problems.append(f'[{tag}] {where} — ارسال خالی پیام اعتبارسنجی نداد (خطای بی‌صدا)')
+                    dead = [m for m in f['msgs'] if not m['live']]
+                    if dead:
+                        problems.append(f'[{tag}] {where} — {len(dead)} پیام خطا aria-live ندارد (صفحه‌خوان نمی‌خواند): {dead[0]["t"]}')
+                    if f['msgs'] and f['invalid'] == 0:
+                        problems.append(f'[{tag}] {where} — ورودی خطادار aria-invalid ندارد')
+                    if f['unlabeled']:
+                        problems.append(f'[{tag}] {where} — {len(f["unlabeled"])} ورودی بدون برچسب: {f["unlabeled"][:3]}')
+                    if f['unnamed']:
+                        problems.append(f'[{tag}] {where} — {len(f["unnamed"])} عنصر تعاملی بدون نام دسترس‌پذیر: {f["unnamed"][:4]}')
+                    if d['overflow'] > 1:
+                        problems.append(f'[{tag}] {where} — سرریز افقی {d["overflow"]}px')
+                    if d['tiny']:
+                        problems.append(f'[{tag}] {where} — {len(d["tiny"])} متن ریز: ' + json.dumps(d['tiny'][:3], ensure_ascii=False))
+                    if d['lowContrast']:
+                        problems.append(f'[{tag}] {where} — {len(d["lowContrast"])} کنتراست کم: ' + json.dumps(d['lowContrast'][:3], ensure_ascii=False))
+                    if d['smallTargets']:
+                        problems.append(f'[{tag}] {where} — {len(d["smallTargets"])} هدف لمسی < ۴۴px: ' + json.dumps(d['smallTargets'][:3], ensure_ascii=False))
+                    if errors:
+                        problems.append(f'[{tag}] {where} — {len(errors)} خطای کنسول: {errors[0][:120]}')
+
+                # ---- کیبورد و صفحه‌خوان ----
+                for aroute, aname in A11Y_ROUTES:
+                    errors.clear()
+                    kb = audit_keyboard(page, base, aroute, args.shots, tag)
+                    stops, a = kb['stops'], kb['a11y']
+                    no_ring = [s_ for s_ in stops if not s_['ring']]
+                    no_name = [s_ for s_ in stops if not s_['name']]
+                    row = {
+                        'viewport': tag, 'route': f'{aroute} ⌨ {aname}', 'title': aname, 'a11y': True,
+                        'overflow': 0, 'tiny': 0, 'lowContrast': 0, 'smallTargets': 0,
+                        'console': len(errors), 'radii': {},
+                        'stops': len(stops), 'noRing': len(no_ring), 'noName': len(no_name),
+                        'unnamed': len(a['unnamed']) + len(a['unlabeled']),
+                    }
+                    report.append(row)
+                    where = f'کیبورد/صفحه‌خوان {aname} ({aroute})'
+                    if len(stops) < 3:
+                        problems.append(f'[{tag}] {where} — با Tab فقط {len(stops)} توقف؛ پیمایش کیبورد ناقص است')
+                    if no_ring:
+                        problems.append(f'[{tag}] {where} — {len(no_ring)} توقف بدون نشانگر فوکوس: ' + json.dumps([x['name'] or x['tag'] for x in no_ring[:4]], ensure_ascii=False))
+                    if no_name:
+                        problems.append(f'[{tag}] {where} — {len(no_name)} توقف بدون نام دسترس‌پذیر: ' + json.dumps([x['tag'] for x in no_name[:4]], ensure_ascii=False))
+                    if a['unlabeled']:
+                        problems.append(f'[{tag}] {where} — {len(a["unlabeled"])} ورودی بدون برچسب: {a["unlabeled"][:3]}')
+                    if a['unnamed']:
+                        problems.append(f'[{tag}] {where} — {len(a["unnamed"])} عنصر تعاملی بدون نام: {a["unnamed"][:4]}')
             ctx.close()
         browser.close()
 
@@ -451,7 +716,17 @@ def main():
 
     total = len(report)
     clean = [r for r in report if not (r['overflow'] or r['tiny'] or r['lowContrast'] or r['smallTargets'] or r['console'])]
-    print(f'\nصفحه‌های بی‌ایراد: {len(clean)}/{total}')
+    pages = [r for r in report if not r.get('form') and not r.get('a11y')]
+    forms = [r for r in report if r.get('form')]
+    kbrows = [r for r in report if r.get('a11y')]
+    clean_of = lambda rows: [r for r in rows if not (r['overflow'] or r['tiny'] or r['lowContrast'] or r['smallTargets'] or r['console'] or r.get('noRing') or r.get('noName') or r.get('unnamed') or (r.get('form') and (not r.get('messages') or r.get('live', 0) < r.get('messages', 0))))]
+    print(f'\nصفحه‌ها و لایه‌های بی‌ایراد: {len(clean)}/{total}')
+    if pages:
+        print(f'  · صفحه/lایه: {len(clean_of(pages))}/{len(pages)}')
+    if forms:
+        print(f'  · فرم‌ها در حالت خطا: {len(clean_of(forms))}/{len(forms)}  (پیام اعتبارسنجی، کنتراست، هدف لمسی)')
+    if kbrows:
+        print(f'  · کیبورد و صفحه‌خوان: {len(clean_of(kbrows))}/{len(kbrows)}  (نشانگر فوکوس، نام دسترس‌پذیر)')
     if problems:
         print(f'\n✗ {len(problems)} ایراد:')
         for p in problems[:40]:

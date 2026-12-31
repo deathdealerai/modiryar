@@ -1078,19 +1078,45 @@ test('وارد کردن اطلاعات: دانش‌آموز تکراری دوب�
   assert.equal(res.updates.length, 0);
 });
 
-test('وارد کردن اطلاعات: فقط فیلدهای خالی پر می‌شوند و دادهٔ موجود پاک نمی‌شود', () => {
-  const existing = [{ id: 's1', name: 'علی رضایی', fatherName: 'حسین', parentPhone: '', birthDate: '' }];
+test('وارد کردن اطلاعات: مشخصات تازه به‌روز می‌شود ولی نام پدر و کد دانش‌آموزی نه', () => {
+  const existing = [{ id: 's1', name: 'علی رضایی', fatherName: 'حسین', nationalId: '0012345678', parentPhone: '', birthDate: '' }];
   const rows = [{
     name: 'علی رضایی',
-    fatherName: 'محمد',            // مقدار موجود نباید عوض شود (حتی اگر در فایل متفاوت باشد)
-    parentPhone: '09121111111',    // خالی بود ⇒ پر می‌شود
-    birthDate: '1394/03/12',       // خالی بود ⇒ پر می‌شود
+    fatherName: 'حسین',
+    nationalId: '0099999999',      // کد هرگز عوض نمی‌شود
+    parentPhone: '09121111111',    // تازه است ⇒ به‌روز می‌شود
+    birthDate: '1394/03/12',       // تازه است ⇒ به‌روز می‌شود
   }];
   const res = mergeImportedStudents(existing as any, rows as any, () => 'new');
   assert.equal(res.added.length, 0);
   assert.equal(res.updates.length, 1);
   assert.deepEqual(res.updates[0].patch, { parentPhone: '09121111111', birthDate: '1394/03/12' });
   assert.ok(!('fatherName' in res.updates[0].patch));
+  assert.ok(!('nationalId' in res.updates[0].patch));
+  assert.equal(res.statuses[0], 'updated');
+  assert.equal(mergeSummary(res as any), '۱ دانش‌آموز به‌روز شد');
+});
+
+test('وارد کردن اطلاعات: نام و نام خانوادگی یکسان با نام پدر متفاوت = دو دانش‌آموز مجزا', () => {
+  const existing = [{ id: 's1', name: 'رضا اسعدی', fatherName: 'نادر' }];
+  const res = mergeImportedStudents(existing as any, [{ name: 'رضا اسعدی', fatherName: 'منصور' }] as any, () => 'new-1');
+  assert.equal(res.added.length, 1);
+  assert.equal(res.added[0].fatherName, 'منصور');
+  assert.equal(res.updates.length, 0);
+  assert.equal(res.statuses[0], 'new');
+});
+
+test('وارد کردن اطلاعات: همان سند دوبار ⇒ دانش‌آموز تکراری ساخته نمی‌شود', () => {
+  const rows = [
+    { name: 'محمد احمدی دوقزلو', fatherName: 'هومان', nationalId: '2400456135' },
+    { name: 'آبتین اسدی قجرلو', fatherName: 'علی', nationalId: '2400489505' },
+  ];
+  const first = mergeImportedStudents([] as any, rows as any, () => `id-${Math.random()}`);
+  assert.equal(first.added.length, 2);
+  const second = mergeImportedStudents(first.added as any, rows as any, () => `id-${Math.random()}`);
+  assert.equal(second.added.length, 0);
+  assert.equal(second.unchanged, 2);
+  assert.equal(mergeSummary(second as any), '۲ دانش‌آموز بدون تغییر ماند');
 });
 
 test('وارد کردن اطلاعات: تکرار داخل خودِ فایل هم یک‌بار ثبت می‌شود', () => {
@@ -1102,30 +1128,34 @@ test('وارد کردن اطلاعات: تکرار داخل خودِ فایل ه
   const res = mergeImportedStudents([] as any, rows as any, () => `id-${Math.random()}`);
   assert.equal(res.added.length, 2);
   assert.equal(res.duplicates, 1);
-  assert.equal(res.added[0].parentPhone, '09120000005'); // فیلد خالی همان ردیف تکمیل شد
-  assert.equal(mergeSummary(res as any), '۲ دانش‌آموز افزوده شد · ۱ تکراری نادیده گرفته شد');
+  assert.equal(res.added[0].parentPhone, '09120000005'); // همان ردیف تکمیل شد
+  assert.equal(mergeSummary(res as any), '۲ دانش‌آموز افزوده شد · ۱ دانش‌آموز به‌روز شد');
 });
 
 test('وارد کردن اطلاعات: نام هم‌نام ولی نویسه‌های متفاوت (ي/ی، فاصلهٔ اضافه) هم شناسایی می‌شود', () => {
-  const a = identityKeys({ name: 'كريمي  رضا' } as any);
-  const b = identityKeys({ name: 'کریمی رضا' } as any);
+  const keys = (x: any) => identityKeys(x).map((k) => k.key);
+  const a = keys({ name: 'كريمي  رضا' });
+  const b = keys({ name: 'کریمی رضا' });
   assert.ok(a.some((k) => b.includes(k)));
-  const c = identityKeys({ name: 'کریمی محسن' } as any);
+  const c = keys({ name: 'کریمی محسن' });
   assert.ok(!a.some((k) => c.includes(k)));
 });
 
-test('وارد کردن اطلاعات: هم‌نام با شناسهٔ قوی متفاوت دانش‌آموز جدید است', () => {
+test('وارد کردن اطلاعات: هم‌نام و هم‌نام‌پدر، کد متفاوت ⇒ همان نفر (کد عوض نمی‌شود)', () => {
   const existing = [{ id: 's1', name: 'علی رضایی', nationalId: '0012345678', parentPhone: '09120000001', fatherName: 'حسین' }];
   let nextId = 0;
   const rows = [
     { name: 'علی رضایی', nationalId: '0098765432', parentPhone: '09129999999', fatherName: 'حسین' },
-    { name: 'علی رضایی', nationalId: '0012345678', parentPhone: '09120000001', fatherName: 'محمد' },
+    { name: 'علی رضایی', nationalId: '0012345678', parentPhone: '09120000001', fatherName: 'حسین' },
   ];
   const res = mergeImportedStudents(existing as any, rows as any, () => `new-${++nextId}`);
-  assert.equal(res.added.length, 1);
-  assert.equal(res.duplicates, 1);
-  assert.equal(res.statuses[0], 'new');
+  assert.equal(res.added.length, 0);
+  assert.equal(res.duplicates, 2);
+  // ردیف اول تلفن تازه داشت ⇒ به‌روز شد؛ ردیف دوم کاملاً یکسان ⇒ بی‌تغییر
+  assert.equal(res.statuses[0], 'updated');
   assert.equal(res.statuses[1], 'duplicate');
+  assert.equal(res.updates[0].patch.parentPhone, '09129999999');
+  assert.ok(!('nationalId' in res.updates[0].patch));
 });
 
 test('مهاجرت: بخش‌بندی ناقص بدون بخش‌های الزامی معتبر نیست', () => {

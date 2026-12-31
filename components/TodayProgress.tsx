@@ -23,7 +23,7 @@ export function TodayProgress({ checklists, days, dateKey, onOpen }: {
   const pctFa = Math.round(pct * 100);
 
   return (
-    <Card style={{ marginTop: 18, padding: 18, borderRadius: 24 }}>
+    <Card style={{ marginTop: 18, padding: 18 }}>
       <Row gap={16} style={{ alignItems: 'center' }}>
         <ProgressRing size={96} stroke={11} progress={pct} color={theme.primary} track={theme.primarySoft}>
           <View style={{ alignItems: 'center' }}>

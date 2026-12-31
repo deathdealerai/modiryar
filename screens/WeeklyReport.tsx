@@ -205,7 +205,7 @@ const WeeklyPosterView = React.forwardRef<any, { report: ReturnType<typeof build
   const P = weeklyPoster(report);
   return (
     <View ref={ref} collapsable={false} style={{ width: 1080, backgroundColor: '#fff', padding: 48 }}>
-      <View style={{ backgroundColor: '#2F565A', borderRadius: 24, padding: 26, marginBottom: 20 }}>
+      <View style={{ backgroundColor: '#2F565A', borderRadius: 22, padding: 26, marginBottom: 20 }}>
         <T size={22} weight="800" color="#fff">{P.title}</T>
         <T size={13} color="rgba(255,255,255,0.9)" style={{ marginTop: 6 }}>{P.subtitle}</T>
         <T size={13} weight="800" color="#fff" style={{ marginTop: 8 }}>{P.school}{P.manager ? ` — مدیر: ${P.manager}` : ''}</T>

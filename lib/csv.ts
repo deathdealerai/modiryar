@@ -8,9 +8,10 @@ import * as DocumentPicker from 'expo-document-picker';
 let pdfModule: Promise<typeof import('./pdfx')> | null = null;
 const loadPdf = () => (pdfModule ??= import('./pdfx'));
 const extractPdfRows = async (bytes: Uint8Array): Promise<string[][]> => (await loadPdf()).extractPdfRows(bytes);
-import { parseStudentGrid, rowsToStudents, toEnDigits, ParsedStudent, Mapping } from './smartParse';
+import { parseStudentGrid, rowsToStudents, toEnDigits, ParsedStudent, Mapping, SheetMeta } from './smartParse';
 
-export type { ParsedStudent, Mapping };
+export type { ParsedStudent, Mapping, SheetMeta };
+export { detectSheetMeta, classKey } from './smartParse';
 export { rowsToStudents, toEnDigits };
 export { parseStudentGrid };
 
@@ -21,6 +22,12 @@ export function csvTextToGrid(text: string): string[][] {
     .split(/\r?\n/)
     .map((line) => splitCsvLine(line))
     .filter((r) => r.some((c) => String(c).trim()));
+}
+
+/** یک بار تجزیهٔ شبکه: دانش‌آموزان + سرصفحهٔ سند (کلاس/شعبه) */
+function analyzeGrid(grid: string[][]): { students: ParsedStudent[]; sheet: SheetMeta | undefined } {
+  const parsed = parseStudentGrid(grid);
+  return { students: parsed.students, sheet: parsed.sheet };
 }
 
 /** متن CSV/TSV چسبانده‌شده را به دانش‌آموز تبدیل می‌کند (سازگار با نسخهٔ قبل) */
@@ -102,6 +109,8 @@ export type PickResult = {
   grid: string[][];
   /** نام فایل انتخاب‌شده */
   fileName?: string;
+  /** سرصفحهٔ سند: کلاس/شعبه، پایه، مدرسه، سال تحصیلی، نام دبیر */
+  sheet?: import('./smartParse').SheetMeta;
   error?: 'cancel' | 'empty' | 'read' | 'unsupported' | 'pdf-unsupported';
 };
 
@@ -141,22 +150,22 @@ export async function pickStudentsFile(): Promise<PickResult> {
             if (isPdf) {
               extractPdfRows(new Uint8Array(buf))
                 .then((rows) => {
-                  const students = rowsToStudents(rows);
-                  finish({ students, grid: rows, fileName: f.name, error: students.length ? undefined : 'empty' });
+                  const { students, sheet } = analyzeGrid(rows);
+                  finish({ students, grid: rows, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
                 })
                 .catch(() => finish({ students: [], grid: [], error: 'pdf-unsupported' }));
               return;
             }
             if (isTextFile(f.name, f.type)) {
               const grid = csvTextToGrid(new TextDecoder('utf-8').decode(new Uint8Array(buf)));
-              const students = rowsToStudents(grid);
-              finish({ students, grid, fileName: f.name, error: students.length ? undefined : 'empty' });
+              const { students, sheet } = analyzeGrid(grid);
+              finish({ students, grid, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
               return;
             }
             workbookToGrid(new Uint8Array(buf), 'array')
               .then((grid) => {
-                const students = rowsToStudents(grid);
-                finish({ students, grid, fileName: f.name, error: students.length ? undefined : 'empty' });
+                const { students, sheet } = analyzeGrid(grid);
+                finish({ students, grid, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
               })
               .catch(() => finish({ students: [], grid: [], error: 'read' }));
             return;
@@ -192,23 +201,23 @@ export async function pickStudentsFile(): Promise<PickResult> {
     if (!isPdf && isTextFile(name, res.assets[0].mimeType || '')) {
       const text = await FileSystem.readAsStringAsync(uri, { encoding: 'utf8' as any });
       const grid = csvTextToGrid(text);
-      const students = rowsToStudents(grid);
-      return { students, grid, fileName: name, error: students.length ? undefined : 'empty' };
+      const { students, sheet } = analyzeGrid(grid);
+      return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };
     }
     const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' as any });
     if (isPdf) {
       try {
         const rows = await extractPdfRows(base64ToBytes(base64));
-        const students = rowsToStudents(rows);
-        return { students, grid: rows, fileName: name, error: students.length ? undefined : 'empty' };
+        const { students, sheet } = analyzeGrid(rows);
+        return { students, grid: rows, sheet, fileName: name, error: students.length ? undefined : 'empty' };
       } catch (e: any) {
         const msg = String(e?.message || e || '');
         return { students: [], grid: [], fileName: name, error: msg.includes('pdf-unsupported') ? 'pdf-unsupported' : 'unsupported' };
       }
     }
     const grid = await workbookToGrid(base64, 'base64');
-    const students = rowsToStudents(grid);
-    return { students, grid, fileName: name, error: students.length ? undefined : 'empty' };
+    const { students, sheet } = analyzeGrid(grid);
+    return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };
   } catch {
     return { students: [], grid: [], error: 'read' };
   }

@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Stagger } from './motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { inkOn } from '../lib/theme';
 import { T, useTheme, Button, Card, Row } from './ui';
 import { SortableList } from './SortableList';
 import { useStore } from '../lib/store';
@@ -60,6 +61,10 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
     }).start();
   }, [visible, slide]);
 
+  // سرصفحهٔ منو: در تم تیره primary روشن است و متن سفید روی آن خوانا نیست
+  const headBg = theme.dark ? theme.primaryDeep : theme.primary;
+  const headInk = inkOn(headBg);
+
   const run = (a: DrawerAction) => {
     onClose();
     if (a.kind === 'tab') onTab(a.index); else onScreen(a.name);
@@ -113,7 +118,7 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
             opacity: slide,
           }}
         >
-          <View style={{ backgroundColor: theme.primary, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 22, borderBottomLeftRadius: 24 }}>
+          <View style={{ backgroundColor: headBg, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 22, borderBottomLeftRadius: 22 }}>
             <View style={{ alignItems: 'center', justifyContent: 'center', width: '100%' }}>
               <Image
                 source={require('../assets/logo-transparent.png')}
@@ -133,8 +138,8 @@ export function Drawer({ visible, onClose, onTab, onScreen }: { visible: boolean
                 <Image source={avatarSource(data.profile.avatarId as any, data.profile.gender)} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)' }} contentFit="cover" transition={250} />
               </Pressable>
               <View style={{ flex: 1 }}>
-                <T size={17} weight="800" color="#fff">{data.profile.manager}</T>
-                <T size={13} color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>{data.profile.school}</T>
+                <T size={17} weight="800" color={headInk}>{data.profile.manager}</T>
+                <T size={13} color={headInk} style={{ marginTop: 2 }}>{data.profile.school}</T>
               </View>
             </View>
           </View>

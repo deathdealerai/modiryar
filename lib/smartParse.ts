@@ -48,11 +48,109 @@ export type Mapping = {
   orderSource?: 'override' | 'header' | 'data' | 'none';
 };
 
+/**
+ * مشخصات سرصفحهٔ سند («دفتر آمار»، «برگ نمرات» و کاربرگ دبیر):
+ * کلاس/شعبه، پایه، مدرسه، سال تحصیلی و نام دبیر.
+ * کاربر خواسته است کلاس از خود سند خوانده شود تا دانش‌آموزان در همان
+ * کلاس/شعبه بنشینند (با تأیید کاربر).
+ */
+export type SheetMeta = {
+  className?: string;
+  grade?: string;
+  school?: string;
+  year?: string;
+  teacher?: string;
+  region?: string;
+};
+
 export type SmartResult = {
   students: ParsedStudent[];
   mapping: Mapping;
   warnings: string[];
+  /** سرصفحهٔ سند (کلاس، پایه، مدرسه …) — اگر پیدا شود */
+  sheet?: SheetMeta;
 };
+
+const META_LABELS: { key: keyof SheetMeta; re: RegExp; maxLen: number }[] = [
+  { key: 'className', re: /^(کلاس|شعبه|کلاس و شعبه|کلاس\/شعبه|نام کلاس)$/, maxLen: 24 },
+  { key: 'grade', re: /^(پایه|پایه تحصیلی)$/, maxLen: 18 },
+  { key: 'school', re: /^(مدرسه|آموزشگاه|دبیرستان|دبستان|هنرستان)$/, maxLen: 42 },
+  { key: 'year', re: /^(سال|سال تحصیلی)$/, maxLen: 16 },
+  { key: 'teacher', re: /^(نام دبیر|دبیر|معلم|نام معلم)$/, maxLen: 42 },
+  { key: 'region', re: /^(منطقه|ناحیه|شهرستان|شهر)$/, maxLen: 28 },
+];
+
+/** برچسب سرصفحه را یکسان می‌کند: «کلاس :» → «کلاس» */
+const metaLabel = (s: string): string =>
+  String(s || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[«»"']/g, '')
+    .replace(/[:：]\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** آیا این متن شبیه «مقدار» است، نه برچسب یا عدد خالی؟ */
+const usableMetaValue = (v: string, maxLen: number): boolean => {
+  const t = metaLabel(v);
+  if (!t || t.length > maxLen) return false;
+  if (!/[\u0600-\u06FF]/.test(t)) return false;      // باید فارسی باشد
+  if (META_LABELS.some((l) => l.re.test(t))) return false;
+  return true;
+};
+
+/**
+ * خواندن سرصفحهٔ سند: به دنبال سلول‌هایی مثل «کلاس:» می‌گردد و مقدار
+ * سلول بعدی را برمی‌دارد. اگر برچسب و مقدار در یک سلول باشند («کلاس: هفتم یک»)
+ * هم تشخیص داده می‌شود.
+ */
+export function detectSheetMeta(grid: string[][]): SheetMeta {
+  const meta: SheetMeta = {};
+  const rows = Array.isArray(grid) ? grid.slice(0, 24) : [];
+  for (const row of rows) {
+    const cells = (row || []).map((c) => String(c == null ? '' : c));
+    for (let i = 0; i < cells.length; i++) {
+      const raw = cells[i];
+      if (!raw) continue;
+      // حالت ۱: «کلاس: هفتم یک» در یک سلول
+      const inline = raw.match(/^([^:：]{2,18})[:：]\s*(.+)$/);
+      if (inline) {
+        const lbl = metaLabel(inline[1]);
+        const hit = META_LABELS.find((l) => l.re.test(lbl));
+        if (hit && !meta[hit.key] && usableMetaValue(inline[2], hit.maxLen)) {
+          meta[hit.key] = metaLabel(inline[2]);
+          continue;
+        }
+      }
+      // حالت ۲: برچسب در این سلول و مقدار در سلول‌های بعدی
+      const lbl = metaLabel(raw);
+      const hit = META_LABELS.find((l) => l.re.test(lbl));
+      if (!hit || meta[hit.key]) continue;
+      for (let j = i + 1; j < Math.min(cells.length, i + 3); j++) {
+        if (usableMetaValue(cells[j], hit.maxLen)) {
+          meta[hit.key] = metaLabel(cells[j]);
+          break;
+        }
+      }
+    }
+  }
+  return meta;
+}
+
+/** نام کلاس را برای مقایسه یکسان می‌کند («نهم ۱» = «نهم یک») */
+export function classKey(name?: string): string {
+  const t = String(name || '')
+    .replace(/[\u200B-\u200F\u202A-\u202E]/g, '')
+    .replace(/[\u064A\u0649]/g, 'ی')
+    .replace(/\u0643/g, 'ک')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const words: Record<string, string> = { '1': 'یک', '2': 'دو', '3': 'سه', '4': 'چهار', '5': 'پنج', '6': 'شش' };
+  return t.replace(/\b[1-6]\b/g, (m) => words[m] || m);
+}
 
 // ---------------------------------------------------------------- پاکسازی
 const FA = '\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9';
@@ -151,6 +249,19 @@ export function looksLikePersonName(v: string): boolean {
   return meaningful.some((x) => normWord(x).length >= 3);
 }
 
+/**
+ * آیا این ردیف، سرصفحهٔ سند است (برچسب‌هایی مثل «مدرسه:»، «کلاس:»، «پایه:»)؟
+ * چنین ردیفی نباید به‌عنوان سرستون جدول دانش‌آموزان تشخیص داده شود.
+ */
+const META_WORDS = /^(جمهوری|وزارت|استان|منطقه|ناحیه|شهرستان|شهر|مدرسه|آموزشگاه|دبیرستان|دبستان|هنرستان|درس|کد|کلاس|شعبه|پایه|مقطع|دوره|سال|رشته|نام دبیر|دبیر|معلم|تاریخ|برگ|کارنامه|کاربرگ)/;
+function isMetaRow(cells: string[]): boolean {
+  const list = cells.filter((c) => String(c || '').trim());
+  if (!list.length) return false;
+  const labelish = list.filter((c) => /[:：]\s*$/.test(String(c))).length;
+  const metas = list.filter((c) => META_WORDS.test(String(c).replace(/[:：].*$/, '').trim())).length;
+  return labelish >= 1 || metas >= 3;
+}
+
 export function headerRole(raw: string): ColRole {
   const t = compact(raw);
   if (!t) return 'other';
@@ -179,6 +290,11 @@ export function headerRole(raw: string): ColRole {
   const cls = fuzzyIncludes(t, 'کلاس') || fuzzyIncludes(t, 'پایه') || fuzzyIncludes(t, 'مقطع') || fuzzyIncludes(t, 'رشته') || fuzzyIncludes(t, 'شعبه');
   const family = fuzzyIncludes(t, 'خانوادگی') || fuzzyIncludes(t, 'فامیل') || fuzzyIncludes(t, 'شهرت') || fuzzyIncludes(t, 'لقب') || fuzzyIncludes(t, 'سرمایه');
   const nameTok = fuzzyIncludes(t, 'نام') || fuzzyIncludes(t, 'اسم') || fuzzyIncludes(t, 'نسم');
+
+  // «کد دانش آموزی» ستون کدِ دانش‌آموز است (کلید یکتا) و باید نگه داشته شود
+  if (fuzzyIncludes(t, 'کد') && (fuzzyIncludes(t, 'دانش') || fuzzyIncludes(t, 'آموز') || t.includes('آموزی'))) {
+    return 'nid';
+  }
 
   // ستون‌هایی که «کد» یا «نمره» هستند و نباید با تلفن/کد ملی اشتباه شوند
   if (
@@ -365,12 +481,16 @@ export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean
   let bestHit = 0;
   for (let i = 0; i < Math.min(norm.length, 15); i++) {
     const r = norm[i];
+    // ردیف سرصفحهٔ سند («مدرسه:»، «کلاس:»، «پایه:» …) سرستون جدول نیست
+    if (isMetaRow(r)) continue;
     const guessed = r.map(headerRole);
     const hit = guessed.filter((k) => k !== 'other' && k !== 'row').length;
     const rowNums = guessed.filter((k) => k === 'row').length;
     // دست‌کم دو سرستون واقعی (متن فارسی/انگلیسی) لازم است تا ردیف داده اشتباهاً سرستون نشود
     const textHeaders = r.filter((c, i) => guessed[i] !== 'other' && guessed[i] !== 'row' && looksLikeHeaderCell(c)).length;
-    if (hit >= 2 && textHeaders >= 2 && hit + rowNums > bestHit) {
+    // هر جدول دانش‌آموزی ستون «نام/نام خانوادگی» دارد؛ بدون آن این ردیف سرستون نیست
+    const hasNameCol = guessed.includes('name') || guessed.includes('first') || guessed.includes('last');
+    if (hit >= 2 && textHeaders >= 2 && hasNameCol && hit + rowNums > bestHit) {
       bestHit = hit + rowNums;
       headerRow = i;
       roles = guessed;
@@ -577,7 +697,17 @@ export function parseStudentGrid(grid: string[][], opts: { familyFirst?: boolean
   };
 
   if (headerRow < 0) warnings.push('سرستون پیدا نشد؛ نقش ستون‌ها از روی داده‌ها حدس زده شد.');
-  return { students, mapping, warnings };
+
+  // ۶) کلاس/شعبه از سرصفحهٔ سند
+  const sheet = detectSheetMeta(rows);
+  if (sheet.className) {
+    let filled = 0;
+    for (const st of students) {
+      if (!st.className) { st.className = sheet.className; filled += 1; }
+    }
+    if (filled) warnings.push(`کلاس «${sheet.className}» از سرصفحهٔ سند خوانده شد.`);
+  }
+  return { students, mapping, warnings, sheet };
 }
 
 function looksSurnameToken(w: string): boolean {

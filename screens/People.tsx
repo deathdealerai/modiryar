@@ -10,12 +10,12 @@ import { openExternalUrl } from '../lib/security/urls';
 import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote, SchoolClass } from '../lib/store';
 import { toFa, todayJalali, jalaliKey, formatJalali } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
-import { parseStudentGrid, ROLE_LABEL, ColRole } from '../lib/smartParse';
+import { parseStudentGrid, ROLE_LABEL, ColRole, classKey, SheetMeta } from '../lib/smartParse';
 import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
 import { useUndo } from '../components/kit/snackbar';
 import { useContact } from '../components/ContactSheet';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
-import { mergeImportedStudents, mergeSummary } from '../lib/domain/students';
+import { mergeImportedStudents, mergeSummary, FIELD_LABEL } from '../lib/domain/students';
 
 export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
@@ -60,6 +60,13 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   const [iEditCol, setIEditCol] = useState<number | null>(null);
   const [iBusy, setIBusy] = useState(false);
   const [iErr, setIErr] = useState<string>('');
+  // سرصفحهٔ سند: کلاس/شعبه و پایه (کاربر خواسته کلاس از خودِ سند خوانده شود)
+  const [iSheet, setISheet] = useState<SheetMeta | undefined>(undefined);
+  // پیام‌های اعتبارسنجی فرم‌ها (کاربر خواسته حالت خطا هم سنجیده و خوانا باشد)
+  const [sErr, setSErr] = useState<Record<string, string>>({});
+  const [cErr, setCErr] = useState<Record<string, string>>({});
+  const [tErr, setTErr] = useState<Record<string, string>>({});
+  const [iUseSheetClass, setIUseSheetClass] = useState(true);
   const iParsed = useMemo(
     () =>
       iGrid.length
@@ -109,7 +116,16 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
 
   // ---- students ----
   const saveStudent = () => {
-    if (!sForm.name.trim()) return;
+    const errs: Record<string, string> = {};
+    const nm = sForm.name.trim();
+    if (!nm) errs.name = 'نام و نام خانوادگی را وارد کنید.';
+    else if (nm.length < 3) errs.name = 'نام و نام خانوادگی دست‌کم ۳ حرف باشد.';
+    const ph = String(sForm.parentPhone || '').replace(/\D/g, '');
+    if (ph && ph.length !== 11) errs.parentPhone = 'شمارهٔ همراه باید ۱۱ رقم باشد (مثال: ۰۹۱۲۰۰۰۰۰۰۰).';
+    const nid = String(sForm.nationalId || '').replace(/\D/g, '');
+    if (nid && nid.length !== 10) errs.nationalId = 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
+    setSErr(errs);
+    if (Object.keys(errs).length) return;
     update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: sForm.id ? c.students.map((s) => s.id === sForm.id ? { ...s, ...sForm } : s) : [...c.students, { ...sForm, id: uid() }] }) }));
     logEvent(sForm.id ? 'student.edit' : 'student.create', sForm.name);
     setSOpen(false);
@@ -175,7 +191,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
    */
   const saveClass = () => {
     const name = cName.trim();
-    if (!name) return;
+    if (!name) { setCErr({ name: 'نام کلاس را وارد کنید.' }); return; }
+    setCErr({});
     if (cEditId) {
       const old = data.classes.find((c) => c.id === cEditId);
       const oldName = old?.name || '';
@@ -200,7 +217,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
 
   // ---- teacher ----
   const saveTeacher = () => {
-    if (!tForm.name.trim()) return;
+    if (!tForm.name.trim()) { setTErr({ name: 'نام و نام خانوادگی پرسنل را وارد کنید.' }); return; }
+    setTErr({});
     update((d) => ({ ...d, teachers: tForm.id ? d.teachers.map((t) => t.id === tForm.id ? tForm : t) : [...d.teachers, { ...tForm, id: uid() }] }));
     logEvent(tForm.id ? 'teacher.edit' : 'teacher.create', tForm.name);
     setTOpen(false);
@@ -231,6 +249,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
       setIFamTouched(false); // ترتیب نام از خود فایل حدس زده می‌شود
       setIOverrides({});
       setIEditCol(null);
+      setISheet(res.sheet);
+      setIUseSheetClass(!!res.sheet?.className);
       setIGrid(res.grid);
       setIOpen(true);
     } finally {
@@ -238,28 +258,70 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
     }
   };
 
-  // دانش‌آموز تکراری دوباره ثبت نمی‌شود؛ فقط فیلدهای خالی‌اش پر می‌شود
+  // ------- کلاس شناسایی‌شده در سند (کلاس/شعبه) -------
+  const sheetClassName = (iSheet?.className || '').trim();
+  /** کلاسی که در سند نامش خوانده شده و از قبل ساخته شده است */
+  const sheetClassMatch = useMemo(
+    () =>
+      sheetClassName
+        ? (data.classes || []).find((c) => classKey(c.name) === classKey(sheetClassName))
+        : undefined,
+    [sheetClassName, data.classes],
+  );
+  /** کاربر تأیید کرده دانش‌آموزان در کلاسِ سند بنشینند؟ */
+  const useSheetClass = !!sheetClassName && iUseSheetClass;
+  /** نام کلاس مقصد (کلاس سند یا کلاس انتخاب‌شده) */
+  const importTargetName = useSheetClass ? sheetClassName : (cls?.name || '');
+  /** دانش‌آموزان فعلی کلاس مقصد (اگر کلاس سند هنوز ساخته نشده، خالی) */
+  const importTargetStudents = useSheetClass ? (sheetClassMatch?.students || []) : (cls?.students || []);
+
+  /**
+   * ثبت نتیجهٔ سند در برنامه.
+   * • اگر کلاس سند ساخته شده باشد، دانش‌آموزان (با تأیید کاربر) در همان کلاس می‌نشینند.
+   * • اگر ساخته نشده باشد، با تأیید کاربر کلاس/شعبه ساخته می‌شود و دانش‌آموزان به آن افزوده می‌شوند.
+   * • دانش‌آموز تکراری ساخته نمی‌شود؛ مشخصات متفاوت به‌روز می‌شود، اما نام پدر و کد دانش‌آموزی هرگز.
+   */
   const doImport = () => {
     if (!iRows.length) return;
-    const target = (data.classes || []).find((c) => c.id === classId);
-    const res = mergeImportedStudents(target?.students || [], iRows, uid);
-    update((d) => ({
-      ...d,
-      classes: d.classes.map((c) => {
-        if (c.id !== classId) return c;
-        const patches = new Map(res.updates.map((u) => [u.id, u.patch]));
-        const students = c.students.map((s) => (patches.has(s.id) ? { ...s, ...patches.get(s.id)! } : s));
-        return { ...c, students: [...students, ...res.added] };
-      }),
-    }));
-    undo.show(mergeSummary(res), undefined, { icon: 'checkmark-circle-outline', ms: 5000 });
-    setIGrid([]); setIOpen(false);
+    let targetId = classId;
+    let createdClassName = '';
+    if (useSheetClass) {
+      if (sheetClassMatch) targetId = sheetClassMatch.id;
+      else {
+        targetId = uid();
+        createdClassName = sheetClassName;
+      }
+    }
+    const existing = useSheetClass
+      ? (sheetClassMatch?.students || [])
+      : ((data.classes || []).find((c) => c.id === targetId)?.students || []);
+    const res = mergeImportedStudents(existing, iRows, uid);
+    update((d) => {
+      const classes = createdClassName
+        ? addClass(d.classes, { id: targetId, name: createdClassName, grade: iSheet?.grade || '', students: [] })
+        : d.classes;
+      return {
+        ...d,
+        classes: classes.map((c) => {
+          if (c.id !== targetId) return c;
+          const patches = new Map(res.updates.map((u) => [u.id, u.patch]));
+          const students = c.students.map((s) => (patches.has(s.id) ? { ...s, ...patches.get(s.id)! } : s));
+          return { ...c, students: [...students, ...res.added] };
+        }),
+      };
+    });
+    if (createdClassName) setClassId(targetId);
+    logEvent('students.import', createdClassName ? `${createdClassName} (کلاس ساخته شد)` : importTargetName);
+    const parts = [mergeSummary(res)];
+    if (createdClassName) parts.push(`کلاس «${createdClassName}» ساخته شد`);
+    undo.show(parts.join(' · '), undefined, { icon: 'checkmark-circle-outline', ms: 6000 });
+    setIGrid([]); setISheet(undefined); setIOpen(false);
   };
   const importCount = iRows.length;
-  // پیش‌نمایش: کدام ردیف تازه است و کدام از قبل در کلاس هست
+  // پیش‌نمایش: کدام ردیف تازه است، کدام به‌روز می‌شود و کدام تکراری است
   const importPreview = useMemo(
-    () => mergeImportedStudents(cls?.students || [], iRows, () => 'preview'),
-    [cls, iRows],
+    () => mergeImportedStudents(importTargetStudents, iRows, () => 'preview'),
+    [importTargetStudents, iRows],
   );
 
   const reps = cls ? cls.students.filter((s) => s.isRep) : [];
@@ -434,10 +496,13 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
 
       {/* student / teacher edit sheets */}
       <Sheet visible={sOpen} onClose={() => setSOpen(false)} title={sForm.id ? 'ویرایش دانش‌آموز' : 'دانش‌آموز جدید'}>
-        <Field label="نام و نام خانوادگی" value={sForm.name} onChangeText={(t) => setSForm({ ...sForm, name: t })} />
+        <Field label="نام و نام خانوادگی" required value={sForm.name} error={sErr.name}
+          onChangeText={(t) => { setSForm({ ...sForm, name: t }); if (sErr.name) setSErr({ ...sErr, name: '' }); }} />
         <Field label="نام پدر" value={sForm.fatherName || ''} onChangeText={(t) => setSForm({ ...sForm, fatherName: t })} placeholder="مثلاً حسن" />
-        <Field label="شماره تماس اولیا" value={sForm.parentPhone || ''} onChangeText={(t) => setSForm({ ...sForm, parentPhone: t })} placeholder="09120000000" keyboardType="phone-pad" />
-        <Field label="کد ملی (اختیاری)" value={sForm.nationalId || ''} onChangeText={(t) => setSForm({ ...sForm, nationalId: t })} keyboardType="number-pad" />
+        <Field label="شماره تماس اولیا" value={sForm.parentPhone || ''} error={sErr.parentPhone}
+          onChangeText={(t) => { setSForm({ ...sForm, parentPhone: t }); if (sErr.parentPhone) setSErr({ ...sErr, parentPhone: '' }); }} placeholder="09120000000" keyboardType="phone-pad" />
+        <Field label="کد ملی (اختیاری)" value={sForm.nationalId || ''} error={sErr.nationalId}
+          onChangeText={(t) => { setSForm({ ...sForm, nationalId: t }); if (sErr.nationalId) setSErr({ ...sErr, nationalId: '' }); }} keyboardType="number-pad" />
         <DateField label="تاریخ تولد (شمسی، اختیاری)" value={sForm.birthDate || ''} onChange={(k) => setSForm({ ...sForm, birthDate: k })} />
 
         <T size={12.5} weight="600" color={theme.subtext} style={{ marginBottom: 8 }}>وضعیت‌های خاص (چند مورد را می‌توانی انتخاب کنی)</T>
@@ -462,7 +527,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
       </Sheet>
 
       <Sheet visible={cOpen} onClose={() => setCOpen(false)} title={cEditId ? 'ویرایش کلاس' : 'کلاس جدید'}>
-        <Field label="نام کلاس" value={cName} onChangeText={setCName} placeholder="۷ٰ١ الف" />
+        <Field label="نام کلاس" required value={cName} error={cErr.name}
+          onChangeText={(t) => { setCName(t); if (cErr.name) setCErr({ ...cErr, name: '' }); }} placeholder="هفتم یک" />
         <Field label="پایه (اختیاری)" value={cGrade} onChangeText={setCGrade} placeholder="هفتم" />
         {cEditId ? (
           <T size={11.5} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
@@ -483,7 +549,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
           نقش فعلی: {roleMeta(tForm.role).label}
         </T>
 
-        <Field label="نام و نام خانوادگی" value={tForm.name} onChangeText={(t) => setTForm({ ...tForm, name: t })} placeholder="مثلاً خانم موسوی" />
+        <Field label="نام و نام خانوادگی" required value={tForm.name} error={tErr.name}
+          onChangeText={(t) => { setTForm({ ...tForm, name: t }); if (tErr.name) setTErr({ ...tErr, name: '' }); }} placeholder="مثلاً خانم موسوی" />
         <Row gap={10}>
           <View style={{ flex: 1 }}><Field label="کد ملی" value={tForm.nationalId || ''} onChangeText={(t) => setTForm({ ...tForm, nationalId: t })} placeholder="0012345678" keyboardType="number-pad" /></View>
           <View style={{ flex: 1 }}><Field label="کد پرسنلی" value={tForm.personnelCode || ''} onChangeText={(t) => setTForm({ ...tForm, personnelCode: t })} placeholder="12345678" keyboardType="number-pad" /></View>
@@ -528,12 +595,45 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             <T size={12.5} color={theme.subtext} style={{ marginBottom: 10, lineHeight: 22 }}>
               فایل اکسل (xlsx / xls)، CSV یا PDF را انتخاب کنید. ستون‌های «نام و نام خانوادگی»، «نام پدر»، «کد ملی»، «تلفن همراه» و «تاریخ تولد» به‌صورت خودکار تشخیص داده می‌شوند؛ پیش از ثبت، فهرست را ببینید و تأیید کنید.
             </T>
+            {!!sheetClassName && (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: useSheetClass }}
+                accessibilityLabel={sheetClassMatch ? `نشاندن دانش‌آموزان در کلاس ${sheetClassMatch.name}` : `ساختن کلاس ${sheetClassName} و نشاندن دانش‌آموزان`}
+                onPress={() => setIUseSheetClass((v) => !v)}
+                style={{
+                  marginBottom: 10, padding: 12, borderRadius: 14, minHeight: 44,
+                  backgroundColor: useSheetClass ? theme.primarySoft : theme.cardAlt,
+                  borderWidth: 1, borderColor: useSheetClass ? theme.primary : theme.border,
+                }}
+              >
+                <Row gap={8} style={{ alignItems: 'center' }}>
+                  <Ionicons name={useSheetClass ? 'checkbox' : 'square-outline'} size={20} color={useSheetClass ? theme.primary : theme.muted} />
+                  <T size={13} weight="800" color={useSheetClass ? theme.primary : theme.text} style={{ flex: 1 }}>
+                    {sheetClassMatch
+                      ? `نشاندن در کلاس «${sheetClassMatch.name}»`
+                      : `ساختن کلاس «${sheetClassName}» و نشاندن دانش‌آموزان`}
+                  </T>
+                </Row>
+                <T size={11.5} color={theme.subtext} style={{ marginTop: 6, lineHeight: 18 }}>
+                  {[iSheet?.grade ? `پایه: ${iSheet.grade}` : '', iSheet?.school ? `مدرسه: ${iSheet.school}` : '', iSheet?.teacher ? `دبیر: ${iSheet.teacher}` : '']
+                    .filter(Boolean).join(' · ') || 'کلاس از سرصفحهٔ سند خوانده شد.'}
+                  {sheetClassMatch ? ' · این کلاس از قبل ساخته شده است.' : ' · کلاس با تأیید شما ساخته می‌شود.'}
+                </T>
+              </Pressable>
+            )}
             <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>
               <Row gap={8}><Ionicons name="document-text-outline" size={18} color={theme.primary} /><T size={13} weight="800" face="body" color={theme.primary}>{toFa(importCount)} دانش‌آموز شناسایی شد</T></Row>
               <T size={11.5} color={theme.subtext} style={{ marginTop: 4 }}>
-                {importPreview.duplicates
-                  ? `${toFa(importPreview.added.length)} نفر تازه به کلاس «${cls?.name || '—'}» افزوده می‌شوند و ${toFa(importPreview.duplicates)} نفر که از قبل در کلاس هستند، فقط اطلاعات خالی‌شان تکمیل می‌شود.`
-                  : `به کلاس «${cls?.name || '—'}» افزوده می‌شوند.`}
+                {[
+                  importPreview.added.length ? `${toFa(importPreview.added.length)} نفر تازه` : '',
+                  importPreview.updates.length ? `${toFa(importPreview.updates.length)} نفر به‌روز می‌شوند` : '',
+                  importPreview.unchanged ? `${toFa(importPreview.unchanged)} نفر تکراری و بی‌تغییر` : '',
+                ].filter(Boolean).join(' · ') || 'همهٔ ردیف‌ها تکراری و بی‌تغییرند.'}
+                {importTargetName ? ` · کلاس «${importTargetName}»` : ''}
+              </T>
+              <T size={11} color={theme.muted} style={{ marginTop: 6, lineHeight: 17 }}>
+                نام پدر و کد دانش‌آموزی هرگز با فایل جدید تغییر نمی‌کند؛ دو نفر با نام یکسان و نام پدر متفاوت، دو دانش‌آموز جدا هستند.
               </T>
             </Card>
             {iParsed && iParsed.mapping.columns.length > 0 && (
@@ -606,18 +706,32 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
               </Card>
             )}
             {iRows.map((r, i) => {
-              const dup = importPreview.statuses[i] === 'duplicate';
+              const st = importPreview.statuses[i];
+              const dup = st === 'duplicate';
+              const upd = st === 'updated';
+              const updInfo = upd ? importPreview.updates.find((u) => u.name === r.name) : undefined;
               return (
                 <Row key={`${r.name}-${i}`} gap={8} style={{ justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }}>
                   <View style={{ flex: 1 }}>
                     <T size={12.5} weight="600" numberOfLines={1}>{r.name}</T>
                     <T size={11.5} color={theme.muted} numberOfLines={1}>
-                      {[r.fatherName ? `پدر: ${r.fatherName}` : '', r.nationalId ? `کد ملی ${toFa(r.nationalId)}` : '', r.parentPhone ? toFa(r.parentPhone) : ''].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ندارد'}
+                      {[r.fatherName ? `پدر: ${r.fatherName}` : '', r.nationalId ? `کد دانش‌آموزی ${toFa(r.nationalId)}` : '', r.parentPhone ? toFa(r.parentPhone) : ''].filter(Boolean).join(' · ') || 'اطلاعات تکمیلی ندارد'}
                     </T>
+                    {!!updInfo?.fields.length && (
+                      <T size={11} color={theme.warning} numberOfLines={1} style={{ marginTop: 2 }}>
+                        {`به‌روزرسانی: ${updInfo.fields.map((f) => FIELD_LABEL[f]).join('، ')}`}
+                      </T>
+                    )}
                   </View>
                   <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 4 }}>
-                    <Ionicons name={dup ? 'refresh-circle-outline' : 'checkmark-circle'} size={17} color={dup ? theme.warning : theme.success} />
-                    <T size={11.5} weight="700" color={dup ? theme.warning : theme.success}>{dup ? 'تکراری' : 'تازه'}</T>
+                    <Ionicons
+                      name={upd ? 'sync-circle' : dup ? 'remove-circle-outline' : 'checkmark-circle'}
+                      size={17}
+                      color={upd ? theme.primary : dup ? theme.muted : theme.success}
+                    />
+                    <T size={11.5} weight="700" color={upd ? theme.primary : dup ? theme.muted : theme.success}>
+                      {upd ? 'به‌روز' : dup ? 'تکراری' : 'تازه'}
+                    </T>
                   </View>
                 </Row>
               );
@@ -625,8 +739,10 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             <View style={{ height: 12 }} />
             <Button
               label={importPreview.added.length
-                ? `افزودن ${toFa(importPreview.added.length)} دانش‌آموز به کلاس`
-                : 'تکمیل اطلاعات دانش‌آموزان کلاس'}
+                ? `افزودن ${toFa(importPreview.added.length)} دانش‌آموز${importTargetName ? ` به کلاس «${importTargetName}»` : ''}`
+                : importPreview.updates.length
+                  ? `به‌روز کردن ${toFa(importPreview.updates.length)} دانش‌آموز`
+                  : 'ثبت (بدون تغییر)'}
               icon="cloud-upload-outline"
               onPress={doImport}
             />

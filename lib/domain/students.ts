@@ -1,15 +1,15 @@
 /**
- * ادغام فهرست دانش‌آموزان واردشده از فایل با دانش‌آموزان فعلی کلاس.
+ * ادغام فهرست دانش‌آموزان واردشده از سند (PDF دفتر آمار / کاربرگ دبیر، اکسل، CSV)
+ * با دانش‌آموزان فعلی کلاس.
  *
- * ایراد کاربر: «اگر فایل جدید دانش‌آموزی را دارد که از قبل در کلاس است،
- * دوباره ثبت نشود؛ فقط اطلاعات خالی‌اش تکمیل شود.»
- *
- * قواعد:
- *  • هر دانش‌آموز جدید با «کد ملی»، «تلفن اولیا» یا «نام + نام پدر» با
- *    دانش‌آموزان موجود مقایسه می‌شود (همه با نویسه‌های یکسان‌سازی‌شده).
- *  • دانش‌آموز تکراری هرگز دوباره ساخته نمی‌شود؛ فقط فیلدهای **خالی** او
- *    از فایل جدید پر می‌شود. هیچ دادهٔ موجودی پاک یا بازنویسی نمی‌شود.
- *  • تکرار داخل خودِ فایل هم حذف می‌شود.
+ * قواعد پذیرش کاربر (۱٫۳٫۵):
+ *  • هویت: «کد دانش‌آموزی» ← «تلفن اولیا» ← «نام + نام خانوادگی + نام پدر».
+ *  • **نام پدر شرط تکراری‌بودن است:** دو نفر با نام و نام خانوادگی یکسان ولی
+ *    نام پدر متفاوت، دو دانش‌آموز مجزا هستند و هرگز ادغام نمی‌شوند.
+ *  • اگر سندِ تازه مشخصات دیگری را متفاوت داشت، **مشخصات به‌روز می‌شود**
+ *    (نام، تلفن اولیا، تاریخ تولد) و پیام «… دانش‌آموز به‌روز شد» نشان داده می‌شود.
+ *  • **نام پدر و کد دانش‌آموزی هرگز با فایل جدید بازنویسی نمی‌شوند.**
+ *  • افزودن سند تکراری، دانش‌آموز تکراری نمی‌سازد.
  */
 
 export type ImportRow = {
@@ -20,6 +20,7 @@ export type ImportRow = {
   parentPhone?: string;
   nationalId?: string;
   birthDate?: string;
+  className?: string;
 };
 
 export type ImportableStudent = {
@@ -31,25 +32,35 @@ export type ImportableStudent = {
   birthDate?: string;
 };
 
+/** فیلدهایی که فایل تازه می‌تواند به‌روزشان کند (نام پدر و کد دانش‌آموزی نه) */
 export type StudentPatch = Partial<
-  Pick<ImportableStudent, 'fatherName' | 'parentPhone' | 'nationalId' | 'birthDate'>
+  Pick<ImportableStudent, 'name' | 'parentPhone' | 'birthDate'>
 >;
+
+export type UpdatableField = keyof StudentPatch;
 
 export type MergeResult<S extends ImportableStudent> = {
   /** دانش‌آموزان تازه که باید به کلاس افزوده شوند */
   added: S[];
-  /** تکمیل اطلاعات دانش‌آموزان موجود: شناسه + فیلدهایی که تازه پر شدند */
-  updates: { id: string; patch: StudentPatch }[];
-  /** ردیف‌هایی که تکراری بودند و دوباره ثبت نشدند */
+  /** به‌روزرسانی دانش‌آموزان موجود: شناسه + فیلدهای تغییرکرده */
+  updates: { id: string; patch: StudentPatch; fields: UpdatableField[]; name: string }[];
+  /** ردیف‌هایی که دانش‌آموز موجود بودند و تغییری نداشتند */
+  unchanged: number;
+  /** تعداد ردیف‌هایی که دانش‌آموز موجود شناخته شدند (به‌روزشده + بی‌تغییر) */
   duplicates: number;
-  /** وضعیت هر ردیف ورودی به همان ترتیب: تازه یا تکراری */
-  statuses: ('new' | 'duplicate')[];
+  /** وضعیت هر ردیف ورودی به همان ترتیب */
+  statuses: ('new' | 'updated' | 'duplicate')[];
 };
 
-const normalizeName = (s: string): string =>
-  String(s || '')
+/** یکسان‌سازی نویسه‌های فارسی/عربی، اعداد و فاصله‌ها */
+export function normalizePerson(s?: string): string {
+  return String(s || '')
     .replace(/[\u064A\u0649]/g, 'ی')
     .replace(/\u0643/g, 'ک')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/[ئ]/g, 'ی')
+    .replace(/[ؤ]/g, 'و')
+    .replace(/[ة]/g, 'ه')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[\u200B-\u200F\u202A-\u202E]/g, '')
     .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
@@ -57,53 +68,66 @@ const normalizeName = (s: string): string =>
     .replace(/\u00a0/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
 
 const normalizeDigits = (s?: string): string => {
-  const t = normalizeName(String(s || '')).replace(/[\s\-()]/g, '');
+  const t = normalizePerson(String(s || '')).replace(/[\s\-()]/g, '');
   return /^\d+$/.test(t) ? t : '';
 };
 
-/** کلیدهای هویتی یک دانش‌آموز؛ با هر کدام که برابر بود، «همان دانش‌آموز» است */
-export function identityKeys(s: ImportRow | ImportableStudent): string[] {
-  const keys: string[] = [];
+export type IdentityKey = { key: string; kind: 'nid' | 'name' | 'nf' };
+
+/**
+ * کلیدهای هویتی یک دانش‌آموز.
+ * `nf` = نام + نام پدر (کلید اصلی نام‌محور) · `name` = نام تنها (کلید ضعیف،
+ * فقط وقتی یکی از دو طرف نام پدر ندارد استفاده می‌شود).
+ * شمارهٔ تلفن عمداً کلید هویت نیست: دو هم‌کلاس می‌توانند شمارهٔ یک ولیّ را
+ * داشته باشند و نباید ادغام شوند..
+ */
+export function identityKeys(s: ImportRow | ImportableStudent): IdentityKey[] {
+  const keys: IdentityKey[] = [];
   const nid = normalizeDigits(s.nationalId);
-  if (nid.length >= 6) keys.push(`nid:${nid}`);
-  const phone = normalizeDigits(s.parentPhone);
-  if (phone.length >= 7) keys.push(`tel:${phone}`);
-  // نام کامل: در یک کلاس، دو دانش‌آموز کاملاً هم‌نام نادر است و کاربر
-  // انتظار دارد همان نفر شناخته و فقط تکمیل شود (نه دوباره ثبت).
-  const name = normalizeName(s.name);
-  if (name.length >= 2) keys.push(`name:${name}`);
+  if (nid.length >= 6) keys.push({ key: `nid:${nid}`, kind: 'nid' });
+  const name = normalizePerson(s.name);
+  if (name.length >= 2) {
+    const father = normalizePerson(s.fatherName);
+    if (father) keys.push({ key: `nf:${name}|${father}`, kind: 'nf' });
+    keys.push({ key: `name:${name}`, kind: 'name' });
+  }
   return keys;
 }
 
 const isBlank = (v?: string) => !String(v ?? '').trim();
 
-/** فیلدهای خالیِ دانش‌آموز را از ردیف فایل پر می‌کند؛ مقدار موجود دست‌نخورده می‌ماند */
-function fillBlanks<T extends ImportableStudent>(target: T, row: ImportRow): StudentPatch {
-  const patch: StudentPatch = {};
-  if (isBlank(target.fatherName) && !isBlank(row.fatherName)) patch.fatherName = row.fatherName;
-  if (isBlank(target.parentPhone) && !isBlank(row.parentPhone)) patch.parentPhone = row.parentPhone;
-  if (isBlank(target.nationalId) && !isBlank(row.nationalId)) patch.nationalId = row.nationalId;
-  if (isBlank(target.birthDate) && !isBlank(row.birthDate)) patch.birthDate = row.birthDate;
-  return patch;
+/** آیا اختلاف «نام پدر» نشانهٔ دو نفر متفاوت است؟ (هر دو پر و ناهمسان) */
+export function fatherDiffers(a?: string, b?: string): boolean {
+  const fa = normalizePerson(a);
+  const fb = normalizePerson(b);
+  return !!fa && !!fb && fa !== fb;
 }
 
-function hasStrongIdentityConflict(target: ImportableStudent, row: ImportRow): boolean {
-  const targetNationalId = normalizeDigits(target.nationalId);
-  const rowNationalId = normalizeDigits(row.nationalId);
-  if (targetNationalId && rowNationalId && targetNationalId !== rowNationalId) return true;
-
-  const targetPhone = normalizeDigits(target.parentPhone);
-  const rowPhone = normalizeDigits(row.parentPhone);
-  if (targetPhone && rowPhone && targetPhone !== rowPhone) return true;
-
-  return false;
+/** تفاوت فیلدهای قابل به‌روزرسانی را پیدا می‌کند (نام پدر و کد دانش‌آموزی هرگز) */
+function computePatch(target: ImportableStudent, row: ImportRow): { patch: StudentPatch; fields: UpdatableField[] } {
+  const patch: StudentPatch = {};
+  const fields: UpdatableField[] = [];
+  if (!isBlank(row.name) && normalizePerson(row.name) !== normalizePerson(target.name)) {
+    patch.name = row.name.trim();
+    fields.push('name');
+  }
+  if (!isBlank(row.parentPhone) && normalizeDigits(row.parentPhone) !== normalizeDigits(target.parentPhone)) {
+    patch.parentPhone = row.parentPhone!.trim();
+    fields.push('parentPhone');
+  }
+  if (!isBlank(row.birthDate) && normalizePerson(row.birthDate) !== normalizePerson(target.birthDate)) {
+    patch.birthDate = row.birthDate!.trim();
+    fields.push('birthDate');
+  }
+  return { patch, fields };
 }
 
 /**
- * ادغام ردیف‌های فایل با دانش‌آموزان فعلی کلاس.
- * خروجی: دانش‌آموزان تازه + تکمیل‌های لازم + تعداد تکرارهای نادیده‌گرفته‌شده.
+ * ادغام ردیف‌های سند با دانش‌آموزان فعلی.
+ * خروجی: دانش‌آموزان تازه + به‌روزرسانی‌ها + شمار بی‌تغییرها.
  */
 export function mergeImportedStudents<S extends ImportableStudent>(
   existing: S[],
@@ -111,61 +135,90 @@ export function mergeImportedStudents<S extends ImportableStudent>(
   newId: () => string,
 ): MergeResult<S> {
   const added: S[] = [];
-  const updates: { id: string; patch: StudentPatch }[] = [];
+  const updates: MergeResult<S>['updates'] = [];
+  const statuses: MergeResult<S>['statuses'] = [];
   const newIds = new Set<string>();
-  const statuses: ('new' | 'duplicate')[] = [];
+  let unchanged = 0;
   let duplicates = 0;
 
   const index = new Map<string, S>();
-  const remember = (keys: string[], student: S) => {
-    for (const k of keys) if (!index.has(k)) index.set(k, student);
+  const remember = (keys: IdentityKey[], student: S) => {
+    for (const k of keys) if (!index.has(k.key)) index.set(k.key, student);
   };
   for (const s of existing) remember(identityKeys(s), s);
 
-  for (const row of rows) {
+  const findMatch = (row: ImportRow): S | undefined => {
     const keys = identityKeys(row);
-    let match: S | undefined;
+    // ۱) کد دانش‌آموزی  ۲) نام + نام پدر
+    //    (کد دانش‌آموزی هرگز با فایل جدید بازنویسی نمی‌شود؛ فقط کلید تطبیق است)
     for (const k of keys) {
-      const candidate = index.get(k) as S | undefined;
-      if (candidate && (!k.startsWith('name:') || !hasStrongIdentityConflict(candidate, row))) {
-        match = candidate;
-        break;
+      if (k.kind === 'nid' || k.kind === 'nf') {
+        const hit = index.get(k.key);
+        if (hit) return hit;
       }
     }
+    // ۴) نام تنها، به‌شرطی که نام پدر یکی از دو طرف خالی باشد
+    //    (اگر هر دو نام پدر دارند و متفاوت‌اند ⇒ دو نفر مجزا)
+    const nameKey = keys.find((k) => k.kind === 'name');
+    if (nameKey) {
+      const hit = index.get(nameKey.key);
+      if (hit && !fatherDiffers(hit.fatherName, row.fatherName)) return hit;
+    }
+    return undefined;
+  };
 
-    if (match) {
-      duplicates += 1;
-      statuses.push('duplicate');
-      const patch = fillBlanks(match, row);
-      if (Object.keys(patch).length) {
-        if (newIds.has(match.id)) {
-          // دانش‌آموزی که در همین فایل ساخته شد: مستقیم تکمیل می‌شود
-          Object.assign(match, patch);
-        } else {
-          const prior = updates.find((u) => u.id === match.id);
-          if (prior) Object.assign(prior.patch, patch);
-          else updates.push({ id: match.id, patch });
-        }
-      }
-      remember(keys, match); // کلیدهای تازه هم برای ردیف‌های بعدی ثبت می‌شوند
+  for (const row of rows) {
+    const match = findMatch(row);
+
+    if (!match) {
+      const student = {
+        id: newId(),
+        name: row.name,
+        fatherName: row.fatherName,
+        parentPhone: row.parentPhone,
+        nationalId: row.nationalId,
+        birthDate: row.birthDate,
+      } as unknown as S;
+      added.push(student);
+      statuses.push('new');
+      newIds.add(student.id);
+      remember(identityKeys(row), student);
       continue;
     }
 
-    const student = {
-      id: newId(),
-      name: row.name,
-      fatherName: row.fatherName,
-      parentPhone: row.parentPhone,
-      nationalId: row.nationalId,
-      birthDate: row.birthDate,
-    } as unknown as S;
-    added.push(student);
-    statuses.push('new');
-    newIds.add(student.id);
-    remember(keys, student);
+    duplicates += 1;
+    const { patch, fields } = computePatch(match, row);
+    if (!fields.length) {
+      unchanged += 1;
+      statuses.push('duplicate');
+      remember(identityKeys(row), match);
+      continue;
+    }
+    statuses.push('updated');
+    if (newIds.has(match.id)) {
+      // دانش‌آموزی که در همین سند ساخته شد: مستقیم به‌روز می‌شود
+      Object.assign(match, patch);
+      const prior = updates.find((u) => u.id === match.id);
+      if (prior) {
+        Object.assign(prior.patch, patch);
+        prior.fields = Array.from(new Set([...prior.fields, ...fields]));
+      } else {
+        updates.push({ id: match.id, patch: { ...patch }, fields, name: match.name });
+      }
+    } else {
+      const prior = updates.find((u) => u.id === match.id);
+      if (prior) {
+        Object.assign(prior.patch, patch);
+        prior.fields = Array.from(new Set([...prior.fields, ...fields]));
+      } else {
+        updates.push({ id: match.id, patch: { ...patch }, fields, name: match.name });
+      }
+    }
+    // کلیدهای تازه (مثلاً کد دانش‌آموزی) برای ردیف‌های بعدی ثبت می‌شوند
+    remember(identityKeys(row), match);
   }
 
-  return { added, updates, duplicates, statuses };
+  return { added, updates, unchanged, duplicates, statuses };
 }
 
 const faNum = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -174,7 +227,14 @@ const faNum = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸
 export function mergeSummary(result: MergeResult<ImportableStudent>): string {
   const parts: string[] = [];
   if (result.added.length) parts.push(`${faNum(result.added.length)} دانش‌آموز افزوده شد`);
-  if (result.updates.length) parts.push(`${faNum(result.updates.length)} دانش‌آموز تکمیل شد`);
-  if (result.duplicates) parts.push(`${faNum(result.duplicates)} تکراری نادیده گرفته شد`);
+  if (result.updates.length) parts.push(`${faNum(result.updates.length)} دانش‌آموز به‌روز شد`);
+  if (result.unchanged) parts.push(`${faNum(result.unchanged)} دانش‌آموز بدون تغییر ماند`);
   return parts.length ? parts.join(' · ') : 'تغییری لازم نبود';
 }
+
+/** نام فیلدهای به‌روزشده برای نمایش */
+export const FIELD_LABEL: Record<UpdatableField, string> = {
+  name: 'نام',
+  parentPhone: 'تلفن اولیا',
+  birthDate: 'تاریخ تولد',
+};

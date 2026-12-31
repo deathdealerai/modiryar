@@ -82,16 +82,36 @@ export function Button({ label, onPress, icon, variant = 'primary', style, disab
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, multiline, keyboardType, hint }: { label: string; value: string; onChangeText: (t: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: any; hint?: string }) {
+/**
+ * ورودی فرم با «حالت خطا» و دسترس‌پذیری:
+ *  • پیام اعتبارسنجی زیر همان ورودی، با رنگ danger و aria-live (صفحه‌خوان می‌خواند)
+ *  • aria-invalid روی ورودی خطادار و aria-describedby به متن خطا
+ *  • برچسب دسترس‌پذیر (aria-label) حتی وقتی placeholder خالی است
+ *  • حاشیهٔ فوکوس ۱٫۵px و متن برچسب پررنگ‌تر در حالت فوکوس
+ */
+export function Field({
+  label, value, onChangeText, placeholder, multiline, keyboardType, hint, error, required, id,
+}: {
+  label: string; value: string; onChangeText: (t: string) => void; placeholder?: string;
+  multiline?: boolean; keyboardType?: any; hint?: string; error?: string; required?: boolean; id?: string;
+}) {
   const theme = useTheme();
   const [focused, setFocused] = React.useState(false);
+  const fieldId = id || `f-${label.replace(/\s+/g, '-')}`;
+  const errId = `${fieldId}-err`;
+  const bad = !!error;
   return (
-    <View style={{ gap: 7, marginBottom: 14 }}>
+    <View style={{ gap: 7, marginBottom: bad ? 10 : 14 }}>
       <Row gap={5}>
-        <T size={12.5} weight="600" color={focused ? theme.primary : theme.subtext}>{label}</T>
+        <T size={12.5} weight="600" color={bad ? theme.danger : focused ? theme.primary : theme.subtext}>{label}</T>
+        {required ? <T size={12.5} weight="700" color={theme.danger}>*</T> : null}
         {hint ? <T size={11.5} color={theme.muted}>({hint})</T> : null}
       </Row>
       <TextInput
+        nativeID={fieldId}
+        accessibilityLabel={required ? `${label} (الزامی)` : label}
+        aria-invalid={bad}
+        aria-describedby={bad ? errId : undefined}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
@@ -103,8 +123,8 @@ export function Field({ label, value, onChangeText, placeholder, multiline, keyb
         style={{
           fontFamily: 'VazirmatnMedium',
           backgroundColor: focused ? theme.card : theme.cardAlt,
-          borderWidth: focused ? 1.5 : 1,
-          borderColor: focused ? theme.primary : theme.border,
+          borderWidth: bad || focused ? 1.5 : 1,
+          borderColor: bad ? theme.danger : focused ? theme.primary : theme.border,
           borderRadius: R.sm,
           paddingHorizontal: 14,
           paddingVertical: multiline ? 12 : 12,
@@ -116,6 +136,17 @@ export function Field({ label, value, onChangeText, placeholder, multiline, keyb
           textAlignVertical: multiline ? 'top' : 'center',
         }}
       />
+      {bad ? (
+        <View
+          nativeID={errId}
+          accessibilityLiveRegion="polite"
+          role="alert"
+          style={{ flexDirection: 'row-reverse', alignItems: 'flex-start', gap: 5, minHeight: 20 }}
+        >
+          <Ionicons name="alert-circle" size={14} color={theme.danger} style={{ marginTop: 1 }} />
+          <T size={12} weight="600" color={theme.danger} style={{ flex: 1, lineHeight: 18 }}>{error}</T>
+        </View>
+      ) : null}
     </View>
   );
 }

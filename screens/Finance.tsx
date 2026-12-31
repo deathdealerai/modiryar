@@ -214,7 +214,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   const Home = (
     <>
       <View ref={tSummary} collapsable={false}>
-      <Card style={{ borderRadius: 24, padding: 16 }}>
+      <Card style={{ padding: 16 }}>
         <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <T size={15} weight="800">خلاصهٔ مالی</T>
           <T size={11.5} color={theme.muted}>{totals.photoKB > 0 ? `تصاویر: ${toFa(String(totals.photoKB))} کیلوبایت` : ''}</T>
