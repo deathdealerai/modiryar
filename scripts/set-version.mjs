@@ -49,6 +49,8 @@ if (check) {
   const feed = readJSON('web/version.json');
   const desk = existsSync(p('desktop/package.json')) ? readJSON('desktop/package.json') : { version: app.version };
   const upd = readFileSync(p('lib/updates.ts'), 'utf-8');
+  const swSrc = readFileSync(p('web/sw.js'), 'utf-8');
+  const swVersion = (swSrc.match(/const VERSION\s*=\s*'([^']+)'/) || [])[1] || '';
   const code = String(app.android?.versionCode ?? '');
   const rows = [
     ['app.json', app.version],
@@ -58,6 +60,7 @@ if (check) {
     ['desktop/package.json', desk.version],
     ['web/version.json#versionCode', String(feed.versionCode)],
     ['app.json#versionCode', code],
+    ['web/sw.js', swVersion === `modiryar-v${codeFor(app.version)}` ? app.version : swVersion],
   ];
   const bad = rows.filter(([, v]) => v !== app.version && !String(v).endsWith(code));
   const codeOk = String(code) === String(codeFor(app.version));
@@ -105,6 +108,13 @@ if (notesArg) feed.notes = notesArg;
 if (!feed.url) feed.url = 'https://modiryar-app.vercel.app/';
 writeJSON('web/version.json', feed);
 
+// web/sw.js — نام کش سرویس‌ورکر باید با هر انتشار عوض شود تا کش کهنه پاک شود
+const swPath = p('web/sw.js');
+if (existsSync(swPath)) {
+  const sw = readFileSync(swPath, 'utf-8');
+  writeFileSync(swPath, sw.replace(/(const VERSION\s*=\s*')[^']+(')/, `$1modiryar-v${code}$2`));
+}
+
 // desktop/package.json — نسخهٔ ویندوز
 if (existsSync(p('desktop/package.json'))) {
   const desk = readJSON('desktop/package.json');
@@ -112,5 +122,5 @@ if (existsSync(p('desktop/package.json'))) {
   writeJSON('desktop/package.json', desk);
 }
 
-console.log(`✓ نسخهٔ ${version} (versionCode ${code}) در ۵ فایل نوشته شد:`);
-console.log('  app.json · package.json · lib/updates.ts · web/version.json · desktop/package.json');
+console.log(`✓ نسخهٔ ${version} (versionCode ${code}) در فایل‌ها نوشته شد:`);
+console.log('  app.json · package.json · lib/updates.ts · web/version.json · web/sw.js · desktop/package.json');
