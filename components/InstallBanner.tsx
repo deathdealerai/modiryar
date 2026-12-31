@@ -3,6 +3,7 @@ import { Animated, Platform, View } from 'react-native';
 import { Ionicons } from '../lib/icons';
 import { T, Row, useTheme } from './ui';
 import { PressableScale } from './motion';
+import { setBottomObstruction } from '../lib/uiObstruction';
 
 const STORAGE_KEY = 'modiryar.install.dismissed';
 const IS_WEB = Platform.OS === 'web';
@@ -70,6 +71,12 @@ export function InstallBanner({ bottomOffset = 0 }: { bottomOffset?: number }) {
     setIosHint(true);
   };
 
+  // ارتفاع نوار از پایین صفحه را اعلام می‌کند تا دکمهٔ شناور «+» زیر آن نماند
+  useEffect(() => {
+    if (!visible) setBottomObstruction(0);
+    return () => setBottomObstruction(0);
+  }, [visible]);
+
   if (!visible || !IS_WEB) return null;
 
   return (
@@ -84,6 +91,7 @@ export function InstallBanner({ bottomOffset = 0 }: { bottomOffset?: number }) {
       }}
     >
       <View
+        onLayout={(e) => setBottomObstruction(bottomOffset + 10 + (e.nativeEvent?.layout?.height || 0))}
         style={{
           width: '100%',
           maxWidth: 520,

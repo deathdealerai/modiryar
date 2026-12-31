@@ -10,6 +10,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { R, cardShadow, primaryGradient } from '../../lib/theme';
 import { inkOn } from '../../lib/theme';
 import { useTheme, useLayout } from './hooks';
+import { useBottomObstruction } from '../../lib/useBottomObstruction';
 import { T } from './typography';
 import { Row } from './layout';
 
@@ -63,6 +64,19 @@ export function Button({
   const isLocked = !!disabled || !!loading;
   const theme = useTheme();
   const scale = React.useRef(new Animated.Value(1)).current;
+  /**
+   * محافظ «لمس تکراری».
+   * باگ واقعی: سه ضربهٔ سریع روی «ذخیره» سه دانش‌آموز تکراری ساخت، چون
+   * بستن پنجره پس از رندر رخ می‌دهد. هر فشردن تا ۵۰۰ میلی‌ثانیه پس از
+   * فشردن قبلی نادیده گرفته می‌شود (پس هر عملیات پرریسک فقط یک بار اجرا می‌شود).
+   */
+  const lastPress = React.useRef(0);
+  const handlePress = React.useCallback(() => {
+    const now = Date.now();
+    if (now - lastPress.current < 500) return;
+    lastPress.current = now;
+    onPress();
+  }, [onPress]);
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 5 }).start();
   const map: Record<string, { fg: string; bg?: string; border?: string }> = {
     primary: { fg: '#fff' },
@@ -89,7 +103,7 @@ export function Button({
       disabled={isLocked}
       onPressIn={() => to(0.97)}
       onPressOut={() => to(1)}
-      onPress={onPress}
+      onPress={handlePress}
       style={style}
     >
       <Animated.View style={{ transform: [{ scale }], opacity: disabled && !loading ? 0.5 : 1 }}>
@@ -184,6 +198,8 @@ export function Field({
 export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن', innerRef }: { onPress: () => void; icon?: any; bottom?: number; label?: string; /** هدف نورافکن راهنما */ innerRef?: any }) {
   const theme = useTheme();
   const { fabLeft } = useLayout();
+  // هر نوار شناور پایین صفحه (مثل «نصب برنامه») ارتفاعش را اعلام می‌کند
+  const obstruction = useBottomObstruction();
   const scale = React.useRef(new Animated.Value(1)).current;
   const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 30, bounciness: 8 }).start();
   const SIZE = 58;
@@ -194,7 +210,7 @@ export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن'
       collapsable={false}
       style={{
         position: 'absolute',
-        bottom,
+        bottom: obstruction > 0 ? Math.max(bottom, obstruction + 10) : bottom,
         left: fabLeft,
         width: SIZE,
         height: SIZE,
