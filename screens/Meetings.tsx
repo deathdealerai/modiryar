@@ -108,7 +108,7 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
               <T size={12} color={theme.muted} numberOfLines={1} style={{ marginTop: 2 }}>{m.scope === 'class' ? 'جلسهٔ عمومی اولیای کلاس' : `دانش‌آموز: ${m.student}`}</T>
             </View>
           </Row>
-          <Pressable onPress={() => remove(m.id)} hitSlop={10} accessibilityLabel="حذف"><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+          <Pressable onPress={() => remove(m.id)} accessibilityLabel="حذف" hitSlop={12} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
         </Row>
         {!!m.topic && <T size={13} color={theme.subtext} style={{ lineHeight: 22 }}>{m.topic}</T>}
         <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { View, ScrollView, Pressable, Platform, StyleSheet } from 'react-native';
+import { View, ScrollView, FlatList, Pressable, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
 import { inkOn } from '../lib/theme';
@@ -344,13 +344,22 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
       </View>}
 
       {tab === 'students' ? (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
+        <FlatList
+          data={cls?.students ?? []}
+          keyExtractor={(st) => st.id}
+          contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+          removeClippedSubviews
+          ListHeaderComponent={
+            <>
           <Row gap={8} style={{ marginBottom: 6 }}>
             <View style={{ flex: 1 }}><SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} /></View>
           </Row>
           <Row gap={8} style={{ marginBottom: 12 }}>
-            <Pressable onPress={openNewClass} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="add" size={18} color={theme.primary} /><T weight="700" color={theme.primary} size={13}>کلاس جدید</T></Pressable>
-            <Pressable accessibilityLabel="وارد کردن اطلاعات" onPress={openExcelImport} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="cloud-upload-outline" size={18} color={theme.subtext} /><T weight="700" color={theme.subtext} size={13}>{iBusy ? 'در حال خواندن…' : 'وارد کردن اطلاعات'}</T></Pressable>
+            <Pressable onPress={openNewClass} style={{ flex: 1, minHeight: 44, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="add" size={18} color={theme.primary} /><T weight="700" color={theme.primary} size={13}>کلاس جدید</T></Pressable>
+            <Pressable accessibilityLabel="وارد کردن اطلاعات" onPress={openExcelImport} style={{ flex: 1, minHeight: 44, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="cloud-upload-outline" size={18} color={theme.subtext} /><T weight="700" color={theme.subtext} size={13}>{iBusy ? 'در حال خواندن…' : 'وارد کردن اطلاعات'}</T></Pressable>
           </Row>
 
           {/* class stats card */}
@@ -382,12 +391,13 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             </Card>
           )}
 
-          {!cls || cls.students.length === 0 ? <EmptyState icon="person-add-outline" title="دانش‌آموزی ثبت نشده" subtitle="با دکمه + یا ورود از اکسل اضافه کنید" /> : (
-            <>
               <T size={12} color={theme.muted} style={{ marginBottom: 8 }}>برای مشاهده سوابق روی نام بزنید • برای تعیین نماینده ۳ ثانیه نگه دارید</T>
-              {cls.students.map((st, i) => {
-                const s = attStats(st.id);
-                return (
+            </>
+          }
+          ListEmptyComponent={<EmptyState icon="person-add-outline" title="دانش‌آموزی ثبت نشده" subtitle="با دکمه + یا ورود از اکسل اضافه کنید" />}
+          renderItem={({ item: st, index: i }) => {
+            const s = attStats(st.id);
+            return (
                   <Pressable key={st.id} accessibilityRole="button" accessibilityLabel={`پروندهٔ ${st.name}`} onPress={() => setDetail(st)} onLongPress={() => setRepConfirm(st)} delayLongPress={3000}>
                     <Card style={{ marginBottom: 10 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
@@ -399,17 +409,15 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                           </View>
                         </Row>
                         <Row gap={12}>
-                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
                   </Pressable>
-                );
-              })}
-            </>
-          )}
-        </ScrollView>
+            );
+          }}
+        />
       ) : (
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
           <Card style={{ marginBottom: 12, padding: 14, borderRadius: 18 }}>
@@ -514,7 +522,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                 key={f.key}
                 accessibilityLabel={f.label}
                 onPress={() => setSForm({ ...sForm, flags: { ...(sForm.flags || {}), [f.key]: !on } })}
-                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, backgroundColor: on ? f.color + '1F' : theme.cardAlt, borderWidth: 1.2, borderColor: on ? f.color : theme.border }}
+                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44, backgroundColor: on ? f.color + '1F' : theme.cardAlt, borderWidth: 1.2, borderColor: on ? f.color : theme.border }}
               >
                 <Ionicons name={f.icon as any} size={16} color={on ? f.color : theme.muted} />
                 <T size={12.5} weight={on ? '700' : '500'} color={on ? f.color : theme.subtext}>{f.label}</T>
@@ -832,7 +840,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             <T size={14} weight="800" style={{ marginBottom: 8 }}>ثبت سابقه جدید</T>
             <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
               {(Object.keys(RECORD_META) as StudentRecordType[]).map((k) => (
-                <Pressable key={k} onPress={() => { setRecAdd(k); setRecNote(''); }} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.cardAlt, borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9 }}>
+                <Pressable key={k} onPress={() => { setRecAdd(k); setRecNote(''); }} style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, backgroundColor: theme.cardAlt, borderWidth: 1, borderColor: theme.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44 }}>
                   <Ionicons name={RECORD_META[k].icon as any} size={16} color={theme.primary} />
                   <T size={13} weight="600" color={theme.subtext}>{RECORD_META[k].label}</T>
                 </Pressable>

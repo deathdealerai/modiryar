@@ -6,6 +6,7 @@
  * پیش‌نیازهای Hermes در lib/pdfShims نصب می‌شوند.
  */
 import { buildRows, TextItem, rowsQuality } from './pdfLayout';
+import { repairItems } from './persianGlyphRepair';
 import { extractActualTextPages } from './pdfActualText';
 
 type Pdfjs = any;
@@ -86,7 +87,7 @@ async function extractWithPdfJs(bytes: Uint8Array): Promise<string[][]> {
         w: it.width || 0,
         h: Math.abs(it.height || (it.transform?.[3] ?? 10)) || 10,
       }));
-    out.push(...buildRows(items));
+    out.push(...buildRows(repairItems(items)));
     try { page.cleanup?.(); } catch {}
   }
   try { await doc.destroy?.(); } catch {}

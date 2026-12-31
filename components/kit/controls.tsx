@@ -237,7 +237,7 @@ export function SelectRow({ options, value, onChange }: { options: { label: stri
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} style={{ paddingHorizontal: 16, paddingVertical: 9, borderRadius: 12, backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}>
+          <Pressable key={o.value} onPress={() => onChange(o.value)} style={{ paddingHorizontal: 16, paddingVertical: 11, borderRadius: 12, minHeight: 44, justifyContent: 'center', backgroundColor: active ? theme.primary : theme.card, borderWidth: 1, borderColor: active ? theme.primary : theme.border }}>
             <T weight="600" size={14} color={active ? inkOn(theme.primary) : theme.subtext}>{o.label}</T>
           </Pressable>
         );

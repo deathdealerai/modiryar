@@ -144,7 +144,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
                 <T size={15} weight="800" numberOfLines={2}>{step.title}</T>
                 <T size={11.5} color={theme.muted} style={{ marginTop: 2 }}>{label ? `${label} · ` : ''}گام {toFa(i + 1)} از {toFa(STEPS.length)}</T>
               </View>
-              <Pressable onPress={() => finish({ permanent: false, finished: false })} hitSlop={10} accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
+              <Pressable onPress={() => finish({ permanent: false, finished: false })} hitSlop={10} accessibilityRole="button" accessibilityLabel="بستن پنجرهٔ آموزش" style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name="close" size={17} color={theme.subtext} />
               </Pressable>
             </View>
@@ -170,7 +170,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
                 accessibilityRole="button"
                 accessibilityLabel={isLast ? 'پایان آموزش' : 'گام بعدی'}
                 onPress={() => { if (isLast) finish({ permanent: false, finished: true }); else go(1); }}
-                style={({ pressed }) => ({ flex: 1, backgroundColor: pressed ? theme.primaryDeep : theme.primary, borderRadius: 13, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', flexDirection: 'row-reverse', gap: 6 })}
+                style={({ pressed }) => ({ flex: 1, minHeight: 44, backgroundColor: pressed ? theme.primaryDeep : theme.primary, borderRadius: 13, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', flexDirection: 'row-reverse', gap: 6 })}
               >
                 <T size={13} weight="800" color="#fff">{isLast ? 'پایان آموزش' : 'بعدی'}</T>
                 <Ionicons name={isLast ? 'checkmark' : 'chevron-back'} size={15} color="#fff" />
@@ -180,7 +180,7 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
                 accessibilityLabel="گام قبلی"
                 disabled={isFirst}
                 onPress={() => go(-1)}
-                style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 11, borderRadius: 13, backgroundColor: isFirst ? theme.cardAlt : (pressed ? theme.border : theme.cardAlt), opacity: isFirst ? 0.45 : 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 5 })}
+                style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 11, minHeight: 44, justifyContent: 'center', borderRadius: 13, backgroundColor: isFirst ? theme.cardAlt : (pressed ? theme.border : theme.cardAlt), opacity: isFirst ? 0.45 : 1, flexDirection: 'row-reverse', alignItems: 'center', gap: 5 })}
               >
                 <Ionicons name="chevron-forward" size={14} color={theme.subtext} />
                 <T size={12.5} weight="700" color={theme.subtext}>قبلی</T>
@@ -200,7 +200,14 @@ export function Onboarding({ visible, steps, label, onNavigate, onClose }: Props
             {/* نقطه‌های گام */}
             <View style={{ flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 10 }}>
               {STEPS.map((s, idx) => (
-                <Pressable key={s.id} accessibilityLabel={`گام ${toFa(idx + 1)}`} onPress={() => setI(idx)} hitSlop={6}>
+                <Pressable
+                  key={s.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`گام ${toFa(idx + 1)}`}
+                  onPress={() => setI(idx)}
+                  hitSlop={6}
+                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                >
                   <View style={{ width: idx === i ? 16 : 5, height: 5, borderRadius: 3, backgroundColor: idx === i ? theme.primary : theme.border }} />
                 </Pressable>
               ))}

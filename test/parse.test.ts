@@ -141,6 +141,58 @@ const externalFixtures = [
     eq('جمع شش سند = ۱۶۴ دانش‌آموز', total, 164);
   }
 
+  // ---- ترتیب لیگاتورها (باگ واقعی: «شیروان» → «شیرونا» و «غلام» → «غالم») ----
+  console.log('\n— ترتیب لیگاتور در متن بصری');
+  {
+    const { reverseLogical } = await import('../lib/pdfLayout');
+    const norm = (v: string) => v.replace(/[\u064A\u0649]/g, 'ی').replace(/\u0643/g, 'ک');
+    // گروه چندنویسه‌ای در ترتیب بصری: محتوا هم باید معکوس شود
+    eq('شیروان', norm(reverseLogical('\u0001نا\u0002وریش')), 'شیروان');
+    eq('فریدون', norm(reverseLogical('\u0001نو\u0002دیرف')), 'فریدون');
+    // ولی «لا» در همین اسناد منطقی ذخیره شده است (visual: م + [لا] + غ)
+    eq('غلام', norm(reverseLogical('م\u0001لا\u0002غ')), 'غلام');
+    eq('ملاحظات', norm(reverseLogical('تاظح\u0001لا\u0002م')), 'ملاحظات');
+  }
+
+  // ---- ترمیم گلیف‌های خراب (ToUnicode جعلی) ----
+  console.log('\n— ترمیم گلیف خراب وقتی ActualText نیست');
+  {
+    const { pageHasBrokenGlyphs, repairItems, GLYPH_MAP_SIZE } = await import('../lib/persianGlyphRepair');
+    eq('جدول نگاشت کامل است', GLYPH_MAP_SIZE >= 55, true);
+    eq('متن سالم خراب تشخیص داده نمی‌شود', pageHasBrokenGlyphs(['ملاحظات', 'نام پدر']), false);
+    // کدهای واقعی همین کاربرگ‌ها: FE31=ض، FE3D=غ، FE4D=گ
+    const junk = ['\uFE31\uFE3D\uFE4D', '\uFE31', '\uFE3D', '\uFE4D'];
+    eq('متن خراب تشخیص داده می‌شود', pageHasBrokenGlyphs(junk), true);
+    const fixed = repairItems(junk.map((str) => ({ str, x: 0, y: 0 }))).map((i) => i.str).join('');
+    eq('هیچ گلیف خرابی نمانده', /[\uFE00-\uFE6F]/.test(fixed), false);
+    eq('حرف‌های کلیدی بازیابی شد (ض/غ/گ)', fixed, 'ضغگضغگ');
+    // مسیر جایگزین: بدون ActualText (فقط pdf.js) هم نام‌ها باید خوانا شوند
+    const { extractPdfRows } = await import('../lib/pdfx.web');
+    const bytes = new Uint8Array(fs.readFileSync(new URL('./fixtures/real-7a.pdf', import.meta.url)));
+    const rows = await extractPdfRows(bytes);
+    const flat = rows.map((r) => r.join(' ')).join(' ');
+    eq('نام‌های سند واقعی: رضا', flat.includes('رضا'), true);
+    eq('نام‌های سند واقعی: اصغر', flat.includes('اصغر'), true);
+  }
+
+  // ---- موارد دشوار در شش سند (نام پدرهای لیگاتوری) ----
+  console.log('\n— موارد دشوار: لیگاتور «ون/ان/لا» در نام پدر');
+  {
+    const { extractPdfRows } = await import('../lib/pdfx.web');
+    const read = async (f: string) => {
+      const bytes = new Uint8Array(fs.readFileSync(new URL(`./fixtures/${f}`, import.meta.url)));
+      return parseStudentGrid(await extractPdfRows(bytes)).students;
+    };
+    const a8 = await read('real-8a.pdf');
+    eq('8a: شیروان (نه شیرونا)', a8.some((x) => x.fatherName === 'شیروان'), true);
+    eq('8a: فریدون (نه فریدنو)', a8.some((x) => x.fatherName === 'فریدون'), true);
+    const b8 = await read('real-8b.pdf');
+    eq('8b: غلام (نه غالم)', b8.some((x) => x.fatherName === 'غلام'), true);
+    const a7 = await read('real-7a.pdf');
+    eq('7a: نام پدر ردیف ۳', a7[2]?.fatherName, 'کمال');
+    eq('7a: نام کامل ردیف ۲۲', a7[21]?.name, 'اهورا یگانه فر');
+  }
+
   // ---- قواعد ورود: تکرار، نام پدر، به‌روزرسانی ----
   console.log('\n— قواعد ورود سند (تکراری/نام پدر/به‌روزرسانی)');
   {

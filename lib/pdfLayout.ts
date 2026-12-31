@@ -25,7 +25,13 @@ export function reverseLogical(s: string): string {
     if (ch === '\u0001') {
       const end = t.indexOf('\u0002', i + 1);
       const inner = end < 0 ? t.slice(i + 1) : t.slice(i + 1, end);
-      atoms.push(inner);
+      // گروه چندنویسه‌ای (لیگاتور) هم مثل بقیهٔ متن در PDF بصری ذخیره می‌شود؛
+      // پس محتوای گروه هم باید معکوس شود («نا» → «ان»). بدون این کار
+      // «شیروان» به «شیرونا» و «فریدون» به «فریدنو» تبدیل می‌شد.
+      // استثنا: لیگاتور «لا» (و مشتقاتش) در همین PDFها به‌صورت منطقی ذخیره شده
+      // و معکوس‌کردنش «غلام» را به «غالم» تبدیل می‌کرد.
+      const isLamAlef = /^ل[اآأإ]$/.test(inner);
+      atoms.push(isLamAlef ? inner : [...inner].reverse().join(''));
       i = end < 0 ? t.length : end + 1;
       continue;
     }

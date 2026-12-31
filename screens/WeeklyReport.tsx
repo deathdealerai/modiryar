@@ -90,7 +90,7 @@ export function WeeklyReport({ onBack }: { onBack?: () => void }) {
         {/* انتخاب هفته */}
         <Card style={{ marginTop: 14, padding: 12, borderRadius: 18 }}>
           <Row gap={8} style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable onPress={() => setAnchor(addKey(report.from, -7))} accessibilityLabel="هفتهٔ قبل" hitSlop={10} style={{ padding: 8 }}>
+            <Pressable onPress={() => setAnchor(addKey(report.from, -7))} accessibilityLabel="هفتهٔ قبل" hitSlop={10} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="chevron-forward" size={20} color={theme.primary} />
             </Pressable>
             <View style={{ alignItems: 'center', flex: 1 }}>
