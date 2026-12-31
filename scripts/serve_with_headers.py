@@ -8,6 +8,7 @@
 import http.server
 import os
 import socketserver
+from http.server import ThreadingHTTPServer
 import sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "dist"
@@ -40,7 +41,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
+# چندریسمانی: مرورگر باندل اصلی و چانک‌ها را هم‌زمان می‌خواهد؛ سرور تک‌ریسمانی قفل می‌کند
+ThreadingHTTPServer.allow_reuse_address = True
+ThreadingHTTPServer.daemon_threads = True
+with ThreadingHTTPServer(("0.0.0.0", PORT), Handler) as httpd:
     print(f"serving {ROOT} on :{PORT} with CSP")
     httpd.serve_forever()
