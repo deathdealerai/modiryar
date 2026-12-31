@@ -5,12 +5,13 @@ import { Ionicons } from '../lib/icons';
 import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { useTourTarget } from '../components/tour/registry';
-import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow } from '../components/ui';
+import { T, Card, Row, FAB, Sheet, Field, Button, useTheme, useLayout, SelectRow, Pill } from '../components/ui';
 import { TimeField } from '../components/Fields';
 import { useStore, uid, CalEvent } from '../lib/store';
 import { todayJalali, jMonths, jWeekShort, jMonthLength, toGregorian, toJalali, jalaliWeekDay, jalaliKey, toFa, formatJalali, jWeekDays } from '../lib/persian';
 import { syncAlarms, alarmsSupported } from '../lib/alarms';
 import { schoolDaySummary } from '../lib/domain/attendance';
+import { lunarEventsForYear, lunarEventsForDay, lunarHolidayCount, OFFICIAL_LUNAR_YEARS } from '../lib/lunarCalendar';
 import { checklistDayReport, checklistDayTouched } from '../lib/domain/checklist';
 import { ProgressBar } from '../components/motion';
 import { AttendanceReportSheet } from '../components/AttendanceReportSheet';
@@ -82,6 +83,14 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
   const monthHoliday = (d: number) => HOLIDAYS[`${String(view.m).padStart(2, '0')}-${String(d).padStart(2, '0')}`];
   const selHoliday = monthHoliday(selected);
 
+  /** مناسبت‌های قمری سالِ در حال نمایش — تاریخ رسمی برای ۱۴۰۳–۱۴۰۶، تقریبی برای بقیه */
+  const lunarMap = useMemo(() => lunarEventsForYear(view.y), [view.y]);
+  const lunarFor = (d: number) => lunarMap[`${String(view.m).padStart(2, '0')}-${String(d).padStart(2, '0')}`] || [];
+  const lunarOfficialYear = OFFICIAL_LUNAR_YEARS.includes(view.y);
+  const lunarHolCount = useMemo(() => lunarHolidayCount(view.y), [view.y]);
+  const selLunar = lunarFor(selected);
+  const selLunarHoliday = selLunar.some((e) => e.holiday);
+
   const save = async () => {
     if (!form.title.trim()) return;
     const id = uid();
@@ -122,6 +131,16 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
       const mmdd = `${String(nm).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
       const occ = OCCASIONS[mmdd];
       if (occ) out.push({ key: jalaliKey(ny, nm, nd), jy: ny, jm: nm, jd: nd, weekday: jWeekDays[jalaliWeekDay(d.getFullYear(), d.getMonth() + 1, d.getDate())], title: occ, official: !!HOLIDAYS[mmdd] });
+      // مناسبت‌های قمری (تعطیلات مذهبی) هم در همین فهرست می‌آیند
+      for (const le of (lunarEventsForYear(ny)[mmdd] || [])) {
+        out.push({
+          key: `${jalaliKey(ny, nm, nd)}-lunar-${le.title}`,
+          jy: ny, jm: nm, jd: nd,
+          weekday: jWeekDays[jalaliWeekDay(d.getFullYear(), d.getMonth() + 1, d.getDate())],
+          title: `${le.title}${le.approx ? ' ≈' : ''}`,
+          official: le.holiday,
+        });
+      }
     }
     return out;
   }, [ty, tm, td]);
@@ -206,6 +225,9 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
               const col = idx % 7;
               const isFriday = col === 6;
               const hol = monthHoliday(c);
+              const lunarToday = lunarFor(c);
+              const lunarHolidayToday = lunarToday.some((e) => e.holiday);
+              const hasLunarNote = lunarToday.length > 0;
               const cellKey = jalaliKey(view.y, view.m, c);
               const hasEvent = data.events.some((e) => e.dateKey === cellKey);
               const hasAtt = Object.keys(data.attendance[cellKey] || {}).length > 0;
@@ -213,7 +235,14 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
               return (
                 <Pressable key={idx} accessibilityLabel={`گزارش روز ${toFa(c)} ${jMonths[view.m - 1]} ${toFa(view.y)}`} onPress={() => { setSelected(c); setReportKey(jalaliKey(view.y, view.m, c)); }} style={{ width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{ width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: isSel ? theme.primary : isToday ? theme.primarySoft : 'transparent' }}>
-                    <T weight={isToday || isSel ? '800' : '500'} color={isSel ? inkOn(theme.primary) : (isFriday || hol) ? theme.danger : theme.text}>{toFa(c)}</T>
+                    <T weight={isToday || isSel ? '800' : '500'} color={isSel ? inkOn(theme.primary) : (isFriday || hol || lunarHolidayToday) ? theme.danger : theme.text}>{toFa(c)}</T>
+                    {hasLunarNote && !isSel && (
+                      <View
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                        style={{ position: 'absolute', top: 3, width: 5, height: 5, borderRadius: 3, backgroundColor: lunarHolidayToday ? theme.danger : theme.accent }}
+                      />
+                    )}
                     {(hasEvent || hasAtt || hasChk) && (
                       <View style={{ position: 'absolute', bottom: 3, flexDirection: 'row-reverse', gap: 2 }}>
                         {hasEvent && <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: isSel ? '#fff' : theme.warning }} />}
@@ -226,6 +255,22 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
               );
             })}
           </View>
+          {/* راهنمای نشانه‌ها — صادقانه: تاریخ قمری رسمی است یا تقریبی */}
+          <Row gap={12} style={{ marginTop: 10, flexWrap: 'wrap' }}>
+            <Row gap={5} style={{ alignItems: 'center' }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.danger }} />
+              <T size={10.5} color={theme.muted}>تعطیل قمری</T>
+            </Row>
+            <Row gap={5} style={{ alignItems: 'center' }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.accent }} />
+              <T size={10.5} color={theme.muted}>مناسبت قمری</T>
+            </Row>
+            <T size={10.5} color={theme.muted} style={{ flex: 1 }}>
+              {lunarOfficialYear
+                ? `${toFa(lunarHolCount)} تعطیل قمری رسمی در ${toFa(view.y)}`
+                : 'تاریخ‌های قمری این سال تقریبی است (≈) و ممکن است ±۱ روز جابه‌جا شود'}
+            </T>
+          </Row>
         </Card>
         </View>
 
@@ -259,12 +304,32 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
         <Row style={{ justifyContent: 'space-between', marginTop: 22, marginBottom: 8 }}>
           <T weight="800" size={16}>{formatJalali(view.y, view.m, selected)}</T>
         </Row>
+        {selLunar.length > 0 && (
+          <Card
+            style={{
+              marginBottom: 10,
+              backgroundColor: selLunarHoliday ? (theme.dark ? '#2A1620' : '#FEF2F2') : theme.primarySoft,
+              borderColor: (selLunarHoliday ? theme.danger : theme.primary) + '38',
+            }}
+          >
+            <Row gap={8} style={{ alignItems: 'center', marginBottom: selLunar.length > 1 ? 6 : 0 }}>
+              <Ionicons name={selLunarHoliday ? 'moon' : 'moon-outline'} size={18} color={selLunarHoliday ? theme.danger : theme.primary} />
+              <T weight="800" color={selLunarHoliday ? theme.danger : theme.primary} style={{ flex: 1 }}>
+                {selLunar.map((e) => e.title).join(' · ')}
+              </T>
+            </Row>
+            <Row gap={6} style={{ flexWrap: 'wrap' }}>
+              {selLunarHoliday && <Pill label="تعطیل رسمی (قمری)" color={theme.danger} bg={theme.danger + '18'} />}
+              {selLunar.some((e) => e.approx) && <Pill label="تاریخ تقریبی ≈" color={theme.muted} bg={theme.cardAlt} />}
+            </Row>
+          </Card>
+        )}
         {selHoliday && (
           <Card style={{ marginBottom: 10, backgroundColor: theme.dark ? '#2A1620' : '#FEF2F2', borderColor: theme.danger + '40' }}>
             <Row gap={10}><Ionicons name="flag" size={20} color={theme.danger} /><T weight="700" color={theme.danger}>{selHoliday} (تعطیل رسمی)</T></Row>
           </Card>
         )}
-        {dayEvents.length === 0 && !selHoliday ? (
+        {dayEvents.length === 0 && !selHoliday && selLunar.length === 0 ? (
           <Card><Row gap={10}><Ionicons name="calendar-clear-outline" size={20} color={theme.muted} /><T color={theme.muted}>برای این روز موردی ثبت نشده است.</T></Row></Card>
         ) : dayEvents.map((e) => {
           const meta = typeMeta[e.type];

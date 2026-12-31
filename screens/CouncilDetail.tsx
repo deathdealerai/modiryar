@@ -9,6 +9,8 @@ import { DateField } from '../components/Fields';
 import { useStore, uid, CouncilSession, PERSONNEL_ROLES, roleMeta } from '../lib/store';
 import { toFa, todayJalali, jalaliKey, todayKeyJ } from '../lib/persian';
 import { shareText } from '../lib/share';
+import { exportPdfDoc, type PdfExportMode } from '../lib/reportPdf';
+import { minutesDoc } from '../lib/reportDocs';
 import { useHaptics } from '../components/motion';
 
 type SessionDraft = { id?: string; title: string; date: string; agenda: string; attendees: string; absentees: string; decisions: string };
@@ -113,6 +115,31 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
     return lines.join('\n');
   };
 
+  /** PDF/چاپ صورت‌جلسه — ابتدا فایل در حافظهٔ دستگاه ذخیره می‌شود */
+  const [pdfBusy, setPdfBusy] = useState<string | null>(null);
+  const doPdf = async (s: CouncilSession, mode: PdfExportMode) => {
+    if (pdfBusy) return;
+    setPdfBusy(s.id);
+    const doc = minutesDoc(council.name, s, {
+      info: { school: data.profile.school, manager: data.profile.manager, academicYear: data.academicYear },
+      members: memberNames,
+    });
+    const res = await exportPdfDoc(doc, `soorat-jalase-${council.name}-${s.date || s.id}`, mode, {
+      brand: data.profile.school || 'مدیریار',
+    });
+    setPdfBusy(null);
+    haptics(res === 'failed' ? 'warning' : 'success');
+    setNote(
+      res === 'saved'
+        ? 'صورت‌جلسه به PDF تبدیل و در حافظهٔ دستگاه ذخیره شد.'
+        : res === 'printed'
+          ? 'صورت‌جلسه به PDF تبدیل شد و پنجرهٔ چاپ باز شد.'
+          : res === 'shared'
+            ? 'PDF صورت‌جلسه آمادهٔ اشتراک‌گذاری است.'
+            : 'ساخت PDF ممکن نشد؛ متن آمادهٔ اشتراک همچنان در دسترس است.',
+    );
+  };
+
   const doShare = async (s: CouncilSession) => {
     const text = sessionText(s);
     const res = await shareText(`صورتجلسه ${council.name}`, text);
@@ -174,7 +201,13 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
                 <Pressable onPress={() => openEdit(s)} hitSlop={8} accessibilityLabel="ویرایش صورتجلسه">
                   <Ionicons name="create-outline" size={19} color={theme.accent} />
                 </Pressable>
-                <Pressable onPress={() => doShare(s)} hitSlop={8} accessibilityLabel="اشتراک‌گذاری">
+                <Pressable onPress={() => doPdf(s, 'save')} hitSlop={8} accessibilityLabel="ذخیرهٔ صورت‌جلسه به PDF" accessibilityHint="PDF در حافظهٔ دستگاه ذخیره می‌شود">
+                  <Ionicons name={pdfBusy === s.id ? 'hourglass-outline' : 'document-text-outline'} size={19} color={theme.accent} />
+                </Pressable>
+                <Pressable onPress={() => doPdf(s, 'print')} hitSlop={8} accessibilityLabel="چاپ صورت‌جلسه">
+                  <Ionicons name="print-outline" size={19} color={theme.accent} />
+                </Pressable>
+                <Pressable onPress={() => doShare(s)} hitSlop={8} accessibilityLabel="اشتراک‌گذاری متنی">
                   <Ionicons name="share-social-outline" size={19} color={theme.primary} />
                 </Pressable>
                 <Pressable onPress={() => remove(s.id)} hitSlop={8} accessibilityLabel="حذف">

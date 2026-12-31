@@ -12,6 +12,8 @@ import { toFa, todayJalali, jalaliKey } from '../lib/persian';
 import { VoiceNoteSheet, AudioNoteRow } from '../components/VoiceNoteSheet';
 import { Visits } from './Visits';
 import { useUndo } from '../components/kit/snackbar';
+import { exportPdfDoc, type PdfExportMode } from '../lib/reportPdf';
+import { meetingsListDoc } from '../lib/reportDocs';
 
 type Tab = 'meetings' | 'visits';
 
@@ -63,6 +65,33 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
   };
 
   const nameOf = (m: ParentMeeting) => (m.scope === 'class' ? m.className || 'کلاس' : m.student || m.parent);
+
+  /** خروجی چاپی فهرست جلسات — PDF واقعی در حافظهٔ دستگاه */
+  const [pdfMsg, setPdfMsg] = useState('');
+  const [pdfBusy, setPdfBusy] = useState<PdfExportMode | null>(null);
+  const exportList = async (mode: PdfExportMode) => {
+    if (pdfBusy) return;
+    if (!filtered.length) {
+      setPdfMsg('فهرست خالی است؛ اول جلسه‌ای ثبت کنید.');
+      return;
+    }
+    setPdfBusy(mode);
+    const doc = meetingsListDoc(filtered, {
+      info: { school: data.profile.school, manager: data.profile.manager, academicYear: data.academicYear },
+      rangeText: `سال تحصیلی ${toFa(data.academicYear)}`,
+    });
+    const res = await exportPdfDoc(doc, `jalesat-olia-${data.academicYear}`, mode, { brand: data.profile.school || 'مدیریار' });
+    setPdfBusy(null);
+    setPdfMsg(
+      res === 'saved'
+        ? 'فهرست جلسات به PDF تبدیل و در حافظهٔ دستگاه ذخیره شد.'
+        : res === 'printed'
+          ? 'PDF فهرست جلسات ساخته شد و پنجرهٔ چاپ باز شد.'
+          : res === 'shared'
+            ? 'PDF فهرست جلسات آمادهٔ اشتراک‌گذاری است.'
+            : 'ساخت PDF ممکن نشد.',
+    );
+  };
 
   const MeetingCard = ({ m }: { m: ParentMeeting }) => {
     const notes = m.audioNotes || [];
@@ -144,6 +173,28 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
         <>
           <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
             <SearchField value={q} onChangeText={setQ} placeholder="جستجوی ولی، دانش‌آموز یا موضوع" />
+            {/* خروجی چاپی فهرست جلسات (PDF در دستگاه) */}
+            <Row gap={8} style={{ marginTop: -4, marginBottom: 12 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="ذخیرهٔ فهرست جلسات به PDF"
+                onPress={() => exportList('save')}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.primarySoft, borderRadius: 12, paddingVertical: 10 }}
+              >
+                <Ionicons name={pdfBusy === 'save' ? 'hourglass-outline' : 'document-text-outline'} size={16} color={theme.primary} />
+                <T size={12.5} weight="700" color={theme.primary}>{pdfBusy === 'save' ? 'در حال ساخت…' : 'PDF فهرست'}</T>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="چاپ فهرست جلسات"
+                onPress={() => exportList('print')}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 10 }}
+              >
+                <Ionicons name="print-outline" size={16} color={theme.subtext} />
+                <T size={12.5} weight="700" color={theme.subtext}>چاپ فهرست</T>
+              </Pressable>
+            </Row>
+            {!!pdfMsg && <T size={11.5} color={theme.primary} style={{ marginBottom: 10 }}>{pdfMsg}</T>}
             {filtered.length === 0 ? (
               <EmptyState icon="people-circle-outline" title={q ? 'نتیجه‌ای پیدا نشد' : 'جلسه‌ای ثبت نشده'} subtitle={q ? 'عبارت دیگری را امتحان کنید' : 'با دکمه + جلسهٔ جدید بسازید'} />
             ) : (

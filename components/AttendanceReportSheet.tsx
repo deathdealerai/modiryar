@@ -19,6 +19,8 @@ import { DateField } from './Fields';
 import { useStore } from '../lib/store';
 import { todayJalali, jalaliKey, toFa } from '../lib/persian';
 import { shareText } from '../lib/share';
+import { exportPdfDoc, type PdfExportMode } from '../lib/reportPdf';
+import { attendanceDoc } from '../lib/reportDocs';
 import {
   rangeFor,
   rangeLabel,
@@ -122,6 +124,34 @@ export function AttendanceReportSheet({
   const share = async () => {
     const res = await shareText('گزارش حضور و غیاب', reportText);
     setMsg(res === 'shared' ? 'گزارش برای اشتراک‌گذاری باز شد.' : res === 'copied' ? 'متن گزارش کپی شد؛ در پیام‌رسان بچسبانید.' : 'اشتراک‌گذاری ممکن نشد.');
+  };
+
+  /**
+   * PDF واقعی: اول در حافظهٔ دستگاه ذخیره می‌شود، بعد (در حالت چاپ) پنجرهٔ چاپ باز می‌شود.
+   * متن آمادهٔ اشتراک دست‌نخورده می‌ماند — کاربر هر دو را دارد.
+   */
+  const [pdfBusy, setPdfBusy] = useState<PdfExportMode | null>(null);
+  const makePdf = async (pdfMode: PdfExportMode) => {
+    if (pdfBusy) return;
+    setPdfBusy(pdfMode);
+    const doc = attendanceDoc(summary, {
+      info: { school: data.profile.school, manager: data.profile.manager, academicYear: data.academicYear },
+      mode,
+      scope,
+      names: nameGroups,
+      withNames,
+    });
+    const res = await exportPdfDoc(doc, `gozaresh-huzur-${range.from}_${range.to}`, pdfMode, { brand: data.profile.school });
+    setPdfBusy(null);
+    setMsg(
+      res === 'saved'
+        ? 'PDF ساخته و در حافظهٔ دستگاه ذخیره شد (پوشهٔ «گزارش‌ها» یا پوشهٔ انتخابی شما).'
+        : res === 'shared'
+          ? 'PDF ساخته شد و پنجرهٔ اشتراک‌گذاری باز شد.'
+          : res === 'printed'
+            ? 'PDF ساخته شد و پنجرهٔ چاپ باز شد.'
+            : 'ساخت PDF ممکن نشد؛ متن آمادهٔ ارسال همچنان کار می‌کند.',
+    );
   };
 
   const scopeSummaryClasses = summary.classes.filter((c) => c.recorded > 0);
@@ -316,7 +346,30 @@ export function AttendanceReportSheet({
 
       {!!msg && <T size={12} color={theme.primary} style={{ textAlign: 'center', marginBottom: 8 }}>{msg}</T>}
 
-      <Button label="ارسال گزارش" icon="share-social-outline" onPress={share} style={{ marginTop: 4 }} />
+      {/* خروجی چاپی: PDF واقعی در حافظهٔ دستگاه، سپس چاپ */}
+      <Row gap={8} style={{ marginTop: 4 }}>
+        <Button
+          label="ذخیرهٔ PDF"
+          loadingLabel="در حال ساخت…"
+          icon="download-outline"
+          variant="soft"
+          onPress={() => makePdf('save')}
+          style={{ flex: 1 }}
+          loading={pdfBusy === 'save'}
+          disabled={pdfBusy === 'print'}
+        />
+        <Button
+          label="چاپ"
+          loadingLabel="آماده‌سازی…"
+          icon="print-outline"
+          variant="soft"
+          onPress={() => makePdf('print')}
+          style={{ flex: 1 }}
+          loading={pdfBusy === 'print'}
+          disabled={pdfBusy === 'save'}
+        />
+      </Row>
+      <Button label="ارسال متن گزارش" icon="share-social-outline" onPress={share} style={{ marginTop: 8 }} />
       <Button label="بستن" variant="soft" onPress={onClose} style={{ marginTop: 8 }} />
     </Sheet>
   );

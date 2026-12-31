@@ -42,6 +42,9 @@ import {
   reorderCategories,
 } from '../lib/domain/finance';
 import { classDay, setStatus, markAll, countStatuses, presencePercent, schoolDaySummary } from '../lib/domain/attendance';
+import { lunarEventsForDay, lunarEventsForYear, isLunarHoliday, lunarHolidayCount, lunarSource, OFFICIAL_LUNAR_YEARS } from '../lib/lunarCalendar';
+import { reportHtml, esc, safeFileName } from '../lib/reportHtml';
+import { attendanceDoc, minutesDoc, meetingsListDoc } from '../lib/reportDocs';
 import { examsOnDate } from '../lib/domain/exams';
 import { classOptions, scheduleItemsFor, renameClassReferences, updateClass } from '../lib/domain/classes';
 import {
@@ -1795,6 +1798,138 @@ test('پیگیری غیبت: در ذخیره‌سازی و مهاجرت بخش �
   assert.equal(normalizePhone('۰۹۱۲۳۴۵۶۷۸۹'), '09123456789');
   assert.equal(normalizePhone('0912-345-6789'), '09123456789');
   assert.equal(normalizePhone(undefined), '');
+});
+
+
+// ── تقویم قمری: تعطیلات مذهبی با تاریخ رسمی ─────────────────────────────
+test('تقویم قمری: تعطیلات رسمی ۱۴۰۵ روی تاریخ درست', () => {
+  // تاریخ‌ها از تقویم رسمی کشور (۱۴۰۵): تاسوعا ۳ تیر، عاشورا ۴ تیر، …
+  const at = (m: number, d: number) => lunarEventsForDay(1405, m, d).map((e) => e.title);
+  assert.ok(at(4, 3).some((t) => t.includes('تاسوعا')), 'تاسوعا باید ۳ تیر ۱۴۰۵ باشد');
+  assert.ok(at(4, 4).some((t) => t.includes('عاشورا')), 'عاشورا باید ۴ تیر ۱۴۰۵ باشد');
+  assert.ok(at(8, 22).some((t) => t.includes('فاطمه')), 'شهادت حضرت فاطمه ۲۲ آبان ۱۴۰۵');
+  assert.ok(at(10, 2).some((t) => t.includes('امام علی')), 'ولادت امام علی ۲ دی ۱۴۰۵');
+  assert.ok(at(3, 6).some((t) => t.includes('قربان')), 'عید قربان ۶ خرداد ۱۴۰۵');
+  assert.ok(at(5, 22).some((t) => t.includes('امام رضا')), 'شهادت امام رضا ۲۲ مرداد ۱۴۰۵');
+  // آغاز رمضان مناسبت است ولی تعطیل نیست
+  assert.equal(at(11, 19).some((t) => t.includes('رمضان')), true);
+  assert.equal(isLunarHoliday(1405, 11, 19), false);
+  // و روزی که هیچ مناسبت قمری ندارد
+  assert.equal(at(9, 1).length, 0);
+  assert.equal(lunarSource(1405), 'official');
+  assert.equal(lunarEventsForDay(1405, 4, 4).every((e) => !e.approx), true);
+});
+
+test('تقویم قمری: ۱۴۰۶ (سال تحصیلی جاری) کامل و بدون تکرار', () => {
+  const occ = lunarEventsForYear(1406);
+  const titles = Object.values(occ).flat().filter((e) => e.holiday).map((e) => e.title);
+  for (const must of ['عاشورای حسینی', 'تاسوعای حسینی', 'اربعین حسینی', 'رحلت پیامبر اکرم (ص) و شهادت امام حسن (ع)', 'شهادت امام رضا (ع)', 'شهادت امام حسن عسکری (ع)', 'میلاد پیامبر اکرم (ص) و امام جعفر صادق (ع)', 'شهادت حضرت فاطمه زهرا (س)', 'ولادت امام علی (ع) — روز پدر', 'مبعث پیامبر اکرم (ص)', 'ولادت حضرت قائم (عج) — نیمهٔ شعبان', 'شهادت امام علی (ع)', 'عید سعید فطر', 'عید سعید قربان', 'عید سعید غدیر خم']) {
+    assert.ok(titles.includes(must), `مناسبت «${must}» در ۱۴۰۶ نیست`);
+  }
+  // فطر دو روز تعطیل است
+  assert.equal(isLunarHoliday(1406, 12, 8), true);
+  assert.equal(isLunarHoliday(1406, 12, 9), true);
+  // هیچ مناسبت تعطیلی نباید بیش از یک‌بار در سال تکرار شود (به‌جز موارد وابسته به رمضان)
+  const counts = new Map<string, number>();
+  Object.values(occ).flat().filter((e) => e.holiday).forEach((e) => counts.set(e.title, (counts.get(e.title) || 0) + 1));
+  for (const [title, n] of counts) {
+    if (/فطر|صادق|امام علی \(ع\)/.test(title)) continue;
+    assert.equal(n, 1, `مناسبت «${title}» در ۱۴۰۶ ${n} بار ثبت شده`);
+  }
+  assert.ok(lunarHolidayCount(1406) >= 15, 'تعداد تعطیلات قمری ۱۴۰۶ کم است');
+});
+
+test('تقویم قمری: تاسوعا و عاشورا همیشه پشت سر هم', () => {
+  for (const jy of OFFICIAL_LUNAR_YEARS) {
+    const days = Object.keys(lunarEventsForYear(jy));
+    const taso = days.find((k) => lunarEventsForYear(jy)[k].some((e) => e.title.includes('تاسوعا')));
+    const ashura = days.find((k) => lunarEventsForYear(jy)[k].some((e) => e.title.includes('عاشورا')));
+    assert.ok(taso && ashura, `تاسوعا/عاشورا در ${jy} پیدا نشد`);
+    const toDate = (k: string) => {
+      const [m2, d2] = k.split('-').map(Number);
+      const [gy2, gm2, gd2] = toGregorian(jy, m2, d2);
+      return Date.UTC(gy2, gm2 - 1, gd2);
+    };
+    const diff = (toDate(ashura!) - toDate(taso!)) / 86400000;
+    assert.equal(diff, 1, `فاصلهٔ تاسوعا و عاشورا در ${jy} باید یک روز باشد (${taso} → ${ashura})`);
+  }
+});
+
+test('تقویم قمری: سال‌های بیرون از تقویم رسمی «تقریبی» علامت می‌خورند', () => {
+  assert.equal(lunarSource(1407), 'approx');
+  const occ = lunarEventsForYear(1407);
+  const all = Object.values(occ).flat();
+  assert.ok(all.length > 10, 'سال تقریبی باید مناسبت داشته باشد');
+  assert.equal(all.every((e) => e.approx), true, 'همهٔ مناسبت‌های سال تقریبی باید پرچم approx داشته باشند');
+  // سال خیلی دور: محاسبهٔ پشتیبان هم باید جواب بدهد و آرایه خالی نباشد
+  assert.ok(Object.keys(lunarEventsForYear(1420)).length > 10);
+});
+
+// ── PDF واقعی: سند چاپی گزارش‌ها ─────────────────────────────────────────
+test('PDF: سند حضور و غیاب جدول، آمار و جای امضا دارد', () => {
+  const state: any = {
+    '1405-09-18': { c1: { s1: 'present', s2: 'absent' } },
+    '1405-09-19': { c1: { s1: 'late', s2: 'present' }, c2: { s3: 'absent' } },
+  };
+  const classes = [
+    { id: 'c1', name: '۸ الف', studentIds: ['s1', 's2'] },
+    { id: 'c2', name: '۸ ب', studentIds: ['s3'] },
+  ];
+  const sum = summarizeAttendance(state, { from: '1405-09-14', to: '1405-09-20' }, classes);
+  const doc = attendanceDoc(sum, {
+    info: { school: 'دبستان نمونه', manager: 'مهدی همتی', academicYear: '1405' },
+    mode: 'week',
+    scope: { kind: 'class', classId: 'c1', className: '۸ الف' },
+    names: [{ classId: 'c1', className: '۸ الف', absent: [{ id: 's2', name: 'علی <تست>', days: 1 }], late: [], absentTotal: 1, lateTotal: 0 }],
+  });
+  const html = reportHtml(doc);
+  assert.ok(html.includes('<!DOCTYPE html>'), 'سند باید HTML کامل باشد');
+  assert.ok(html.includes('dir="rtl"'), 'سند باید راست‌به‌چپ باشد');
+  assert.ok(html.includes('@page'), 'قواعد چاپ A4 لازم است');
+  assert.ok(html.includes('دبستان نمونه') && html.includes('مهدی همتی'), 'شناسنامهٔ مدرسه/مدیر');
+  assert.ok(html.includes('گزارش حضور و غیاب'));
+  assert.ok(html.includes('درصد حضور'));
+  assert.ok(html.includes('۸ الف'), 'نام پایه در جدول');
+  assert.ok(html.includes('علی &lt;تست&gt;'), 'نام‌ها باید escape شوند');
+  assert.ok(!html.includes('<تست>'), 'نباید تگ خام در سند برود');
+  assert.ok(html.includes('مدیر مدرسه'), 'جای امضا');
+  assert.ok(!/https?:\/\//.test(html.replace(/http:\/\/www\.w3\.org[^"]*/g, '')), 'سند نباید به اینترنت وابسته باشد');
+});
+
+test('PDF: صورت‌جلسه مصوبات و امضاها را می‌آورد', () => {
+  const doc = minutesDoc('شورای مدرسه', {
+    date: '1405-09-18',
+    title: 'جلسهٔ سوم',
+    agenda: 'بررسی وضعیت آموزشی',
+    attendees: 'همهٔ اعضا',
+    absentees: '',
+    decisions: [{ id: 'd1', text: 'تشکیل کمیتهٔ آموزشی' }, { id: 'd2', text: 'پیگیری غایبین' }],
+  }, { info: { school: 'دبستان نمونه', manager: 'مدیر' }, members: ['مدیر', 'معاون'] });
+  const html = reportHtml(doc);
+  assert.ok(html.includes('صورت‌جلسهٔ شورای مدرسه'));
+  assert.ok(html.includes('تشکیل کمیتهٔ آموزشی') && html.includes('پیگیری غایبین'));
+  assert.ok(html.includes('دبیر شورا'), 'جای امضای دبیر شورا');
+  assert.ok(html.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).includes('1405-09-18'), 'تاریخ جلسه');
+});
+
+test('PDF: فهرست جلسات با اولیا تفکیک انتظار/برگزارشده', () => {
+  const doc = meetingsListDoc([
+    { parent: 'آقای الف', student: 'سینا', className: '۸ الف', date: '1405-09-20', time: '10:30', topic: 'افت تحصیلی', scope: 'student', done: false },
+    { parent: 'خانم ب', student: 'زهرا', className: '۸ ب', date: '1405-09-10', topic: 'تقدیر', scope: 'student', done: true },
+  ], { info: { school: 'دبستان نمونه', manager: 'مدیر', academicYear: '1405' } });
+  const html = reportHtml(doc);
+  assert.ok(html.includes('فهرست جلسات با اولیا'));
+  assert.ok(html.includes('آقای الف') && html.includes('خانم ب'));
+  assert.ok(html.includes('افت تحصیلی') && html.includes('تقدیر'));
+  assert.ok(html.includes('در انتظار'));
+});
+
+test('PDF: نام فایل امن ساخته می‌شود', () => {
+  assert.equal(safeFileName('گزارش/حضور ۱۴۰۵'), 'گزارش-حضور-۱۴۰۵.pdf');
+  assert.equal(safeFileName('a:b*c?.pdf'), 'a-b-c-.pdf');
+  assert.equal(safeFileName('گزارش هفتگی.pdf'), 'گزارش-هفتگی.pdf');
+  assert.equal(safeFileName(''), 'modiryar.pdf');
+  assert.equal(esc('<a href="x">&'), '&lt;a href=&quot;x&quot;&gt;&amp;');
 });
 
 for (const t of tests) {
