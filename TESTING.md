@@ -15,6 +15,8 @@
 | `tsconfig.check.json` | تایپ‌چک کل کد برنامه (`App.tsx`, `screens/`, `components/`, `lib/`) | ~۱۵ ثانیه | Node |
 | `scripts/ui-audit.py` | **سنجهٔ چهارگانهٔ رابط با Playwright**: سرریز افقی، متن ریز (<۱۱٫۵px)، کنتراست WCAG (با اعتبارسنجی پیکسلی)، هدف لمسی <۴۴px، شعاع کارت، جهت متن، خطای کنسول — در ۶ اندازهٔ صفحه، ۲۲ مسیر، ۹ شیت/دیالوگ، **۲ فرم در حالت خطا** و **۴ مسیر با پیمایش کیبورد/صفحه‌خوان** | ~۱۲ دقیقه | Python + Playwright + Pillow + سرور پیش‌نمایش |
 | `scripts/preview_server.py` | سرور تست محلی با SPA fallback و هدرهای درست PWA (**بدون آن `/calendar` صفحهٔ سفید می‌دهد**) | — | Python |
+| `scripts/set-version.mjs` | هم‌گامی نسخهٔ **همهٔ سکوها**: `app.json` (+versionCode/buildNumber)، `package.json`، `lib/updates.ts`، `web/version.json`، `desktop/package.json` · `--check` = گارد | ~۱ ثانیه | Node |
+| `.github/workflows/release-all.yml` | ساخت و انتشار هم‌زمان اندروید + ویندوز + وب در یک ریلیز (گارد هم‌گامی نسخه پیش از ساخت) | ~۲۵ دقیقه | GitHub Actions |
 
 > خروجی تصویری و گزارش‌های ممیزی در `/tmp/audit/` و `/tmp/audit-deep/` ساخته می‌شوند و در مخزن نگه‌داری نمی‌شوند.
 

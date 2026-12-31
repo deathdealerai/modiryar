@@ -17,8 +17,25 @@ npm run build:web
 npm run serve:web     # پیش‌نمایش dist/
 ```
 
-## ساخت نسخه نصبی اندروید/iOS
-راهنمای کامل در `BUILD_GUIDE.md` و چک‌لیست انتشار در `RELEASE.md`.
+## نسخه‌ها و سکوها — یک نسخه برای همه
+
+| سکو | خروجی | چطور ساخته می‌شود |
+|---|---|---|
+| اندروید | `modiryar-X.Y.Z-android.apk` (امضای کافه‌بازار) | `.github/workflows/release-all.yml` |
+| ویندوز | `Modiryar-Setup-X.Y.Z.exe` + نسخهٔ پرتابل | همان ورک‌فلو (Electron روی همان بیلد وب) |
+| وب | `modiryar-web-X.Y.Z.zip` (بیلد ایستا + راهنمای میزبانی) | همان ورک‌فلو؛ Vercel با هر push خودکار |
+| آی‌اواس | فعلاً **PWA** (سافاری → Add to Home Screen) | `.github/workflows/ios.yml` فقط با حساب Apple Developer |
+
+```bash
+npm run version:check          # آیا همهٔ سکوها یک نسخه دارند؟ (خروج ۱ = جدا شده)
+npm run version:set -- 1.3.7   # نوشتن یک‌جای نسخه در app.json/package.json/updates/web/desktop
+```
+
+ورک‌فلوی «انتشار همهٔ پلتفرم‌ها» پیش از ساخت، `version:check` را اجرا می‌کند و اگر
+یکی از پلتفرم‌ها عقب مانده باشد ساخت را متوقف می‌کند؛ سپس همهٔ فایل‌ها را در
+**یک ریلیز** می‌گذارد. جزئیات ادعاها و محدودیت‌ها: `CLAIMS-AUDIT.md`.
+
+راهنمای کامل بیلد در `BUILD_GUIDE.md` و چک‌لیست انتشار در `RELEASE.md`.
 
 ## ساختار
 - `App.tsx` — ریشه و ناوبری
