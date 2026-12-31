@@ -9,8 +9,6 @@
     "@expo/metro-runtime": "~57.0.16",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "^3.1.1",
-    "@react-navigation/native": "^7.5.0",
-    "@react-navigation/native-stack": "^7.20.0",
     "expo": "~57.0.26",
     "expo-asset": "^57.0.18",
     "expo-audio": "~57.0.5",
@@ -35,19 +33,17 @@
     "expo-system-ui": "~57.0.4",
     "expo-updates": "~57.0.24",
     "pako": "^3.0.3",
-    "pdfjs-dist": "^3.11.174",
+    "pdfjs-dist": "^4.10.38",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
-    "react-native-gesture-handler": "^3.3.0",
-    "react-native-reanimated": "^4.7.1",
     "react-native-safe-area-context": "^5.10.1",
     "react-native-screens": "^4.28.0",
     "react-native-svg": "15.15.4",
     "react-native-view-shot": "5.1.0",
     "react-native-web": "^0.21.2",
     "react-native-worklets": "^0.13.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -74,7 +70,8 @@
     "test:ui:dark": "python3 scripts/ui-audit.py --dark",
     "version:set": "node scripts/set-version.mjs",
     "version:check": "node scripts/set-version.mjs --check",
-    "scale-audit": "python3 scripts/scale-audit.py"
+    "scale-audit": "python3 scripts/scale-audit.py",
+    "postinstall": "node scripts/patch-pdfjs.mjs"
   },
   "private": true
 }

@@ -35,6 +35,18 @@ export function parseStudents(text: string): ParsedStudent[] {
   return rowsToStudents(csvTextToGrid(text));
 }
 
+/**
+ * بررسی «امضای فایل» پیش از تجزیه.
+ * چرا؟ فایل خراب یا فایلی با پسوند اشتباه، در پارسر اکسل به‌صورت «متن» تفسیر
+ * می‌شد و یک ردیف بی‌معنا به‌عنوان دانش‌آموز نشان می‌داد. با بررسی امضا،
+ * فایل نامعتبر پیام روشن «فایل خوانده نشد» می‌گیرد.
+ */
+function fileSignature(bytes: Uint8Array): 'zip' | 'ole' | 'unknown' {
+  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) return 'zip'; // xlsx
+  if (bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) return 'ole'; // xls
+  return 'unknown';
+}
+
 /** آیا این فایل متنی است (CSV/TSV/TXT) و باید با متن‌خوان خوانده شود؟ */
 const isTextFile = (name: string, mime?: string): boolean =>
   /\.(csv|tsv|txt)$/i.test(name || '') || /^text\//.test(mime || '');
@@ -162,7 +174,9 @@ export async function pickStudentsFile(): Promise<PickResult> {
               finish({ students, grid, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
               return;
             }
-            workbookToGrid(new Uint8Array(buf), 'array')
+            const sheetBytes = new Uint8Array(buf);
+            if (fileSignature(sheetBytes) === 'unknown') { finish({ students: [], grid: [], fileName: f.name, error: 'read' }); return; }
+            workbookToGrid(sheetBytes, 'array')
               .then((grid) => {
                 const { students, sheet } = analyzeGrid(grid);
                 finish({ students, grid, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
@@ -215,6 +229,7 @@ export async function pickStudentsFile(): Promise<PickResult> {
         return { students: [], grid: [], fileName: name, error: msg.includes('pdf-unsupported') ? 'pdf-unsupported' : 'unsupported' };
       }
     }
+    if (fileSignature(base64ToBytes(base64)) === 'unknown') return { students: [], grid: [], fileName: name, error: 'read' };
     const grid = await workbookToGrid(base64, 'base64');
     const { students, sheet } = analyzeGrid(grid);
     return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };

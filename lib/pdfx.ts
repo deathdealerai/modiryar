@@ -16,8 +16,10 @@ async function loadPdfjs(): Promise<Pdfjs> {
   if (!loading) {
     loading = (async () => {
       await import('./pdfShims');
-      const pdfjs: Pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
-      await import('pdfjs-dist/legacy/build/pdf.worker.js');
+      const pdfjs: Pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+      const worker: any = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
+      // worker در همان رشتهٔ اجرا (fake worker) — بدون فایل جداگانه
+      (globalThis as any).pdfjsWorker = worker;
       try { pdfjs.GlobalWorkerOptions.workerSrc = ''; } catch {}
       return pdfjs;
     })();

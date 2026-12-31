@@ -2,8 +2,11 @@
  * استخراج ردیف‌های متنی از PDF — نسخهٔ وب
  * pdf.js در باندل و به‌صورت «fake worker» اجرا می‌شود؛ ساخت جدول در lib/pdfLayout انجام می‌گیرد.
  */
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js';
-import 'pdfjs-dist/legacy/build/pdf.worker.js';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+// pdf.js نسخهٔ ۴ فقط build ماژولی (.mjs) دارد؛ worker در همین رشتهٔ اجرا («fake worker»)
+// با گذاشتن globalThis.pdfjsWorker فعال می‌شود — همان الگوی رسمی pdf.js برای باندلرها.
+import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
+(globalThis as any).pdfjsWorker = pdfjsWorker;
 import { buildRows, TextItem, rowsQuality } from './pdfLayout';
 import { repairItems } from './persianGlyphRepair';
 import { extractActualTextPages } from './pdfActualText';
