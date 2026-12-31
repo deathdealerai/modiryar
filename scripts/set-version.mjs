@@ -72,6 +72,9 @@ if (check) {
     console.error('✗ نسخه‌ها هم‌گام نیستند. اجرا کن: node scripts/set-version.mjs ' + (app.version || 'X.Y.Z'));
     process.exit(1);
   }
+  if (!existsSync(p(`apk/RELEASE-NOTES-${app.version}.md`))) {
+    console.warn(`⚠ apk/RELEASE-NOTES-${app.version}.md نیست؛ صفحهٔ ریلیز گیت‌هاب بدون توضیح منتشر می‌شود.`);
+  }
   console.log('✓ همهٔ سکوها یک نسخه دارند.');
   process.exit(0);
 }
@@ -107,6 +110,17 @@ feed.versionCode = code;
 if (notesArg) feed.notes = notesArg;
 if (!feed.url) feed.url = 'https://modiryar-app.vercel.app/';
 writeJSON('web/version.json', feed);
+
+// apk/RELEASE-NOTES-X.Y.Z.md — بدنهٔ ریلیز گیت‌هاب از همین فایل خوانده می‌شود؛
+// اگر نباشد، ریلیز با توضیح خالی منتشر می‌شود (اتفاقی که در ۱٫۳٫۹ افتاد).
+const notesPath = p(`apk/RELEASE-NOTES-${version}.md`);
+if (!existsSync(notesPath)) {
+  const template = `# مدیریار ${version} — تغییرهای این نسخه\n\n**نسخه:** ${version} (versionCode ${code}) · **تاریخ:** (تاریخ را پر کنید)\n\n` +
+    `<!-- این فایل بدنهٔ صفحهٔ ریلیز گیت‌هاب است. پیش از انتشار، بخش‌ها را پر کنید. -->\n\n` +
+    `## ۱) …\n\n## ۲) …\n\n## نصب و ارتقا\n\n- **اندروید:** همین فایل APK روی نسخهٔ قبل بدون حذف نصب می‌شود.\n- **ویندوز:** نصب‌کنندهٔ همین نسخه.\n- **وب:** نسخهٔ Vercel خودکار به‌روز می‌شود.\n`;
+  writeFileSync(notesPath, template);
+  console.log(`⚠ یادداشت انتشار ساخته شد و باید پر شود: apk/RELEASE-NOTES-${version}.md`);
+}
 
 // web/sw.js — نام کش سرویس‌ورکر باید با هر انتشار عوض شود تا کش کهنه پاک شود
 const swPath = p('web/sw.js');
