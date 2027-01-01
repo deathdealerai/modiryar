@@ -39,6 +39,8 @@ DATA = {
 FILES = [
     ("PDF واقعی (۸‑الف، ۳۱ نفر)", "/home/user/modiryar/test/fixtures/real-8a.pdf", 31),
     ("PDF واقعی (۹‑ب، ۲۷ نفر)", "/home/user/modiryar/test/fixtures/real-9b.pdf", 27),
+    # سند ارسالی کاربر (برگ نمرات انضباط، ۲۵ نفر) — گزارش باگ «در حال خواندن…» در ۱٫۳٫۹
+    ("PDF کاربر (۷‑ب، ۲۵ نفر)", "/home/user/uploads/7b.pdf", 25),
     ("XLSX ۱۶۴ نفره", "/tmp/import-164.xlsx", 164),
     ("CSV ۱۶۴ نفره", "/tmp/import-164.csv", 164),
 ]
