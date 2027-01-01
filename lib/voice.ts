@@ -1,8 +1,11 @@
 import { Platform } from 'react-native';
 import { VOICE_LANG, normalizeFa, nameMatch, findCandidates, pickTranscript, isSilentError, PART_LABEL } from './domain/voiceMatch';
+import { VOICE_ATTEMPTS, shouldRetryWithNetwork, modeHintFa } from './domain/voiceOffline';
+import type { VoiceAttemptMode } from './domain/voiceOffline';
 import type { MatchPart, NameMatch, Candidate } from './domain/voiceMatch';
 
 export { VOICE_LANG, normalizeFa, matchScore, nameMatch, findCandidates, pickTranscript, isSilentError, PART_LABEL } from './domain/voiceMatch';
+export { modeHintFa } from './domain/voiceOffline';
 export type { MatchPart, NameMatch, Candidate } from './domain/voiceMatch';
 
 
@@ -40,7 +43,12 @@ export function isVoiceSupported(): boolean {
  * - وب: Web Speech API مرورگر
  * - نیتیو (اندروید/iOS): `expo-speech-recognition` (تشخیص سیستم، ترجیحاً روی دستگاه)
  */
-export function startVoice(onResult: (text: string) => void, onEnd: () => void, onError: (msg: string) => void, opts: { hints?: string[] } = {}): VoiceHandle | null {
+export function startVoice(
+  onResult: (text: string) => void,
+  onEnd: () => void,
+  onError: (msg: string) => void,
+  opts: { hints?: string[]; onMode?: (mode: VoiceAttemptMode) => void } = {},
+): VoiceHandle | null {
   if (Platform.OS !== 'web') return startNativeVoice(onResult, onEnd, onError, opts);
   if (!webSupported()) return null;
   const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -66,11 +74,19 @@ export function startVoice(onResult: (text: string) => void, onEnd: () => void, 
 
 
 // ------------------------------------------------------------------ native
+/**
+ * تشخیص بومی با راهبرد «اول آفلاین» (۱٫۳٫۱۱):
+ *   ۱) تلاش با `requiresOnDeviceRecognition: true` — بدون اینترنت کار می‌کند اگر
+ *      بستهٔ زبان فارسی روی گوشی نصب باشد.
+ *   ۲) اگر خطای «زبان پشتیبانی نمی‌شود / سرویس محلی نیست» آمد، یک بار با اجازهٔ
+ *      شبکه (`false`) دوباره تلاش می‌شود.
+ * اگر هر دو ناکام ماندند، پیام روشن + جستجوی دستی (که همیشه در صفحه هست).
+ */
 function startNativeVoice(
   onResult: (text: string) => void,
   onEnd: () => void,
   onError: (msg: string) => void,
-  opts: { hints?: string[] } = {},
+  opts: { hints?: string[]; onMode?: (mode: VoiceAttemptMode) => void } = {},
 ): VoiceHandle | null {
   const M = nativeModule();
   if (!M) {
@@ -79,6 +95,9 @@ function startNativeVoice(
   }
 
   let done = false;
+  let attempt = 0;
+  let mode: VoiceAttemptMode = VOICE_ATTEMPTS[0];
+  let heard = false;
   const subs: { remove: () => void }[] = [];
   const cleanup = () => {
     subs.forEach((s) => { try { s.remove(); } catch {} });
@@ -89,6 +108,40 @@ function startNativeVoice(
     done = true;
     cleanup();
     onEnd();
+  };
+
+  const runAttempt = async () => {
+    cleanup();
+    mode = VOICE_ATTEMPTS[attempt];
+    try { opts.onMode?.(mode); } catch {}
+    subs.push(M.addListener('result', (e: any) => {
+      const text = pickTranscript(e?.results);
+      if (text) { heard = true; onResult(text); }
+    }));
+    subs.push(M.addListener('error', (e: any) => {
+      const code = String(e?.error || e?.message || 'error');
+      if (isSilentError(code)) { finish(); return; }
+      // خطای «روی دستگاه نشد» ⇒ یک بار تلاش با شبکه، بدون مزاحمت کاربر
+      if (shouldRetryWithNetwork(code, mode) && attempt + 1 < VOICE_ATTEMPTS.length) {
+        attempt += 1;
+        void runAttempt();
+        return;
+      }
+      onError(code);
+      finish();
+    }));
+    subs.push(M.addListener('end', () => finish()));
+
+    const hints = (opts.hints || []).filter(Boolean).slice(0, 300);
+    M.start({
+      lang: VOICE_LANG,
+      interimResults: true,
+      continuous: false,
+      maxAlternatives: 3,
+      requiresOnDeviceRecognition: mode === 'on-device',
+      addsPunctuation: false,
+      ...(hints.length ? { contextualStrings: hints } : {}),
+    });
   };
 
   (async () => {
@@ -107,31 +160,7 @@ function startNativeVoice(
           return;
         }
       }
-
-      subs.push(M.addListener('result', (e: any) => {
-        const text = pickTranscript(e?.results);
-        if (text) onResult(text);
-      }));
-      subs.push(M.addListener('error', (e: any) => {
-        const code = String(e?.error || e?.message || 'error');
-        // «چیزی شنیده نشد» یا توقف کاربر، خطا نیست
-        if (!isSilentError(code)) onError(code);
-        finish();
-      }));
-      subs.push(M.addListener('end', () => finish()));
-
-      // نام دانش‌آموزان به‌عنوان «واژه‌های راهنما» داده می‌شود؛ دقت تشخیص
-      // نام‌های فارسی را به‌طور محسوسی بالا می‌برد (اندروید ۱۳+ و iOS).
-      const hints = (opts.hints || []).filter(Boolean).slice(0, 300);
-      M.start({
-        lang: VOICE_LANG,
-        interimResults: true,
-        continuous: false,
-        maxAlternatives: 3,
-        requiresOnDeviceRecognition: false,
-        addsPunctuation: false,
-        ...(hints.length ? { contextualStrings: hints } : {}),
-      });
+      await runAttempt();
     } catch (err: any) {
       onError(String(err?.message || 'start-failed'));
       finish();
@@ -142,7 +171,7 @@ function startNativeVoice(
     stop: () => {
       try { M.stop(); } catch {}
       // اگر رویداد end نیامد، خودمان تمام می‌کنیم
-      setTimeout(finish, 1200);
+      setTimeout(() => finish(), 1200);
     },
   };
 }

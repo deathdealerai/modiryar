@@ -11,7 +11,7 @@ import { useNav } from '../lib/nav';
 import { absenteesOn } from '../lib/domain/followup';
 import { useStore, AttendStatus, Student } from '../lib/store';
 import { todayJalali, formatJalali, jalaliKey, toGregorian, toJalali, toFa } from '../lib/persian';
-import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa } from '../lib/voice';
+import { startVoice, isVoiceSupported, VoiceHandle, findCandidates, PART_LABEL, MatchPart, voiceErrorFa, modeHintFa } from '../lib/voice';
 import { classDay, setStatus as setStatusPure, markAll as markAllPure, countStatuses } from '../lib/domain/attendance';
 import { AttendanceReportSheet } from '../components/AttendanceReportSheet';
 
@@ -81,6 +81,8 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const [matches, setMatches] = useState<{ id: string; name: string; classId: string; className: string; score: number; part: MatchPart }[]>([]);
   const [voiceLog, setVoiceLog] = useState<string[]>([]);
   const [voiceError, setVoiceError] = useState<string>('');
+  /** حالت تشخیص گفتار: روی دستگاه (آفلاین) یا با سرویس آنلاین — ۱٫۳٫۱۱ */
+  const [voiceMode, setVoiceMode] = useState<'on-device' | 'network' | ''>('');
   const handleRef = useRef<VoiceHandle | null>(null);
   const supported = isVoiceSupported();
 
@@ -106,7 +108,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
   const heardRef = useRef(false);
   const beginListen = () => {
-    setTranscript(''); setMatches([]); setVoiceError(''); heardRef.current = false;
+    setTranscript(''); setMatches([]); setVoiceError(''); setVoiceMode(''); heardRef.current = false;
     // نام همهٔ دانش‌آموزان به‌عنوان واژهٔ راهنما به موتور تشخیص داده می‌شود
     const h = startVoice(
       (text) => { heardRef.current = true; setTranscript(text); computeMatches(text); },
@@ -116,7 +118,11 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
         if (!heardRef.current) setVoiceError(voiceErrorFa('no-speech'));
       },
       (code) => { setListening(false); setVoiceError(voiceErrorFa(code)); },
-      { hints: allStudents.map((s) => s.name) },
+      {
+        hints: allStudents.map((s) => s.name),
+        // اول روی دستگاه (آفلاین) تلاش می‌شود؛ اگر نشد خودش با شبکه ادامه می‌دهد
+        onMode: (m) => setVoiceMode(m),
+      },
     );
     if (h) { handleRef.current = h; setListening(true); }
   };
@@ -300,6 +306,9 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               <Ionicons name={listening ? 'stop' : 'mic'} size={40} color="#fff" />
             </View>
             <T weight="700" color={listening ? theme.danger : theme.primary} style={{ marginTop: 10 }}>{listening ? 'در حال شنیدن... (برای توقف بزنید)' : 'برای صحبت لمس کنید'}</T>
+            {!!voiceMode && (
+              <T size={11} color={theme.muted} style={{ marginTop: 4 }}>{modeHintFa(voiceMode)}</T>
+            )}
           </Pressable>
         )}
 

@@ -31,6 +31,7 @@ import {
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
 import { pickTranscript, isSilentError, nameMatch, findCandidates } from '../lib/domain/voiceMatch';
+import { VOICE_ATTEMPTS, shouldRetryWithNetwork, modeHintFa } from '../lib/domain/voiceOffline';
 import { R, SP, contrastRatio, inkOn, legible, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme, blueLightTheme, tealLightTheme, roseLightTheme, amberLightTheme, orangeLightTheme, slateTealLightTheme, greenLightTheme, plumLightTheme, blueDarkTheme, tealDarkTheme, roseDarkTheme, amberDarkTheme, orangeDarkTheme, slateTealDarkTheme, greenDarkTheme, plumDarkTheme } from '../lib/theme';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary, absentLateByClass, type NameGroup } from '../lib/domain/attendanceReport';
 import {
@@ -1954,6 +1955,22 @@ test('آفلاین: تطبیق نام دانش‌آموز از گفتار بدو
   const c = findCandidates('رضایی', students);
   assert.ok(c.length >= 1 && c[0].item.id === '2');
   assert.equal(findCandidates('کسی که نیست', students).length, 0);
+});
+
+test('حضور و غیاب صوتی — راهبرد «اول آفلاین» (۱٫۳٫۱۱)', () => {
+  assert.equal(VOICE_ATTEMPTS[0], 'on-device');
+  assert.equal(VOICE_ATTEMPTS[1], 'network');
+  // روی دستگاه: خطای «بستهٔ زبان نیست» ⇒ بی‌صدا با شبکه ادامه بده
+  assert.equal(shouldRetryWithNetwork('language-not-supported', 'on-device'), true);
+  assert.equal(shouldRetryWithNetwork('network', 'on-device'), true);
+  assert.equal(shouldRetryWithNetwork('service-not-allowed', 'on-device'), true);
+  // خطاهای واقعی کاربر ⇒ تلاش دوباره بی‌معنی است
+  assert.equal(shouldRetryWithNetwork('permission-denied', 'on-device'), false);
+  assert.equal(shouldRetryWithNetwork('no-speech', 'on-device'), false);
+  // در حالت شبکه دیگر تلاشی بعد از آن نیست
+  assert.equal(shouldRetryWithNetwork('language-not-supported', 'network'), false);
+  assert.ok(modeHintFa('on-device').includes('بدون اینترنت'));
+  assert.ok(modeHintFa('network').includes('آنلاین'));
 });
 
 for (const t of tests) {
