@@ -5,6 +5,8 @@ import * as XLSX from 'xlsx';
 import { buildRows, TextItem } from '../lib/pdfLayout';
 import { parseStudentGrid, detectSheetMeta, classKey } from '../lib/smartParse';
 import { mergeImportedStudents, mergeSummary, normalizePerson } from '../lib/domain/students';
+import { detectStudentsFileKind, isPdfBytes } from '../lib/fileType';
+import { extractActualTextPages } from '../lib/pdfActualText';
 
 let fail = 0;
 const eq = (label: string, got: any, want: any) => {
@@ -247,6 +249,32 @@ const externalFixtures = [
     eq('کلاس از ردیف سرصفحه', detectSheetMeta([['کلاس:', 'هشتم دو'], ['پایه:', 'هشتم']]).className, 'هشتم دو');
     eq('کلاس در یک سلول', detectSheetMeta([['کلاس: هفتم یک']]).className, 'هفتم یک');
     eq('سند بدون سرصفحه', detectSheetMeta([['نام', 'نام پدر']]), {});
+  }
+
+  // ---- ۱٫۳٫۱۰: تشخیص نوع فایل از بایت‌ها و مقاوم‌سازی خواندن ----
+  {
+    const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34]);
+    eq('PDF از محتوا، با نام خالی', detectStudentsFileKind('', '', pdfBytes), 'pdf');
+    eq('PDF از محتوا، با MIME نادرست', detectStudentsFileKind('document', 'application/octet-stream', pdfBytes), 'pdf');
+    eq('xlsx از امضای zip', detectStudentsFileKind('a.xlsx', '', new Uint8Array([0x50, 0x4b, 0x03, 0x04])), 'xlsx');
+    eq('xls از امضای ole', detectStudentsFileKind('a.xls', '', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])), 'xls');
+    eq('csv از پسوند', detectStudentsFileKind('a.csv', '', null), 'text');
+    eq('فایل ناشناخته', detectStudentsFileKind('a.bin', '', new Uint8Array([1, 2, 3, 4])), 'unknown');
+    eq('امضای %PDF در میانهٔ سرآیند', isPdfBytes(new Uint8Array(100).fill(0x20).map((v, i) => (i === 60 ? 0x25 : i === 61 ? 0x50 : i === 62 ? 0x44 : i === 63 ? 0x46 : v))), true);
+
+    // همهٔ اسناد واقعی باید فقط با خوانندهٔ داخلی (بدون pdf.js) هم کامل خوانده شوند
+    const realPdfs = fs.existsSync(resolve(fixtureDir))
+      ? fs.readdirSync(resolve(fixtureDir)).filter((f) => /^real-.*\.pdf$/i.test(f)).map((f) => resolve(fixtureDir, f))
+      : [];
+    const extra = process.env.MODIRYAR_EXTRA_PDF ? [process.env.MODIRYAR_EXTRA_PDF] : [];
+    for (const file of [...realPdfs, ...extra]) {
+      const bytes = new Uint8Array(fs.readFileSync(file));
+      const pages = extractActualTextPages(bytes);
+      const rows: string[][] = [];
+      for (const pg of pages) rows.push(...buildRows(pg.items as TextItem[]));
+      const parsed = parseStudentGrid(rows, detectSheetMeta(rows));
+      eq(`خوانندهٔ داخلی، سند ${file.split('/').pop()}`, parsed.students.length > 0, true);
+    }
   }
 
   console.log(fail === 0 ? '\n🎉 همهٔ آزمون‌ها موفق' : `\n❌ ${fail} آزمون ناموفق`);

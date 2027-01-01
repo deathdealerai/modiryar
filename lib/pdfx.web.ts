@@ -10,6 +10,31 @@ import * as pdfjsWorker from 'pdfjs-dist/legacy/build/pdf.worker.mjs';
 import { buildRows, TextItem, rowsQuality } from './pdfLayout';
 import { repairItems } from './persianGlyphRepair';
 import { extractActualTextPages } from './pdfActualText';
+import { parseStudentGrid } from './smartParse';
+
+/** سقف زمانی pdf.js — تا هیچ‌گاه «در حال خواندن…» بی‌پایان نماند (رجوع: ۱٫۳٫۹ اندروید) */
+const PDFJS_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, tag: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => { if (done) return; done = true; reject(new Error(tag)); }, ms);
+    work.then(
+      (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+      (e) => { if (!done) { done = true; clearTimeout(timer); reject(e); } },
+    );
+  });
+}
+
+/** اگر خوانندهٔ داخلی سند را کامل خواند، سراغ pdf.js نمی‌رویم */
+function altIsUsable(rows: string[][]): boolean {
+  if (!rows.length) return false;
+  try {
+    return parseStudentGrid(rows).students.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 (pdfjsLib as any).GlobalWorkerOptions.workerSrc = '';
 
@@ -31,6 +56,7 @@ export async function extractPdfRows(data: Uint8Array | ArrayBuffer): Promise<st
   try {
     const alt = rowsFromActualText(bytes);
     if (alt.length) {
+      if (altIsUsable(alt)) return alt;
       best = alt;
       bestScore = rowsQuality(alt);
     }
@@ -38,7 +64,7 @@ export async function extractPdfRows(data: Uint8Array | ArrayBuffer): Promise<st
     // اگر روش ActualText شکست خورد، بی‌صدا سراغ pdf.js می‌رویم
   }
   try {
-    const rows = await extractWithPdfJs(bytes);
+    const rows = await withTimeout(extractWithPdfJs(bytes), PDFJS_TIMEOUT_MS, 'pdfjs-timeout');
     const sc = rowsQuality(rows);
     if (sc > bestScore) {
       best = rows;

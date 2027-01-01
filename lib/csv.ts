@@ -9,6 +9,7 @@ let pdfModule: Promise<typeof import('./pdfx')> | null = null;
 const loadPdf = () => (pdfModule ??= import('./pdfx'));
 const extractPdfRows = async (bytes: Uint8Array): Promise<string[][]> => (await loadPdf()).extractPdfRows(bytes);
 import { parseStudentGrid, rowsToStudents, toEnDigits, ParsedStudent, Mapping, SheetMeta } from './smartParse';
+import { detectStudentsFileKind, sheetSignature } from './fileType';
 
 export type { ParsedStudent, Mapping, SheetMeta };
 export { detectSheetMeta, classKey } from './smartParse';
@@ -36,15 +37,28 @@ export function parseStudents(text: string): ParsedStudent[] {
 }
 
 /**
- * بررسی «امضای فایل» پیش از تجزیه.
- * چرا؟ فایل خراب یا فایلی با پسوند اشتباه، در پارسر اکسل به‌صورت «متن» تفسیر
- * می‌شد و یک ردیف بی‌معنا به‌عنوان دانش‌آموز نشان می‌داد. با بررسی امضا،
- * فایل نامعتبر پیام روشن «فایل خوانده نشد» می‌گیرد.
+ * «امضای فایل» و تشخیص نوع از lib/fileType می‌آید: فایل خراب یا فایلی با پسوند
+ * اشتباه، در پارسر اکسل به‌صورت «متن» تفسیر می‌شد و یک ردیف بی‌معنا نشان می‌داد.
+ * به‌علاوه از ۱٫۳٫۱۰ نوع فایل از روی خودِ بایت‌ها هم تشخیص می‌شود، چون پنجرهٔ
+ * فایل اندروید برای فایل‌های تلگرام/دانلودها گاهی نام و MIME درست نمی‌دهد.
  */
-function fileSignature(bytes: Uint8Array): 'zip' | 'ole' | 'unknown' {
-  if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b) return 'zip'; // xlsx
-  if (bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) return 'ole'; // xls
-  return 'unknown';
+const fileSignature = sheetSignature;
+
+/**
+ * سقف زمانی خواندن فایل. هرگز نباید «در حال خواندن…» بی‌پایان بماند
+ * (باگ واقعی ۱٫۳٫۹ روی اندروید).
+ */
+const READ_TIMEOUT_MS = 30000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, tag: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => { if (done) return; done = true; reject(new Error(tag)); }, ms);
+    work.then(
+      (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+      (e) => { if (!done) { done = true; clearTimeout(timer); reject(e); } },
+    );
+  });
 }
 
 /** آیا این فایل متنی است (CSV/TSV/TXT) و باید با متن‌خوان خوانده شود؟ */
@@ -123,7 +137,7 @@ export type PickResult = {
   fileName?: string;
   /** سرصفحهٔ سند: کلاس/شعبه، پایه، مدرسه، سال تحصیلی، نام دبیر */
   sheet?: import('./smartParse').SheetMeta;
-  error?: 'cancel' | 'empty' | 'read' | 'unsupported' | 'pdf-unsupported';
+  error?: 'cancel' | 'empty' | 'read' | 'unsupported' | 'pdf-unsupported' | 'timeout';
 };
 
 const WEB_ACCEPT = '.xlsx,.xls,.csv,.txt,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain';
@@ -158,17 +172,18 @@ export async function pickStudentsFile(): Promise<PickResult> {
         reader.onload = () => {
           try {
             const buf = reader.result as ArrayBuffer;
-            const isPdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
-            if (isPdf) {
-              extractPdfRows(new Uint8Array(buf))
+            const bytes = new Uint8Array(buf);
+            const kind = detectStudentsFileKind(f.name, f.type, bytes);
+            if (kind === 'pdf') {
+              withTimeout(extractPdfRows(bytes), READ_TIMEOUT_MS, 'read-timeout')
                 .then((rows) => {
                   const { students, sheet } = analyzeGrid(rows);
                   finish({ students, grid: rows, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
                 })
-                .catch(() => finish({ students: [], grid: [], error: 'pdf-unsupported' }));
+                .catch((e: any) => finish({ students: [], grid: [], error: String(e?.message) === 'read-timeout' ? 'timeout' : 'pdf-unsupported' }));
               return;
             }
-            if (isTextFile(f.name, f.type)) {
+            if (kind === 'text') {
               const grid = csvTextToGrid(new TextDecoder('utf-8').decode(new Uint8Array(buf)));
               const { students, sheet } = analyzeGrid(grid);
               finish({ students, grid, sheet, fileName: f.name, error: students.length ? undefined : 'empty' });
@@ -211,25 +226,37 @@ export async function pickStudentsFile(): Promise<PickResult> {
     if (res.canceled || !res.assets?.length) return { students: [], grid: [], error: 'cancel' };
     const uri = res.assets[0].uri;
     const name = res.assets[0].name || '';
-    const isPdf = /\.pdf$/i.test(name) || (res.assets[0].mimeType || '') === 'application/pdf';
-    if (!isPdf && isTextFile(name, res.assets[0].mimeType || '')) {
+    const mime = res.assets[0].mimeType || '';
+    // متنی‌ها را می‌توان مستقیم خواند؛ نام/MIME گاهی از پنجرهٔ فایل نمی‌آید، پس
+    // پیش از تصمیم‌گیری محتوای بایت‌ها هم بررسی می‌شود.
+    if (isTextFile(name, mime) && !/\.pdf$/i.test(name) && mime !== 'application/pdf') {
       const text = await FileSystem.readAsStringAsync(uri, { encoding: 'utf8' as any });
-      const grid = csvTextToGrid(text);
-      const { students, sheet } = analyzeGrid(grid);
-      return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };
+      if (!text.startsWith('%PDF')) {
+        const grid = csvTextToGrid(text);
+        const { students, sheet } = analyzeGrid(grid);
+        return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };
+      }
     }
     const base64 = await FileSystem.readAsStringAsync(uri, { encoding: 'base64' as any });
-    if (isPdf) {
+    const bytes = base64ToBytes(base64);
+    const kind = detectStudentsFileKind(name, mime, bytes);
+    if (kind === 'pdf') {
       try {
-        const rows = await extractPdfRows(base64ToBytes(base64));
+        const rows = await withTimeout(extractPdfRows(bytes), READ_TIMEOUT_MS, 'read-timeout');
         const { students, sheet } = analyzeGrid(rows);
         return { students, grid: rows, sheet, fileName: name, error: students.length ? undefined : 'empty' };
       } catch (e: any) {
         const msg = String(e?.message || e || '');
-        return { students: [], grid: [], fileName: name, error: msg.includes('pdf-unsupported') ? 'pdf-unsupported' : 'unsupported' };
+        const code = msg === 'read-timeout' ? 'timeout' : msg.includes('pdf-unsupported') ? 'pdf-unsupported' : 'unsupported';
+        return { students: [], grid: [], fileName: name, error: code };
       }
     }
-    if (fileSignature(base64ToBytes(base64)) === 'unknown') return { students: [], grid: [], fileName: name, error: 'read' };
+    if (kind === 'text') {
+      const text = csvTextToGrid(new TextDecoder('utf-8').decode(bytes));
+      const { students, sheet } = analyzeGrid(text);
+      return { students, grid: text, sheet, fileName: name, error: students.length ? undefined : 'empty' };
+    }
+    if (fileSignature(bytes) === 'unknown') return { students: [], grid: [], fileName: name, error: 'read' };
     const grid = await workbookToGrid(base64, 'base64');
     const { students, sheet } = analyzeGrid(grid);
     return { students, grid, sheet, fileName: name, error: students.length ? undefined : 'empty' };

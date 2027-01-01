@@ -8,6 +8,44 @@
 import { buildRows, TextItem, rowsQuality } from './pdfLayout';
 import { repairItems } from './persianGlyphRepair';
 import { extractActualTextPages } from './pdfActualText';
+import { parseStudentGrid } from './smartParse';
+
+/**
+ * سقف زمانی موتور pdf.js.
+ * ۱٫۳٫۹ روی اندروید نشان داد که بارگذاری pdf.js ۴ در حالت «fake worker» می‌تواند
+ * هرگز پاسخ ندهد؛ چون انتظارش بی‌سقف بود، دکمهٔ «وارد کردن اطلاعات» تا ابد
+ * «در حال خواندن…» می‌ماند. حالا هر انتظار برای pdf.js سقف دارد.
+ */
+const PDFJS_TIMEOUT_MS = 6000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, tag: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let done = false;
+    const timer = setTimeout(() => {
+      if (done) return;
+      done = true;
+      reject(new Error(tag));
+    }, ms);
+    work.then(
+      (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+      (e) => { if (!done) { done = true; clearTimeout(timer); reject(e); } },
+    );
+  });
+}
+
+/**
+ * آیا نتیجهٔ خوانندهٔ داخلی (ActualText) به‌قدری کامل است که نیازی به pdf.js نباشد؟
+ * اگر از روی همین ردیف‌ها حتی یک دانش‌آموز شناخته شود، یعنی کل سند خوانده شده و
+ * بارگذاری موتور سنگین pdf.js هیچ سودی ندارد.
+ */
+function altIsUsable(rows: string[][]): boolean {
+  if (!rows.length) return false;
+  try {
+    return parseStudentGrid(rows).students.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 type Pdfjs = any;
 let loading: Promise<Pdfjs> | null = null;
@@ -47,6 +85,8 @@ export async function extractPdfRows(data: Uint8Array | ArrayBuffer): Promise<st
   try {
     const alt = rowsFromActualText(bytes);
     if (alt.length) {
+      // مسیر سریع و همیشه‌کارا: سند کامل خوانده شد ⇒ pdf.js لازم نیست
+      if (altIsUsable(alt)) return alt;
       best = alt;
       bestScore = rowsQuality(alt);
     }
@@ -54,7 +94,7 @@ export async function extractPdfRows(data: Uint8Array | ArrayBuffer): Promise<st
     /* ادامه با pdf.js */
   }
   try {
-    const rows = await extractWithPdfJs(bytes);
+    const rows = await withTimeout(extractWithPdfJs(bytes), PDFJS_TIMEOUT_MS, 'pdfjs-timeout');
     const sc = rowsQuality(rows);
     if (sc > bestScore) {
       best = rows;

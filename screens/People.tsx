@@ -249,8 +249,18 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   const openExcelImport = async () => {
     setIErr(''); setIBusy(true);
     try {
-      const res = await pickStudentsFile();
+      // نگهبان: اگر پنجرهٔ فایل یا موتور خواندن هرگز پاسخ نداد، دکمه آزاد می‌شود
+      const res = await Promise.race([
+        pickStudentsFile(),
+        new Promise<{ error: 'timeout'; students: never[]; grid: never[] }>((resolve) =>
+          setTimeout(() => resolve({ error: 'timeout', students: [], grid: [] }), 90000),
+        ),
+      ]);
       if (res.error === 'cancel') return;
+      if (res.error === 'timeout') {
+        setIErr('خواندن این فایل بیش از حد طول کشید. اگر فایل بزرگ است یک بار دیگر امتحان کنید؛ برای فایل PDF نسخهٔ متنی (نه اسکن) و برای داده‌ها فایل اکسل/CSV سریع‌تر است.');
+        setIGrid([]); setIOpen(true); return;
+      }
       if (res.error === 'read') { setIErr('فایل خوانده نشد. لطفاً فایل را دوباره انتخاب کنید.'); setIGrid([]); setIOpen(true); return; }
       if (res.error === 'pdf-unsupported' || res.error === 'unsupported') {
         setIErr('متن این PDF قابل استخراج نبود (احتمالاً تصویری یا اسکن‌شده است). اگر فایل متنی است، دوباره امتحان کنید یا نسخهٔ اکسل/CSV را بدهید.');
