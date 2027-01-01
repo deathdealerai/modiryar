@@ -59,7 +59,7 @@ function PresenceBar({ a }: { a: HeroAttendance }) {
     { k: 'absent', n: a.absent, c: '#E5484D' },
     { k: 'unmarked', n: a.unmarked, c: '#D6EAEC' },
   ].filter((x) => x.n > 0);
-  const label = `حاضر ${a.present}، تأخیر ${a.late}، غایب ${a.absent} از ${a.total}`;
+  const label = `حاضر ${toFa(a.present)}، تأخیر ${toFa(a.late)}، غایب ${toFa(a.absent)} از ${toFa(a.total)}`;
   return (
     <View
       accessibilityRole="progressbar"
@@ -146,8 +146,8 @@ export function Hero({
           <Animated.View style={{ margin: 4, transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) }] }}>
             <View pointerEvents="none" style={{ position: 'absolute', left: -1, top: 1, width: 103, height: 103, borderRadius: 20, backgroundColor: theme.accent + '35', borderWidth: 1, borderColor: theme.accent + '55', transform: [{ rotate: '-10deg' }] }} />
             <GlassSurface theme={theme} tone="inset" radius={20} style={{ padding: 3 }}>
-              <Image source={HERO_IMAGES[theme.dark ? 'dark' : 'light'][heroHueFor(theme)] as any}
-                style={{ width: 96, height: 96, borderRadius: 17 }} contentFit="cover" transition={400} />
+              <Image loading="eager" priority="high" source={HERO_IMAGES[theme.dark ? 'dark' : 'light'][heroHueFor(theme)] as any}
+                style={{ width: 96, height: 96, borderRadius: 17 }} contentFit="cover" transition={getReduceMotion() ? 0 : 180} />
             </GlassSurface>
           </Animated.View>
         </Row>

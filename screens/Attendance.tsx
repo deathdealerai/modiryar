@@ -7,6 +7,7 @@ import { inkOn } from '../lib/theme';
 import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
 import { T, Card, Row, Button, Sheet, useTheme, useLayout, SelectRow } from '../components/ui';
+import { RosterEmpty, RosterEntry, type RosterRequest } from '../components/RosterEntry';
 import { useToast } from '../components/kit/snackbar';
 import { useNav } from '../lib/nav';
 import { absenteesOn } from '../lib/domain/followup';
@@ -36,6 +37,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const nav = useNav();
   const { contentWidth } = useLayout();
   const [classId, setClassId] = useState(data.classes[0]?.id ?? '');
+  const [entry, setEntry] = useState<RosterRequest | null>(null);
   const [offset, setOffset] = useState(0); // days from today
 
   const { key, label } = useMemo(() => {
@@ -58,7 +60,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   };
 
   const markAll = (status: AttendStatus) => {
-    if (!cls) return;
+    if (!cls?.students.length) return;
     const studentIds = cls.students.map((s) => s.id);
     update((d) => ({ ...d, attendance: markAllPure(d.attendance, key, classId, studentIds, status) }));
     logEvent('attendance.save', `${cls.name} · ${key}`);
@@ -77,6 +79,8 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   // ---------- Voice ----------
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const session = useRef(0);
   const [transcript, setTranscript] = useState('');
   const [voiceStatus, setVoiceStatus] = useState<AttendStatus>('absent');
   const [matches, setMatches] = useState<{ id: string; name: string; classId: string; className: string; score: number; part: MatchPart }[]>([]);
@@ -87,7 +91,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const handleRef = useRef<VoiceHandle | null>(null);
   const supported = isVoiceSupported();
 
-  useEffect(() => () => { handleRef.current?.stop(); }, []);
+  useEffect(() => () => { ++session.current; handleRef.current?.stop(); }, []);
 
   // همهٔ دانش‌آموزان مدرسه به‌همراه کلاسشان — تا اگر نام کامل گفته نشد، کاندیدها نمایش داده شوند
   const allStudents = useMemo(
@@ -107,27 +111,26 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
     setMatches(found);
   };
 
-  const heardRef = useRef(false);
   const beginListen = () => {
-    setTranscript(''); setMatches([]); setVoiceError(''); setVoiceMode(''); heardRef.current = false;
-    // نام همهٔ دانش‌آموزان به‌عنوان واژهٔ راهنما به موتور تشخیص داده می‌شود
+    const id = ++session.current;
+    let heard = false, failed = false;
+    setTranscript(''); setMatches([]); setVoiceError(''); setVoiceMode(''); setStarting(true);
     const h = startVoice(
-      (text) => { heardRef.current = true; setTranscript(text); computeMatches(text); },
+      text => { if (id !== session.current) return; heard = true; setTranscript(text); computeMatches(text); },
       () => {
-        setListening(false);
-        // اگر شنیدن تمام شد و چیزی ثبت نشد، راهنمای روشن بده (به‌جای سکوت)
-        if (!heardRef.current) setVoiceError(voiceErrorFa('no-speech'));
+        if (id !== session.current) return;
+        setStarting(false); setListening(false); handleRef.current = null;
+        if (!heard && !failed) setVoiceError(voiceErrorFa('no-speech'));
       },
-      (code) => { setListening(false); setVoiceError(voiceErrorFa(code)); },
-      {
-        hints: allStudents.map((s) => s.name),
-        // اول روی دستگاه (آفلاین) تلاش می‌شود؛ اگر نشد خودش با شبکه ادامه می‌دهد
-        onMode: (m) => setVoiceMode(m),
-      },
+      code => { if (id !== session.current) return; failed = true; setStarting(false); setListening(false); setVoiceError(voiceErrorFa(code)); },
+      { hints: allStudents.map(s => s.name),
+        onStarted: () => { if (id === session.current) { setStarting(false); setListening(true); } },
+        onMode: mode => { if (id === session.current) setVoiceMode(mode); } },
     );
-    if (h) { handleRef.current = h; setListening(true); }
+    handleRef.current = h;
+    if (!h) { setStarting(false); if (!failed) setVoiceError(voiceErrorFa('start-failed')); }
   };
-  const stopListen = () => { handleRef.current?.stop(); setListening(false); };
+  const stopListen = () => { ++session.current; handleRef.current?.stop(); handleRef.current = null; setStarting(false); setListening(false); setVoiceMode(''); };
 
   const applyPick = (m: { id: string; name: string; classId: string; className: string }, status: AttendStatus) => {
     update((d) => {
@@ -156,7 +159,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
   return (
     <View style={{ flex: 1 }}>
-      {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable onPress={openVoice} hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
+      {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable accessibilityRole="button" accessibilityLabel="گشودن ثبت صوتی" onPress={openVoice} hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
       {/* فهرست دانش‌آموزان با FlatList — نسخهٔ ۱٫۰٫۱۰:
           قبلاً همهٔ ردیف‌ها یک‌جا رندر می‌شدند و در کلاس‌های پرجمعیت کند می‌شد */}
       <FlatList
@@ -179,6 +182,8 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />
             </View>
 
+            {!cls?.students.length && <RosterEmpty classes={data.classes} classId={classId} onStart={setEntry} onSelect={setClassId} />}
+
             <Pressable ref={tVoice} collapsable={false} accessibilityRole="button" accessibilityLabel="ثبت غیبت با صدا" onPress={openVoice} style={{ marginBottom: 12 }}>
               <Row gap={10} style={{ backgroundColor: theme.primarySoft, borderRadius: 14, padding: 12 }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></View>
@@ -196,12 +201,12 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
               ))}
             </View>
 
-            <View ref={tQuick} collapsable={false}>
+            {!!cls?.students.length && <View ref={tQuick} collapsable={false}>
             <Row style={{ marginBottom: 12 }} gap={8}>
               <Pressable accessibilityRole="button" accessibilityLabel="همه حاضر" onPress={() => markAll('present')} style={{ flex: 1, backgroundColor: theme.primarySoft, paddingVertical: 12, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}><T weight="700" color={theme.primary} size={13}>همه حاضر</T></Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="همه غایب" onPress={() => markAll('absent')} style={{ flex: 1, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 12, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}><T weight="700" color={theme.subtext} size={13}>همه غایب</T></Pressable>
             </Row>
-            </View>
+            </View>}
 
             {pendingFollowUps > 0 ? (
               <Pressable
@@ -271,12 +276,9 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
             </Card>
           );
         }}
-        ListEmptyComponent={
-          <Card style={{ paddingVertical: 22, alignItems: 'center' }}>
-            <T size={13} color={theme.muted}>کلاسی انتخاب نشده یا دانش‌آموزی ندارد.</T>
-          </Card>
-        }
       />
+
+      {entry && <RosterEntry request={entry} onSelectClass={setClassId} onClose={() => setEntry(null)} />}
 
       <AttendanceReportSheet
         visible={reportOpen}
@@ -302,11 +304,11 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
             <Row gap={8}><Ionicons name="information-circle-outline" size={20} color={theme.warning} /><T size={13} color={theme.subtext} style={{ flex: 1 }}>تشخیص گفتار در این دستگاه/مرورگر پشتیبانی نمی‌شود. در نسخهٔ نصبی، اپ را با آخرین بیلد نصب کنید (ماژول تشخیص گفتار سیستم). در ادامه می‌توانید نام را تایپ کنید.</T></Row>
           </Card>
         ) : (
-          <Pressable onPress={listening ? stopListen : beginListen} style={{ alignItems: 'center', marginBottom: 14 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={starting || listening ? 'توقف شنیدن' : 'شروع شنیدن نام'} onPress={starting || listening ? stopListen : beginListen} style={{ alignItems: 'center', marginBottom: 14 }}>
             <View style={{ width: 92, height: 92, borderRadius: 46, backgroundColor: listening ? theme.danger : theme.primary, alignItems: 'center', justifyContent: 'center', shadowColor: listening ? theme.danger : theme.primary, shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
               <Ionicons name={listening ? 'stop' : 'mic'} size={40} color="#fff" />
             </View>
-            <T weight="700" color={listening ? theme.danger : theme.primary} style={{ marginTop: 10 }}>{listening ? 'در حال شنیدن... (برای توقف بزنید)' : 'برای صحبت لمس کنید'}</T>
+            <T weight="700" color={listening ? theme.danger : theme.primary} style={{ marginTop: 10 }}>{starting ? 'در انتظار شروع میکروفن · لغو' : listening ? 'در حال شنیدن (برای توقف بزنید)' : 'برای صحبت لمس کنید'}</T>
             {!!voiceMode && (
               <T size={11} color={theme.muted} style={{ marginTop: 4 }}>{modeHintFa(voiceMode)}</T>
             )}
@@ -399,6 +401,12 @@ function ManualSearch({ students, onPick, theme }: { students: { id: string; nam
           <TextInputFa value={q} onChangeText={setQ} theme={theme} placeholder="جستجوی نام دانش‌آموز" />
         </View>
       </View>
+      {q.length > 0 && res.length === 0 && (
+        <Card style={{ marginTop: 8 }}>
+          <T size={13} color={theme.subtext} style={{ marginBottom: 8 }}>با این نام دانش‌آموزی پیدا نشد.</T>
+          <Button label="پاک کردن فیلتر" variant="soft" onPress={() => setQ('')} />
+        </Card>
+      )}
       {q.length > 0 && res.map((s) => (
         <Pressable key={s.id} onPress={() => { onPick(s); setQ(''); }}>
           <Card style={{ marginTop: 8 }}><Row style={{ justifyContent: 'space-between' }}><View style={{ flex: 1 }}><T weight="600">{s.name}</T><T size={11.5} color={theme.muted}>{s.className}</T></View><View style={{ backgroundColor: theme.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 }}><T size={12} weight="700" color="#fff">ثبت</T></View></Row></Card>

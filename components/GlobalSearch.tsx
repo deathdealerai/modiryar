@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Ionicons } from '../lib/icons';
-import { useStore } from '../lib/store';
+import { useStore, roleMeta } from '../lib/store';
 import { useTheme } from './kit/hooks';
 import { T } from './kit/typography';
 import { toFa } from '../lib/persian';
@@ -73,8 +73,9 @@ export function GlobalSearch({ visible, onClose, onOpen }: { visible: boolean; o
 
     // — پرسنل —
     (data.teachers || []).forEach((t) => {
-      if (has(t.name, t.subject, t.phone, t.role, t.personnelCode, t.nationalId)) {
-        push({ id: `th-${t.id}`, kind: 'پرسنل', title: t.name, sub: [t.subject, t.role].filter(Boolean).join(' · '), icon: 'id-card-outline', color: theme.accent, target: { screen: 'People', params: { tab: 'teachers' } } });
+      const role = roleMeta(t.role).label;
+      if (has(t.name, t.subject, t.phone, role, t.role, t.personnelCode, t.nationalId)) {
+        push({ id: `th-${t.id}`, kind: 'پرسنل', title: t.name, sub: [t.subject, role].filter(Boolean).join(' · '), icon: 'id-card-outline', color: theme.accent, target: { screen: 'People', params: { tab: 'teachers' } } });
       }
     });
 

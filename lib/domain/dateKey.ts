@@ -14,7 +14,7 @@ import { jalaliKey } from '../persian';
 
 /** فقط رقم‌ها و خط تیره را نگه می‌دارد: «۱۴۰۵/۰۹/۱۸» → «1405-09-18» */
 export function toDateKeyDigits(input: string | undefined | null): string {
-  return toEn(String(input || '')).replace(/[^\d-]/g, '');
+  return toEn(String(input || '')).replace(/\//g, '-').replace(/[^\d-]/g, '');
 }
 
 /** کلید امروز به شکل YYYY-MM-DD */

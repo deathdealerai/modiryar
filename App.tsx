@@ -4,7 +4,7 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Pressable, Platform, Animated, BackHandler, ActivityIndicator } from 'react-native';
+import { View, Pressable, Platform, Animated, BackHandler, ActivityIndicator, Text } from 'react-native';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import { Ionicons } from './lib/icons';
 import { StoreProvider, useStore } from './lib/store';
 import { NavProvider } from './lib/nav';
 import { Skeleton } from './components/motion';
-import { initReduceMotion } from './lib/motionPref';
+import { initReduceMotion, useReduceMotion } from './lib/motionPref';
 import { parseHash, toHash } from './lib/router';
 import { APP_FONTS } from './lib/fontMap';
 import { SnackbarProvider } from './components/kit/snackbar';
@@ -512,20 +512,40 @@ function Shell() {
 /** ترجیح «کاهش حرکت» پیش از اولین رندر خوانده می‌شود */
 initReduceMotion();
 
-export default function App() {
+// This gate never mounts the store until fonts are usable. Retrying cannot reset school records.
+function Boot({ retry }: { retry: () => void }) {
+  const reduce = useReduceMotion();
+  const [slow, setSlow] = useState(false);
   // فونت‌های برنامه: در دستگاه از TTF، در وب از WOFF2 همان فونت کامل
   // (هیچ گلیفی حذف نشده؛ شکل حروف ک و ی دست‌نخورده است)
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     ...Ionicons.font,
     ...APP_FONTS,
   });
+  useEffect(() => {
+    if (fontsLoaded || fontError) return;
+    const timer = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(timer);
+  }, [fontsLoaded, fontError]);
   const [splashGone, setSplashGone] = useState(false);
   useEffect(() => {
     if (!fontsLoaded) return;
-    const t = setTimeout(() => setSplashGone(true), 420);
+    const t = setTimeout(() => setSplashGone(true), reduce ? 0 : 180);
     return () => clearTimeout(t);
-  }, [fontsLoaded]);
+  }, [fontsLoaded, reduce]);
 
+  if (!fontsLoaded && (slow || fontError)) return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: '#15393B' }}>
+      <Text accessibilityRole="header" style={{ fontWeight: 'bold', fontSize: 21, color: '#fff', textAlign: 'center' }}>آماده‌سازی مدیریار</Text>
+      <Text accessibilityLiveRegion="polite" style={{ color: '#fff', fontSize: 16, lineHeight: 28, marginVertical: 16, textAlign: 'center', writingDirection: 'rtl' }}>
+        {fontError ? 'قلم‌های رابط بارگیری نشدند.' : 'بارگیری قلم‌های رابط بیش از معمول طول کشیده است.'}
+      </Text>
+      <Pressable accessibilityRole="button" accessibilityLabel="تلاش دوباره" onPress={retry}
+        style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24, backgroundColor: '#fff', borderRadius: 14 }}>
+        <Text style={{ color: '#15393B', fontWeight: 'bold', fontSize: 16 }}>تلاش دوباره</Text>
+      </Pressable>
+    </View>
+  );
   return (
     <View style={{ flex: 1, backgroundColor: '#48797D' }}>
       {fontsLoaded ? (
@@ -542,4 +562,14 @@ export default function App() {
       {!splashGone && <Splash fading={fontsLoaded} />}
     </View>
   );
+}
+
+export default function App() {
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    // A failed @font-face can remain cached for this document. Reload only the document, not storage or the SW cache.
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.reload();
+    else setAttempt(i => i + 1);
+  };
+  return <Boot key={attempt} retry={retry} />;
 }

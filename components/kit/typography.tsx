@@ -4,7 +4,8 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React from 'react';
-import { Text, TextStyle, StyleProp, StyleSheet } from 'react-native';
+import { Text, Platform, TextStyle, StyleProp, StyleSheet } from 'react-native';
+import { textRole } from '../../lib/theme';
 import { useTheme, useFontScale } from './hooks';
 
 export type FontFace = 'auto' | 'title' | 'body' | 'lalezar';
@@ -19,14 +20,16 @@ export function fontFamilyFor(size: number, weight: '400' | '500' | '600' | '700
   return weight === '400' ? 'Vazirmatn' : weight === '500' ? 'VazirmatnMedium' : 'VazirmatnBold';
 }
 
-export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; center?: boolean; numberOfLines?: number; face?: FontFace; selectable?: boolean }) {
+export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyle>; size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; center?: boolean; numberOfLines?: number; face?: FontFace; selectable?: boolean; variant?: keyof typeof textRole; ltr?: boolean }) {
   const theme = useTheme();
   const scale = useFontScale();
-  const { children, style, size = 15, weight = '400', color, center, numberOfLines, face = 'auto', selectable } = props;
+  const role = textRole[props.variant || 'body'];
+  const { children, style, size = role.size, weight = role.weight, color, center, numberOfLines, face = 'auto', selectable } = props;
   // خانوادهٔ فونت بر اساس اندازهٔ پایه انتخاب می‌شود تا با بزرگ‌کردن متن، تیترها بدنه نشوند
   const fontFamily = fontFamilyFor(size, weight, face);
   const flat = StyleSheet.flatten(style as any) as TextStyle | undefined;
-  const lineHeight = typeof flat?.lineHeight === 'number' ? flat.lineHeight * scale : flat?.lineHeight;
+  const leading = flat?.lineHeight ?? (props.variant === 'prose' ? size * 1.75 : undefined);
+  const lineHeight = typeof leading === 'number' ? leading * scale : leading;
   return (
     <Text
       numberOfLines={numberOfLines}
@@ -40,7 +43,8 @@ export function T(props: { children: React.ReactNode; style?: StyleProp<TextStyl
           fontWeight: 'normal',
           color: color ?? theme.text,
           textAlign: center ? 'center' : 'right',
-          writingDirection: 'rtl',
+          writingDirection: props.ltr ? 'ltr' : 'rtl',
+          ...(props.ltr && Platform.OS === 'web' ? { direction: 'ltr' as const, unicodeBidi: 'isolate' } : {}),
         },
         style,
         lineHeight ? { lineHeight } : null,

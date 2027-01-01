@@ -3,6 +3,7 @@
  * بدون وابستگی جدید (tsx + assert داخلی Node) تا در هر ماشینی اجرا شود.
  */
 import assert from 'node:assert/strict';
+import { faMoney, parseMoney } from '../lib/money';
 import { existsSync, readdirSync } from 'node:fs';
 import { toJalali, toGregorian, toEn, jalaliKey, todayKeyJ } from '../lib/persian';
 import { alarmDate, upcomingAlarms } from '../lib/alarmMath';
@@ -102,14 +103,14 @@ test('همهٔ تم‌ها: رنگ‌های وضعیت (متن ریز) کنتر�
   }
 });
 
-test('مقیاس‌های طراحی ثابت مانده‌اند (شعاع کارت ۲۲، فاصله‌ها ۴/۸/۱۲/۱۶)', () => {
+test('شعاع کارت مستقل از فاصله‌هاست؛ نردبان فاصله ۴/۸/۱۲/۱۶/۲۴/۳۲', () => {
   assert.equal(R.lg, 22);
   assert.equal(SP.xs, 4);
   assert.equal(SP.sm, 8);
   assert.equal(SP.md, 12);
   assert.equal(SP.lg, 16);
-  assert.equal(SP.xl, 22);
-  assert.equal(SP.xxl, 30);
+  assert.equal(SP.xl, 24);
+  assert.equal(SP.xxl, 32);
 });
 
 test('inkOn روی پرکنندهٔ روشن و تیره، متن خوانا انتخاب می‌کند', () => {
@@ -497,7 +498,7 @@ test('ویرایش کلاس فقط نام و پایه را عوض می‌کند 
 /* ------------------ منطق دامنه: ساعت و به‌روزرسانی ------------------ */
 test('تجزیه و قالب‌بندی ساعت', () => {
   assert.deepEqual(parseTime('14:35'), [14, 35]);
-  assert.deepEqual(parseTime('۹:۰۵'), [0, 0]);
+  assert.deepEqual(parseTime('۹:۰۵'), [9, 5]);
   assert.deepEqual(parseTime(''), [0, 0]);
   assert.equal(formatTime(8, 5), '08:05');
 });
@@ -1971,6 +1972,15 @@ test('حضور و غیاب صوتی — راهبرد «اول آفلاین» (۱
   assert.equal(shouldRetryWithNetwork('language-not-supported', 'network'), false);
   assert.ok(modeHintFa('on-device').includes('بدون اینترنت'));
   assert.ok(modeHintFa('network').includes('آنلاین'));
+});
+
+test('اعداد فارسی، عربی و لاتین: نمایش محلی و مقدار ماشینی با صفر اول', () => {
+  for (const phone of ['۰۹۱۲۰۰۰۰۰۰۱', '٠٩١٢٠٠٠٠٠٠١', '09120000001']) assert.equal(normalizePhone(phone), '09120000001');
+  for (const digits of ['۰۰۱۲۳۴۵۶۷۸', '٠٠١٢٣٤٥٦٧٨', '0012345678']) assert.equal(toEn(digits), '0012345678');
+  for (const value of ['۱۲٬۳۴۵', '١٢٬٣٤٥', '12,345']) assert.equal(faMoney(parseMoney(value)), '۱۲٬۳۴۵');
+  assert.equal(parseMoney('١٢٫٨'), 13);
+  assert.equal(toDateKeyDigits('١٤٠٥/٠٩/١٨'), '1405-09-18');
+  assert.deepEqual(resolveTime('١٠:٣٥'), [10,35]);
 });
 
 for (const t of tests) {

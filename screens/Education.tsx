@@ -32,6 +32,7 @@ export function Education({ navigate, onHelp, segmentRequest }: { navigate: (s: 
       <View ref={tSeg} collapsable={false} style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Segmented
           tourPrefix="edu"
+          wrapLabels
           value={seg}
           onChange={(k) => setSeg(k as Seg)}
           items={[

@@ -1,3 +1,4 @@
+import { toEn } from '../persian';
 /**
  * مدیریار — «پروندهٔ پیگیری غیبت»
  *
@@ -166,6 +167,6 @@ function safeJalali(dateKey: string): string {
 
 /** شمارهٔ تلفن، فقط ارقام انگلیسی — برای استفاده در پیوند sms:/tel: */
 export function normalizePhone(phone?: string): string {
-  const digits = String(phone || '').replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/\D/g, '');
+  const digits = toEn(String(phone || '')).replace(/\D/g, '');
   return digits;
 }

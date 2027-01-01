@@ -15,7 +15,7 @@ export function faToman(n: number): string {
 /** استخراج عدد از هر ورودی کاربر (فارسی/عربی/لاتین با جداکننده) */
 export function parseMoney(t: string): number {
   if (!t) return 0;
-  const en = toEn(String(t)).replace(/[^\d.-]/g, '');
+  const en = toEn(String(t)).replace(/٫/g, '.').replace(/[^\d.-]/g, '');
   const n = Number(en);
   return Number.isFinite(n) ? Math.round(n) : 0;
 }

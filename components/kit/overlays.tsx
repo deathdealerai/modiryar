@@ -7,7 +7,7 @@ import React from 'react';
 import { View, Pressable, ScrollView, Modal, KeyboardAvoidingView, StyleSheet, Platform, Animated, PanResponder } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../../lib/icons';
-import { R } from '../../lib/theme';
+import { radiusFor } from '../../lib/theme';
 import { useTheme } from './hooks';
 import { T } from './typography';
 
@@ -80,8 +80,8 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
           <Animated.View
             style={{
               backgroundColor: theme.bg,
-              borderTopLeftRadius: R.xl,
-              borderTopRightRadius: R.xl,
+              borderTopLeftRadius: radiusFor.sheet,
+              borderTopRightRadius: radiusFor.sheet,
               maxHeight: '92%',
               paddingTop: 8,
               width: '100%',

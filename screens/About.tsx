@@ -48,7 +48,7 @@ export function About({ onBack }: { onBack: () => void }) {
 
         {/* تقدیم */}
         <View style={{ backgroundColor: theme.cardAlt, borderRadius: 14, padding: 16, borderRightWidth: 3, borderRightColor: theme.primary, marginTop: 18 }}>
-          <T size={13.5} color={theme.subtext} style={{ lineHeight: 27, textAlign: 'right' }}>{DEDICATION}</T>
+          <T variant="prose" color={theme.subtext} style={{ textAlign: 'right' }}>{DEDICATION}</T>
         </View>
 
         {/* راه‌های ارتباطی */}
@@ -67,7 +67,7 @@ export function About({ onBack }: { onBack: () => void }) {
               </View>
               <View style={{ flex: 1 }}>
                 <T size={13.5} weight="700">{c.title}</T>
-                <T size={11.5} color={theme.muted} style={{ marginTop: 2, textAlign: 'left' }}>{c.subtitle}</T>
+                <T ltr selectable size={11.5} color={theme.muted} style={{ marginTop: 2, textAlign: 'left' }}>{c.subtitle}</T>
               </View>
               <Ionicons name="open-outline" size={17} color={theme.muted} />
             </Pressable>

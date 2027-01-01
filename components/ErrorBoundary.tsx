@@ -6,18 +6,19 @@
  * اکنون: پیام فارسی روشن + دکمهٔ «تلاش دوباره» + ذخیرهٔ خطا برای پیگیری.
  */
 import React from 'react';
-import { View, Pressable } from 'react-native';
-import { Ionicons } from '../lib/icons';
+import { Platform, View } from 'react-native';
+import { useTheme } from './kit/hooks';
 import { T, Card, Button } from './ui';
-import { saveJSONStrict, loadJSON } from '../lib/storage';
+import { flushSectionWrites } from '../lib/store/persistence';
+import { flushWrites, saveJSONStrict, loadJSON } from '../lib/storage';
 
 type Props = { children: React.ReactNode };
-type State = { error: Error | null; info: string; saved: boolean };
+type State = { error: Error | null; details: boolean; saved: boolean };
 
 const CRASH_KEY = 'modiryar.crashlog.v1';
 
 export class ErrorBoundary extends React.Component<Props, State> {
-  state: State = { error: null, info: '', saved: false };
+  state: State = { error: null, details: false, saved: false };
 
   static getDerivedStateFromError(error: Error): Partial<State> {
     return { error };
@@ -39,37 +40,35 @@ export class ErrorBoundary extends React.Component<Props, State> {
     })();
   }
 
-  private retry = () => this.setState({ error: null, info: '', saved: false });
+  private retry = async () => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      // React.lazy caches rejected imports for the lifetime of the document.
+      await Promise.all([flushWrites(), flushSectionWrites()]);
+      window.location.reload();
+    } else this.setState({ error: null, details: false, saved: false });
+  };
 
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
 
-    return (
-      <View style={{ flex: 1, backgroundColor: '#F3F8F8', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Card style={{ width: '100%', maxWidth: 460 }}>
-          <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-            <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: '#DC262618', alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="warning-outline" size={30} color="#DC2626" />
-            </View>
-            <T weight="800" size={17} style={{ marginTop: 12, textAlign: 'center' }}>یک خطای پیش‌بینی‌نشده رخ داد</T>
-            <T size={13} color="#6B7280" style={{ marginTop: 8, lineHeight: 22, textAlign: 'center' }}>
-              اطلاعات ذخیره‌شدهٔ شما پاک نشده است. با «تلاش دوباره» برنامه ادامه می‌دهد؛ اگر تکرار شد، از تنظیمات
-              یک نسخهٔ پشتیبان بگیرید و برنامه را دوباره باز کنید.
-            </T>
-            <T size={11.5} color="#9CA3AF" style={{ marginTop: 10, textAlign: 'center' }}>
-              {String(error.message || error).slice(0, 160)}
-            </T>
-            {this.state.saved && (
-              <T size={11.5} color="#0E9F6E" style={{ marginTop: 8 }}>گزارش خطا برای پیگیری ذخیره شد.</T>
-            )}
-            <Button label="تلاش دوباره" icon="refresh" style={{ marginTop: 16, alignSelf: 'stretch' }} onPress={this.retry} />
-            <Pressable onPress={this.retry} accessibilityRole="button" accessibilityLabel="تلاش دوباره" style={{ marginTop: 10 }}>
-              <T size={12} color="#6B7280">بازگشت به داشبورد</T>
-            </Pressable>
-          </View>
-        </Card>
-      </View>
-    );
+    return <CrashNotice message={String(error.message || error).slice(0, 240)} saved={this.state.saved}
+      details={this.state.details} onToggle={() => this.setState(s => ({ details: !s.details }))} onRetry={this.retry} />;
   }
+}
+
+function CrashNotice({ message, details, saved, onRetry, onToggle }: {
+  message: string; details: boolean; saved: boolean; onRetry: () => void; onToggle: () => void;
+}) {
+  const theme = useTheme();
+  return <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <Card style={{ width: '100%', maxWidth: 460 }}>
+      <T variant="heading" center>نمایش این صفحه ممکن نشد</T>
+      <T variant="prose" center style={{ marginVertical: 12 }}>برای باز کردن دوبارهٔ صفحه تلاش کنید. اگر خطا تکرار شد، جزئیات فنی را برای پیگیری ببینید.</T>
+      <Button label="تلاش دوباره" onPress={onRetry} />
+      <Button label={details ? 'بستن جزئیات فنی' : 'نمایش جزئیات فنی'} onPress={onToggle} variant="ghost" style={{ marginTop: 8 }} />
+      {details && <View style={{ marginTop: 12 }}><T size={13} selectable>{message}</T>
+        {saved && <T size={12} color={theme.subtext}>گزارش خطا روی این دستگاه ذخیره شد.</T>}</View>}
+    </Card>
+  </View>;
 }

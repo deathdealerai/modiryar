@@ -41,7 +41,7 @@ function emit(e: StorageError) {
 export function describeStorageError(e: StorageError): string {
   switch (e.reason) {
     case 'quota':
-      return 'حافظهٔ دستگاه پر شده است؛ آخرین تغییرات ذخیره نشد. از «تنظیمات ← پشتیبان‌گیری» یک نسخه بگیرید و یادداشت‌های صوتی قدیمی را حذف کنید.';
+      return 'فضای ذخیره‌سازی در دسترس برنامه کافی نیست؛ آخرین تغییرات ذخیره نشد. از «تنظیمات ← پشتیبان‌گیری» یک نسخه بگیرید.';
     case 'parse':
       return 'بخشی از اطلاعات ذخیره‌شده خوانا نبود و نادیده گرفته شد.';
     case 'read':
@@ -56,8 +56,8 @@ function isQuotaError(err: unknown): boolean {
   const name = String((err as any)?.name ?? '').toLowerCase();
   return (
     msg.includes('quota') ||
-    msg.includes('exceeded') ||
-    msg.includes('full') ||
+    msg.includes('disk full') ||
+    msg.includes('no space left') ||
     name.includes('quota')
   );
 }
@@ -66,9 +66,14 @@ function isQuotaError(err: unknown): boolean {
 /* خواندن                                                              */
 /* ------------------------------------------------------------------ */
 export async function loadJSON<T>(key: string, fallback: T): Promise<T> {
+  let raw: string | null;
+  try { raw = await AsyncStorage.getItem(key); }
+  catch (err) {
+    emit({ key, reason: 'read', message: String((err as any)?.message ?? err), at: Date.now() });
+    return fallback;
+  }
+  if (raw == null || raw === 'undefined' || raw === '') return fallback;
   try {
-    const raw = await AsyncStorage.getItem(key);
-    if (raw == null || raw === 'undefined' || raw === '') return fallback;
     return JSON.parse(raw) as T;
   } catch (err) {
     emit({

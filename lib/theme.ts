@@ -1,6 +1,13 @@
 /** مقیاس‌های مشترک طراحی — همهٔ کامپوننت‌ها از همین‌ها استفاده می‌کنند */
 export const R = { xs: 10, sm: 14, md: 18, lg: 22, xl: 28, pill: 999 };
-export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30 };
+export const SP = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+/** نقش گوشه‌ها (مستقل از اندازهٔ هدف لمس) و نقش‌های نوشتاری، نه بازنویسی همهٔ اندازه‌ها. */
+export const radiusFor = { control: R.sm, card: R.lg, sheet: R.xl, badge: R.pill } as const;
+export const textRole = {
+  body: { size: 15, weight: '400' }, heading: { size: 18, weight: '800' },
+  caption: { size: 12, weight: '500' }, prose: { size: 14, weight: '400' },
+} as const;
 
 /** گرادیان اصلی برند — در تم تاریک عمیق‌تر تا متن سفید خوانا بماند */
 export function primaryGradient(theme: Theme): [string, string] {
@@ -11,8 +18,8 @@ export function primaryGradient(theme: Theme): [string, string] {
 /** سایهٔ نرم یکسان برای همهٔ کارت‌ها */
 export function cardShadow(theme: Theme) {
   return theme.dark
-    ? { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 }
-    : { shadowColor: '#16393B', shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
+    ? { shadowColor: theme.shadow, shadowOpacity: 0.45, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 }
+    : { shadowColor: theme.shadow, shadowOpacity: 0.07, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
 }
 
 export type Theme = {

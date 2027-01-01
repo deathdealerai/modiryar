@@ -111,6 +111,7 @@ BLOCK='    <!-- MODIRYAR-PWA-START -->\n    <link rel="manifest" href="/manifest
       #modiryar-boot img{width:132px;height:132px;border-radius:30px;box-shadow:0 10px 30px rgba(72,121,125,.28);animation:modiryar-pop .5s ease-out both}
       #modiryar-boot span{font-family:Vazirmatn,system-ui,sans-serif;font-size:15px;font-weight:700;color:#48797D}
       @keyframes modiryar-pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+      @media(prefers-reduced-motion:reduce){#modiryar-boot img{animation:none}}
       #root:not(:empty) ~ #modiryar-boot{display:none}
     </style>\n    <script>\n      if ("serviceWorker" in navigator) {\n        window.addEventListener("load", function () {\n          navigator.serviceWorker.register("/sw.js").catch(function (e) {\n            console.warn("ثبت سرویس‌ورکر ناموفق بود:", e);\n          });\n        });\n      }\n    </script>\n    <style>\n      /* فونت‌های برنامه — فایل کامل WOFF2 (بدون حذف گلیف) */\n      @font-face { font-family: 'Vazirmatn'; src: url('/fonts/Vazirmatn.woff2') format('woff2'); font-weight: 400; font-display: swap; }\n      @font-face { font-family: 'VazirmatnMedium'; src: url('/fonts/VazirmatnMedium.woff2') format('woff2'); font-weight: 500; font-display: swap; }\n      @font-face { font-family: 'VazirmatnBold'; src: url('/fonts/VazirmatnBold.woff2') format('woff2'); font-weight: 700 800; font-display: swap; }\n      @font-face { font-family: 'BTitr'; src: url('/fonts/BTitr.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n      @font-face { font-family: 'Lalezar'; src: url('/fonts/Lalezar.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }\n    </style>\n    <style>\n      /* ---- استانداردهای وب: دسترس‌پذیری + سلیقه ---- */\n      html { -webkit-text-size-adjust: 100%; }\n      body { overscroll-behavior-y: contain; }\n      ::selection { background: rgba(72,121,125,0.22); }\n      /* حلقهٔ فوکوس برای پیمایش با کیبورد؛ روی لمس دیده نمی‌شود */\n      [role=\"button\"]:focus-visible, a:focus-visible, input:focus-visible,\n      textarea:focus-visible, [tabindex]:focus-visible\n      { outline: 3px solid #48797D; outline-offset: 2px; border-radius: 12px; }\n      /* پیمایش نرم، مگر کاربر کاهش حرکت خواسته باشد */\n      @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }\n    </style>\n    <!-- MODIRYAR-PWA-END -->'
 
@@ -126,6 +127,13 @@ if ! grep -q 'id="modiryar-boot"' "$HTML"; then
 fi
 
 # زبان سند: فارسی
+# Noscript stays readable without JavaScript, including on top of the temporary boot artwork.
+node - "$HTML" <<'NOSCRIPT'
+const fs = require('node:fs'), path = process.argv[2], html = fs.readFileSync(path, 'utf8');
+const marker = /<noscript>[^]*?<\/noscript>/i;
+if (!marker.test(html)) throw new Error('Missing noscript in web template');
+fs.writeFileSync(path, html.replace(marker, '<noscript><style>#modiryar-boot{display:none!important}</style><p lang="fa" dir="rtl" style="padding:24px;font:18px/1.8 system-ui">برای استفاده از مدیریار، جاوااسکریپت مرورگر را فعال کنید و صفحه را دوباره باز کنید.</p></noscript>'));
+NOSCRIPT
 # مهم: dir="rtl" را عمداً تنظیم نمی‌کنیم.
 #   کل رابط با flexDirection:'row-reverse' راست‌به‌چپ پیاده شده است.
 #   اگر dir=rtl روی <html> بگذاریم، مرورگر همان چیدمان را دوباره آینه می‌کند

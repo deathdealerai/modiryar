@@ -47,7 +47,7 @@ export function startVoice(
   onResult: (text: string) => void,
   onEnd: () => void,
   onError: (msg: string) => void,
-  opts: { hints?: string[]; onMode?: (mode: VoiceAttemptMode) => void } = {},
+  opts: { hints?: string[]; onStarted?: () => void; onMode?: (mode: VoiceAttemptMode) => void } = {},
 ): VoiceHandle | null {
   if (Platform.OS !== 'web') return startNativeVoice(onResult, onEnd, onError, opts);
   if (!webSupported()) return null;
@@ -66,9 +66,13 @@ export function startVoice(
     }
     onResult((finalText + ' ' + interim).trim());
   };
-  rec.onerror = (e: any) => onError(e?.error || 'error');
+  rec.onstart = () => opts.onStarted?.();
+  rec.onerror = (e: any) => {
+    const code = e?.error || 'error';
+    onError(code === 'network' && typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : code);
+  };
   rec.onend = () => onEnd();
-  try { rec.start(); } catch { return null; }
+  try { rec.start(); } catch (e: any) { onError(e?.name === 'NotAllowedError' ? 'not-allowed' : 'start-failed'); return null; }
   return { stop: () => { try { rec.stop(); } catch {} } };
 }
 
@@ -86,7 +90,7 @@ function startNativeVoice(
   onResult: (text: string) => void,
   onEnd: () => void,
   onError: (msg: string) => void,
-  opts: { hints?: string[]; onMode?: (mode: VoiceAttemptMode) => void } = {},
+  opts: { hints?: string[]; onStarted?: () => void; onMode?: (mode: VoiceAttemptMode) => void } = {},
 ): VoiceHandle | null {
   const M = nativeModule();
   if (!M) {
@@ -97,7 +101,7 @@ function startNativeVoice(
   let done = false;
   let attempt = 0;
   let mode: VoiceAttemptMode = VOICE_ATTEMPTS[0];
-  let heard = false;
+  let cancelled = false;
   const subs: { remove: () => void }[] = [];
   const cleanup = () => {
     subs.forEach((s) => { try { s.remove(); } catch {} });
@@ -111,12 +115,14 @@ function startNativeVoice(
   };
 
   const runAttempt = async () => {
+    if (done || cancelled) return;
     cleanup();
     mode = VOICE_ATTEMPTS[attempt];
     try { opts.onMode?.(mode); } catch {}
+    subs.push(M.addListener('start', () => { if (!cancelled) opts.onStarted?.(); }));
     subs.push(M.addListener('result', (e: any) => {
       const text = pickTranscript(e?.results);
-      if (text) { heard = true; onResult(text); }
+      if (text && !cancelled) onResult(text);
     }));
     subs.push(M.addListener('error', (e: any) => {
       const code = String(e?.error || e?.message || 'error');
@@ -124,7 +130,7 @@ function startNativeVoice(
       // خطای «روی دستگاه نشد» ⇒ یک بار تلاش با شبکه، بدون مزاحمت کاربر
       if (shouldRetryWithNetwork(code, mode) && attempt + 1 < VOICE_ATTEMPTS.length) {
         attempt += 1;
-        void runAttempt();
+        void runAttempt().catch(() => { onError('start-failed'); finish(); });
         return;
       }
       onError(code);
@@ -147,6 +153,7 @@ function startNativeVoice(
   (async () => {
     try {
       const perm = await M.requestPermissionsAsync();
+      if (done || cancelled) return;
       if (!perm?.granted) {
         onError(perm?.restricted ? 'restricted' : 'permission-denied');
         finish();
@@ -169,6 +176,7 @@ function startNativeVoice(
 
   return {
     stop: () => {
+      cancelled = true;
       try { M.stop(); } catch {}
       // اگر رویداد end نیامد، خودمان تمام می‌کنیم
       setTimeout(() => finish(), 1200);
@@ -185,10 +193,12 @@ export function voiceErrorFa(code: string): string {
     'language-not-supported': 'زبان فارسی (fa-IR) در سرویس تشخیص گفتار گوشی نصب نیست. در تنظیمات Google، بستهٔ زبان فارسی را دانلود کنید.',
     'service-not-allowed': 'سرویس تشخیص گفتار در دسترس نیست.',
     'audio-capture': 'میکروفن در دسترس نیست (شاید برنامهٔ دیگری از آن استفاده می‌کند).',
-    network: 'برای تشخیص گفتار به اینترنت نیاز است.',
+    'not-allowed': 'اجازهٔ میکروفن داده نشد. مجوز میکروفن این سایت را بررسی کنید یا نام را تایپ کنید.',
+    offline: 'مرورگر آفلاین است. می‌توانید نام را تایپ کنید.',
+    network: 'ارتباط با سرویس گفتار برقرار نشد. دوباره تلاش کنید یا نام را تایپ کنید.',
     'start-failed': 'شروع تشخیص گفتار ناموفق بود. دوباره تلاش کنید.',
     'no-speech': 'چیزی شنیده نشد؛ نام دانش‌آموز را کمی نزدیک‌تر و شفاف‌تر بگویید.',
-    'speech-timeout': 'چیزی شنیده نشد؛ دوباره بزنید و نام را بگویید.',
+    'speech-timeout': 'زمان انتظار سرویس گفتار تمام شد. دوباره تلاش کنید یا نام را تایپ کنید.',
     busy: 'سرویس تشخیص گفتار مشغول است؛ چند لحظه بعد دوباره تلاش کنید.',
     'native-module-missing': 'ماژول تشخیص گفتار نصب نیست؛ نسخهٔ اپ را دوباره نصب کنید.',
   };

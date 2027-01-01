@@ -1,0 +1,1644 @@
+{
+  "old": {
+    "assets-runtime": {
+      "cold_SW_disabled": {
+        "measured_window": "dashboard + fonts ready + 700 ms",
+        "HTTP_requests": 15,
+        "request_paths": [
+          "/",
+          "/_expo/static/js/web/__expo-metro-runtime-1f8f5d3ca6b7f58204d51e14506d73fb.js",
+          "/_expo/static/js/web/__common-1c89411670955d4bd7a2490e8e5ae5e7.js",
+          "/icons/v4/icon-192.png",
+          "/_expo/static/js/web/index-5425fb255d0e0784278ebd99d4e647b3.js",
+          "/fonts/Vazirmatn.woff2",
+          "/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf",
+          "/assets/assets/logo-transparent.3e41b74a8c148e14213967fee0bd3267.png",
+          "/fonts/BTitr.woff2",
+          "/assets/assets/icon.c709cc3d74dc21a544add2f5cb8b0a5d.png",
+          "/_expo/static/js/web/Settings-057c52574af4384b4e915e287a57f51c.js",
+          "/_expo/static/js/web/WeeklyReport-cb1a8e412bdba84782364fdfb61d04f5.js",
+          "/fonts/VazirmatnBold.woff2",
+          "/fonts/VazirmatnMedium.woff2",
+          "/assets/assets/hero/hero-teal-light.91051a0bba2a729c7ac6800d6adef127.png"
+        ],
+        "hero_resources": [
+          {
+            "file": "/assets/assets/hero/hero-teal-light.91051a0bba2a729c7ac6800d6adef127.png",
+            "bytes": 78674
+          }
+        ],
+        "hero_loading_attribute": "lazy",
+        "linked_preloads": 0
+      },
+      "warmed_cache": {
+        "key": "modiryar-v10312",
+        "hero_count": 14,
+        "hero_response_body_bytes": 1226832,
+        "offline_image_decoded": true,
+        "entries": [
+          {
+            "file": "/assets/assets/hero/hero-amber-dark.f04461084dce4e8e97ac26cdc91d3d9e.png",
+            "bytes": 88088
+          },
+          {
+            "file": "/assets/assets/hero/hero-amber-light.1b0e456f74ea872eee121c57102353b9.png",
+            "bytes": 85117
+          },
+          {
+            "file": "/assets/assets/hero/hero-blue-light.2bcd4c6c1bc08cfc968f19248ad9414e.png",
+            "bytes": 86268
+          },
+          {
+            "file": "/assets/assets/hero/hero-blue-dark.617bf7c2276919d48509080a002c3b30.png",
+            "bytes": 94193
+          },
+          {
+            "file": "/assets/assets/hero/hero-green-dark.67aa42100271da917dddfc64275e5524.png",
+            "bytes": 87552
+          },
+          {
+            "file": "/assets/assets/hero/hero-green-light.05d29814bb43ea4b609d348b2ff0c641.png",
+            "bytes": 85923
+          },
+          {
+            "file": "/assets/assets/hero/hero-magenta-dark.26384dd3b2b396cbf5388f6e094fbd1b.png",
+            "bytes": 89904
+          },
+          {
+            "file": "/assets/assets/hero/hero-magenta-light.8b10650bea08fbea7943e04fe8942690.png",
+            "bytes": 80723
+          },
+          {
+            "file": "/assets/assets/hero/hero-plum-dark.1d8817d33ea5d0b0410f8fb31eca4052.png",
+            "bytes": 90838
+          },
+          {
+            "file": "/assets/assets/hero/hero-plum-light.9377c6a4a6aa2fabab50bad37d96d523.png",
+            "bytes": 84810
+          },
+          {
+            "file": "/assets/assets/hero/hero-rose-dark.cc074e8af061df78c63b921109ab2767.png",
+            "bytes": 94632
+          },
+          {
+            "file": "/assets/assets/hero/hero-rose-light.c76b2e88315e96db8292f8c05d53f292.png",
+            "bytes": 85597
+          },
+          {
+            "file": "/assets/assets/hero/hero-teal-dark.c5e7f6db01e3f23fd05597017180de0c.png",
+            "bytes": 94513
+          },
+          {
+            "file": "/assets/assets/hero/hero-teal-light.91051a0bba2a729c7ac6800d6adef127.png",
+            "bytes": 78674
+          }
+        ]
+      }
+    },
+    "content": {
+      "staff_result": "\nرها نمونه\nپرسنل • teacher\n",
+      "About_contact_button_handoffs": {
+        "اینستاگرام معلمانه‌ها": "https://www.instagram.com/moallemaneha",
+        "تلگرام معلمانه‌ها": "https://t.me/moallemaneha_edu",
+        "ایمیل": "mailto:mahdihematiedu@gmail.com",
+        "سیویلیکا": "https://civilica.com/p/78040/"
+      },
+      "email_sent": false,
+      "Settings_سیاست حریم خصوصی": "https://modiryar-app.vercel.app/privacy.html",
+      "privacy_local_HTTP": 200,
+      "noscript": "You need to enable JavaScript to run this app.",
+      "dedication_size_and_leading": [
+        13.5,
+        27
+      ]
+    },
+    "font": {
+      "healthy": {
+        "observed_s": 0.685,
+        "font_requested": true,
+        "dashboard": true,
+        "retry": false,
+        "font_mode": "healthy",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      },
+      "failed": {
+        "observed_s": 8.003,
+        "font_requested": true,
+        "dashboard": false,
+        "retry": false,
+        "font_mode": "failed",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      },
+      "delayed": {
+        "observed_s": 8.002,
+        "font_requested": true,
+        "dashboard": false,
+        "retry": false,
+        "font_mode": "delayed",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      }
+    },
+    "matrix": [
+      {
+        "theme": "light",
+        "width": 375,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.729,
+          "People آوا نمونه": 14.401,
+          "People بدون شماره": 4.597,
+          "tab/1 حاضر": 6.288
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 375,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.729,
+          "People آوا نمونه": 14.411,
+          "People بدون شماره": 4.722,
+          "tab/1 حاضر": 6.345
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 1280,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.879,
+          "People آوا نمونه": 14.529,
+          "People بدون شماره": 4.578,
+          "tab/1 حاضر": 6.612
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 1280,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.853,
+          "People آوا نمونه": 14.685,
+          "People بدون شماره": 4.748,
+          "tab/1 حاضر": 6.596
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 375,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 12.766,
+          "People آوا نمونه": 12.153,
+          "People بدون شماره": 6.042,
+          "tab/1 حاضر": 8.037
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 375,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 12.739,
+          "People آوا نمونه": 12.153,
+          "People بدون شماره": 6.214,
+          "tab/1 حاضر": 7.939
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 66
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": true,
+              "lines": 1,
+              "width": 66
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 1280,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.275,
+          "People آوا نمونه": 11.478,
+          "People بدون شماره": 5.961,
+          "tab/1 حاضر": 8.358
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 1280,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.275,
+          "People آوا نمونه": 11.478,
+          "People بدون شماره": 6.204,
+          "tab/1 حاضر": 8.358
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 155
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  "new": {
+    "assets-runtime": {
+      "cold_SW_disabled": {
+        "measured_window": "dashboard + fonts ready + 700 ms",
+        "HTTP_requests": 15,
+        "request_paths": [
+          "/",
+          "/_expo/static/js/web/__expo-metro-runtime-1f8f5d3ca6b7f58204d51e14506d73fb.js",
+          "/_expo/static/js/web/__common-e6157c81b51179e76ccadf44a16a88d5.js",
+          "/icons/v4/icon-192.png",
+          "/_expo/static/js/web/index-27ae81119d6245dbd08787a000444a13.js",
+          "/fonts/Vazirmatn.woff2",
+          "/assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.b4eb097d35f44ed943676fd56f6bdc51.ttf",
+          "/assets/assets/logo-transparent.3e41b74a8c148e14213967fee0bd3267.png",
+          "/fonts/BTitr.woff2",
+          "/assets/assets/icon.c709cc3d74dc21a544add2f5cb8b0a5d.png",
+          "/fonts/VazirmatnBold.woff2",
+          "/fonts/VazirmatnMedium.woff2",
+          "/assets/assets/hero-web/hero-teal-light.8140648a3506dc7e6ecaa3803164ef4c.webp",
+          "/_expo/static/js/web/Settings-8dd0676d6c6569cb9b5334e8984fd717.js",
+          "/_expo/static/js/web/WeeklyReport-60469aa39640ee8ba60ddd9921b00dac.js"
+        ],
+        "hero_resources": [
+          {
+            "file": "/assets/assets/hero-web/hero-teal-light.8140648a3506dc7e6ecaa3803164ef4c.webp",
+            "bytes": 53070
+          }
+        ],
+        "hero_loading_attribute": "eager",
+        "linked_preloads": 0
+      },
+      "warmed_cache": {
+        "key": "modiryar-v10313",
+        "hero_count": 14,
+        "hero_response_body_bytes": 852512,
+        "offline_image_decoded": true,
+        "entries": [
+          {
+            "file": "/assets/assets/hero-web/hero-amber-dark.437372f7e2acdb29b4ca24f823ab4b59.webp",
+            "bytes": 58668
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-amber-light.661048a6faf8488a5cbe49bfc813a822.webp",
+            "bytes": 57948
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-blue-dark.8b891b904bc06bf338e6c5ce4d80c678.webp",
+            "bytes": 65938
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-blue-light.cac0e14f1116440917e0c79c59f7fc6a.webp",
+            "bytes": 59432
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-green-dark.e32fc8bd8c796250a411b35df5034563.webp",
+            "bytes": 63816
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-magenta-dark.6f3fcece16b023f5d36ee2987a15d5a9.webp",
+            "bytes": 61796
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-green-light.2a1dca933887fb55f56e3e24c03e9849.webp",
+            "bytes": 60156
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-magenta-light.81c2f886adc2319be2fce8822229b762.webp",
+            "bytes": 53546
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-plum-dark.3e20fededdb138d107ed741fa72c5b0c.webp",
+            "bytes": 65752
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-plum-light.5a0df5b306c84116b8f500a98e1f221f.webp",
+            "bytes": 56700
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-rose-dark.164447ba246c3ce5b2c4b2a0544f5568.webp",
+            "bytes": 68164
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-rose-light.9571f6a2695e472d87513149e725c917.webp",
+            "bytes": 59700
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-teal-dark.57d18241f7d9e8bb9b2c31a8ea30eda0.webp",
+            "bytes": 67826
+          },
+          {
+            "file": "/assets/assets/hero-web/hero-teal-light.8140648a3506dc7e6ecaa3803164ef4c.webp",
+            "bytes": 53070
+          }
+        ]
+      }
+    },
+    "attendance": {
+      "feed_response_delay_s": 8,
+      "actual_abort_s": 6.0,
+      "local_mark_during_delay": true,
+      "warm_offline_mark_after_reload": "present",
+      "served_by_SW": true
+    },
+    "boundary": {
+      "fault": "About lazy route chunk unavailable",
+      "technical_details_hidden_then_revealed": true,
+      "retry_returns_to": "About",
+      "fake_dashboard_action": false,
+      "unchanged_fixture": true
+    },
+    "content": {
+      "staff_result": "\nرها نمونه\nپرسنل • دبیر\n",
+      "About_contact_button_handoffs": {
+        "اینستاگرام معلمانه‌ها": "https://www.instagram.com/moallemaneha",
+        "تلگرام معلمانه‌ها": "https://t.me/moallemaneha_edu",
+        "ایمیل": "mailto:mahdihematiedu@gmail.com",
+        "سیویلیکا": "https://civilica.com/p/78040/"
+      },
+      "email_sent": false,
+      "Settings_سیاست حریم خصوصی": "https://modiryar-app.vercel.app/privacy.html",
+      "privacy_local_HTTP": 200,
+      "noscript": "برای استفاده از مدیریار، جاوااسکریپت مرورگر را فعال کنید و صفحه را دوباره باز کنید.",
+      "dedication_size_and_leading": [
+        14,
+        24.5
+      ]
+    },
+    "feedback": {
+      "individual": "counter only",
+      "bulk": "snackbar and all absent in storage",
+      "delete_undo": "restored original ordered student records after reload",
+      "speech_API_callbacks_simulated": {
+        "not-allowed": "اجازهٔ میکروفن داده نشد. مجوز میکروفن این سایت را بررسی کنید یا نام را تایپ کنید.",
+        "speech-timeout": "زمان انتظار سرویس گفتار تمام شد. دوباره تلاش کنید یا نام را تایپ کنید.",
+        "network": "ارتباط با سرویس گفتار برقرار نشد. دوباره تلاش کنید یا نام را تایپ کنید.",
+        "other": "تشخیص گفتار با خطا مواجه شد. می‌توانید نام را تایپ کنید.",
+        "offline": "مرورگر آفلاین است. می‌توانید نام را تایپ کنید."
+      },
+      "actual_microphone": false
+    },
+    "font": {
+      "healthy": {
+        "observed_s": 0.499,
+        "font_requested": true,
+        "dashboard": true,
+        "retry": false,
+        "font_mode": "healthy",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      },
+      "failed": {
+        "observed_s": 0.37,
+        "font_requested": true,
+        "dashboard": false,
+        "retry": true,
+        "font_mode": "failed",
+        "message": "آماده‌سازی مدیریار\nقلم‌های رابط بارگیری نشدند.\nتلاش دوباره",
+        "recovered_by": "retry",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      },
+      "delayed": {
+        "observed_s": 5.758,
+        "font_requested": true,
+        "dashboard": false,
+        "retry": true,
+        "font_mode": "delayed",
+        "message": "آماده‌سازی مدیریار\nبارگیری قلم‌های رابط بیش از معمول طول کشیده است.\nتلاش دوباره",
+        "recovered_by": "late font, no reload",
+        "fixture_after": "2043325424e90629b3c7d0880776ff912c082fc71d03b06b233179ea23ecfed5"
+      }
+    },
+    "forms": {
+      "tabs_to_FAB": 29,
+      "outline_px": 3,
+      "Enter_opens": true,
+      "focus_trap_tabs": 12,
+      "Escape_returns_to_FAB": true,
+      "three_numeral_sets_persist_as_ASCII": true,
+      "CSV_error_and_retry_preview": "۲ دانش‌آموز شناسایی شد"
+    },
+    "matrix": [
+      {
+        "theme": "light",
+        "width": 375,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.729,
+          "People آوا نمونه": 14.401,
+          "People بدون شماره": 4.597,
+          "tab/1 حاضر": 6.33
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 375,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.729,
+          "People آوا نمونه": 14.411,
+          "People بدون شماره": 4.722,
+          "tab/1 حاضر": 6.375
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 1280,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.879,
+          "People آوا نمونه": 14.529,
+          "People بدون شماره": 4.578,
+          "tab/1 حاضر": 6.612
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "light",
+        "width": 1280,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.853,
+          "People آوا نمونه": 14.685,
+          "People بدون شماره": 4.748,
+          "tab/1 حاضر": 6.596
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 375,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 12.766,
+          "People آوا نمونه": 12.153,
+          "People بدون شماره": 6.042,
+          "tab/1 حاضر": 8.037
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 375,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 12.739,
+          "People آوا نمونه": 12.153,
+          "People بدون شماره": 6.214,
+          "tab/1 حاضر": 7.939
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 2,
+              "width": 67,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 1280,
+        "font_scale": "normal",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.275,
+          "People آوا نمونه": 11.478,
+          "People بدون شماره": 5.961,
+          "tab/1 حاضر": 8.372
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      },
+      {
+        "theme": "dark",
+        "width": 1280,
+        "font_scale": "large",
+        "labels": {
+          "tab/0 دبیرستان سپیدار": 13.275,
+          "People آوا نمونه": 11.478,
+          "People بدون شماره": 6.204,
+          "tab/1 حاضر": 8.358
+        },
+        "document": {
+          "tab/0": [
+            "fa",
+            "",
+            0
+          ],
+          "People": [
+            "fa",
+            "",
+            0
+          ],
+          "tab/1": [
+            "fa",
+            "",
+            0
+          ]
+        },
+        "exams_and_day_controls": true,
+        "segments": [
+          [
+            "حضور و غیاب",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "دانش‌آموزان",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "پرسنل مدرسه",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه کلاسی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.0
+            }
+          ],
+          [
+            "برنامه امتحانی",
+            {
+              "cut": false,
+              "lines": 1,
+              "width": 156,
+              "indicator_center_delta": 0.01
+            }
+          ]
+        ]
+      }
+    ],
+    "persistence": {
+      "injected_fault": "only attendance writes rejected by both browser backends",
+      "generic_write_error_visible": true,
+      "previous_durable_attendance_unchanged": true
+    }
+  },
+  "asset-pixels": {
+    "images": [
+      {
+        "name": "hero-amber-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 88088,
+        "webp": 58668
+      },
+      {
+        "name": "hero-amber-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 85117,
+        "webp": 57948
+      },
+      {
+        "name": "hero-blue-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 94193,
+        "webp": 65938
+      },
+      {
+        "name": "hero-blue-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 86268,
+        "webp": 59432
+      },
+      {
+        "name": "hero-green-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 87552,
+        "webp": 63816
+      },
+      {
+        "name": "hero-green-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 85923,
+        "webp": 60156
+      },
+      {
+        "name": "hero-magenta-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 89904,
+        "webp": 61796
+      },
+      {
+        "name": "hero-magenta-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 80723,
+        "webp": 53546
+      },
+      {
+        "name": "hero-plum-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 90838,
+        "webp": 65752
+      },
+      {
+        "name": "hero-plum-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 84810,
+        "webp": 56700
+      },
+      {
+        "name": "hero-rose-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 94632,
+        "webp": 68164
+      },
+      {
+        "name": "hero-rose-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 85597,
+        "webp": 59700
+      },
+      {
+        "name": "hero-teal-dark",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 94513,
+        "webp": 67826
+      },
+      {
+        "name": "hero-teal-light",
+        "width": 288,
+        "height": 288,
+        "rgba_equal": true,
+        "png": 78674,
+        "webp": 53070
+      }
+    ],
+    "png_bytes": 1226832,
+    "webp_bytes": 852512
+  },
+  "contact-http": [
+    {
+      "url": "https://www.instagram.com/moallemaneha",
+      "http": 429,
+      "final_host": "www.instagram.com",
+      "redirects": [
+        302
+      ],
+      "title": ""
+    },
+    {
+      "url": "https://t.me/moallemaneha_edu",
+      "http": 200,
+      "final_host": "t.me",
+      "redirects": [],
+      "title": "Telegram: View @moallemaneha_edu"
+    },
+    {
+      "url": "https://civilica.com/p/78040/",
+      "error": "ReadTimeout"
+    }
+  ],
+  "privacy-http": {
+    "url": "https://modiryar-app.vercel.app/privacy.html",
+    "http": 200,
+    "contains_persian_privacy_title": true
+  }
+}

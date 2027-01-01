@@ -8,15 +8,16 @@ import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
 import { DateField } from '../components/Fields';
 import { openExternalUrl } from '../lib/security/urls';
-import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, StudentFlags, DatedNote, SchoolClass } from '../lib/store';
+import { useStore, uid, Student, Teacher, StudentRecord, StudentRecordType, RECORD_META, PERSONNEL_ROLES, PersonnelRole, roleMeta, STUDENT_FLAGS, DatedNote, SchoolClass } from '../lib/store';
 import { toFa, todayJalali, jalaliKey, formatJalali } from '../lib/persian';
 import { ParsedStudent, pickStudentsFile } from '../lib/csv';
 import { parseStudentGrid, ROLE_LABEL, ColRole, classKey, SheetMeta } from '../lib/smartParse';
-import { addClass, updateClass, renameClassReferences } from '../lib/domain/classes';
+import { RosterEmpty, RosterEntry, type RosterRequest } from '../components/RosterEntry';
+import { addClass } from '../lib/domain/classes';
 import { useUndo } from '../components/kit/snackbar';
 import { useContact } from '../components/ContactSheet';
 import { studentAttendanceHistory } from '../lib/domain/attendance';
-import { mergeImportedStudents, mergeSummary, FIELD_LABEL, normalizePerson } from '../lib/domain/students';
+import { mergeImportedStudents, mergeSummary, FIELD_LABEL } from '../lib/domain/students';
 
 export function People({ onBack, navigate, embedded = false, initialTab, initialClassId, focusStudentId }: { onBack?: () => void; navigate: (s: string) => void; embedded?: boolean; initialTab?: 'students' | 'teachers'; initialClassId?: string; focusStudentId?: string }) {
   const theme = useTheme();
@@ -45,12 +46,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   }, [focusStudentId, data.classes]);
 
   // sheets
-  const [sOpen, setSOpen] = useState(false);
-  const [sForm, setSForm] = useState<Student>({ id: '', name: '', parentPhone: '', nationalId: '' });
-  const [cOpen, setCOpen] = useState(false);
-  const [cEditId, setCEditId] = useState<string | null>(null);
-  const [cName, setCName] = useState('');
-  const [cGrade, setCGrade] = useState('');
+  const [entry, setEntry] = useState<RosterRequest | null>(null);
   const [tOpen, setTOpen] = useState(false);
   const [tForm, setTForm] = useState<Teacher>({ id: '', name: '', subject: '', phone: '', role: 'teacher', nationalId: '', personnelCode: '', fatherName: '', birthDate: '' });
   const [iOpen, setIOpen] = useState(false);
@@ -64,10 +60,6 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   // سرصفحهٔ سند: کلاس/شعبه و پایه (کاربر خواسته کلاس از خودِ سند خوانده شود)
   const [iSheet, setISheet] = useState<SheetMeta | undefined>(undefined);
   // پیام‌های اعتبارسنجی فرم‌ها (کاربر خواسته حالت خطا هم سنجیده و خوانا باشد)
-  const [sErr, setSErr] = useState<Record<string, string>>({});
-  /** تأیید دوم برای نام تکراری (کاربر می‌تواند بگوید «واقعاً دو نفرند») */
-  const [dupOk, setDupOk] = useState('');
-  const [cErr, setCErr] = useState<Record<string, string>>({});
   const [tErr, setTErr] = useState<Record<string, string>>({});
   const [iUseSheetClass, setIUseSheetClass] = useState(true);
   const iParsed = useMemo(
@@ -118,38 +110,17 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   };
 
   // ---- students ----
-  const saveStudent = () => {
-    const errs: Record<string, string> = {};
-    const nm = sForm.name.trim();
-    if (!nm) errs.name = 'نام و نام خانوادگی را وارد کنید.';
-    else if (nm.length < 3) errs.name = 'نام و نام خانوادگی دست‌کم ۳ حرف باشد.';
-    const ph = String(sForm.parentPhone || '').replace(/\D/g, '');
-    if (ph && ph.length !== 11) errs.parentPhone = 'شمارهٔ همراه باید ۱۱ رقم باشد (مثال: ۰۹۱۲۰۰۰۰۰۰۰).';
-    const nid = String(sForm.nationalId || '').replace(/\D/g, '');
-    if (nid && nid.length !== 10) errs.nationalId = 'کد ملی باید دقیقاً ۱۰ رقم باشد.';
-    setSErr(errs);
-    if (Object.keys(errs).length) return;
-    // هشدار «تکراری» (نه مسدودسازی): در یک کلاس، دو دانش‌آموز با نام و نام پدر یکسان
-    // معمولاً یعنی ثبت دوباره. کاربر با فشار دوم تأیید می‌کند که واقعاً دو نفرند.
-    if (!sForm.id) {
-      const key = `${normalizePerson(nm)}|${normalizePerson(sForm.fatherName)}`;
-      const twins = (data.classes.find((c) => c.id === classId)?.students || []).filter(
-        (s) => `${normalizePerson(s.name)}|${normalizePerson(s.fatherName)}` === key,
-      );
-      if (twins.length && dupOk !== key) {
-        setDupOk(key);
-        setSErr({ name: `«${nm}» با همین نام پدر در این کلاس هست. اگر دو نفر جدا هستند، دوباره «ذخیره» را بزنید.` });
-        return;
-      }
-    }
-    update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: sForm.id ? c.students.map((s) => s.id === sForm.id ? { ...s, ...sForm } : s) : [...c.students, { ...sForm, id: uid() }] }) }));
-    logEvent(sForm.id ? 'student.edit' : 'student.create', sForm.name);
-    setSOpen(false);
-  };
   const removeStudent = (id: string) => {
-    const before = data;
-    update((d) => ({ ...d, classes: d.classes.map((c) => c.id !== classId ? c : { ...c, students: c.students.filter((s) => s.id !== id) }) }));
-    undo.show('دانش‌آموز حذف شد', () => update(() => before));
+    const old = data.classes.find(c => c.id === classId)?.students || [];
+    const index = old.findIndex(s => s.id === id);
+    if (index < 0) return;
+    const student = old[index];
+    update(d => ({ ...d, classes: d.classes.map(c => c.id !== classId ? c : { ...c, students: c.students.filter(s => s.id !== id) }) }));
+    undo.show('دانش‌آموز حذف شد', () => update(d => ({ ...d, classes: d.classes.map(c => {
+      if (c.id !== classId || c.students.some(s => s.id === id)) return c;
+      const students = c.students.slice(); students.splice(index, 0, student);
+      return { ...c, students };
+    }) })));
     logEvent('student.delete', data.classes.find((c) => c.id === classId)?.students.find((x) => x.id === id)?.name);
   };
 
@@ -195,35 +166,8 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   };
 
   // ---- class ----
-  /** بازکردن شیت «کلاس جدید» */
-  const openNewClass = () => { setCEditId(null); setCName(''); setCGrade(''); setCOpen(true); };
-  /** بازکردن شیت «ویرایش کلاس» */
-  const openEditClass = (c: SchoolClass) => { setCEditId(c.id); setCName(c.name); setCGrade(c.grade || ''); setCOpen(true); };
-
-  /**
-   * ذخیرهٔ کلاس (نو یا ویرایش‌شده).
-   * در ویرایش، نام جدید در برنامهٔ کلاسی، امتحان‌ها و جلسات هم اعمال می‌شود
-   * تا نام قدیمی در هیچ بخشی از برنامه باقی نماند.
-   */
-  const saveClass = () => {
-    const name = cName.trim();
-    if (!name) { setCErr({ name: 'نام کلاس را وارد کنید.' }); return; }
-    setCErr({});
-    if (cEditId) {
-      const old = data.classes.find((c) => c.id === cEditId);
-      const oldName = old?.name || '';
-      update((d) => ({
-        ...d,
-        classes: updateClass(d.classes, cEditId, { name, grade: cGrade }),
-        ...renameClassReferences(oldName, name, d),
-      }));
-      setCName(''); setCGrade(''); setCEditId(null); setCOpen(false);
-      return;
-    }
-    const id = uid();
-    update((d) => ({ ...d, classes: addClass(d.classes, { id, name, grade: cGrade, students: [] }) }));
-    setClassId(id); setCName(''); setCGrade(''); setCOpen(false);
-  };
+  const openNewClass = () => setEntry({ kind: 'class' });
+  const openEditClass = (schoolClass: SchoolClass) => setEntry({ kind: 'class', schoolClass });
   const removeClass = (id: string) => {
     const before = data;
     update((d) => ({ ...d, classes: d.classes.filter((c) => c.id !== id) }));
@@ -248,13 +192,15 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
 
   // ---- وارد کردن اطلاعات (اکسل / CSV / PDF) ----
   const openExcelImport = async () => {
+    if (iBusy) return;
     setIErr(''); setIBusy(true);
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       // نگهبان: اگر پنجرهٔ فایل یا موتور خواندن هرگز پاسخ نداد، دکمه آزاد می‌شود
       const res = await Promise.race([
         pickStudentsFile(),
         new Promise<{ error: 'timeout'; students: never[]; grid: never[] }>((resolve) =>
-          setTimeout(() => resolve({ error: 'timeout', students: [], grid: [] }), 90000),
+          { deadline = setTimeout(() => resolve({ error: 'timeout', students: [], grid: [] }), 90000); },
         ),
       ]);
       if (res.error === 'cancel') return;
@@ -279,7 +225,10 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
       setIUseSheetClass(!!res.sheet?.className);
       setIGrid(res.grid);
       setIOpen(true);
+    } catch {
+      setIErr('خواندن فایل کامل نشد. فایل دیگری انتخاب کنید.'); setIGrid([]); setIOpen(true);
     } finally {
+      if (deadline) clearTimeout(deadline);
       setIBusy(false);
     }
   };
@@ -385,7 +334,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
           </Row>
           <Row gap={8} style={{ marginBottom: 12 }}>
             <Pressable onPress={openNewClass} style={{ flex: 1, minHeight: 44, backgroundColor: theme.primarySoft, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="add" size={18} color={theme.primary} /><T weight="700" color={theme.primary} size={13}>کلاس جدید</T></Pressable>
-            <Pressable accessibilityLabel="وارد کردن اطلاعات" onPress={openExcelImport} style={{ flex: 1, minHeight: 44, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="cloud-upload-outline" size={18} color={theme.subtext} /><T weight="700" color={theme.subtext} size={13}>{iBusy ? 'در حال خواندن…' : 'وارد کردن اطلاعات'}</T></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="وارد کردن اطلاعات" accessibilityState={{ busy: iBusy, disabled: iBusy }} disabled={iBusy} onPress={openExcelImport} style={{ flex: 1, minHeight: 44, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, paddingVertical: 11, borderRadius: 12, alignItems: 'center', flexDirection: 'row-reverse', justifyContent: 'center', gap: 6 }}><Ionicons name="cloud-upload-outline" size={18} color={theme.subtext} /><T weight="700" color={theme.subtext} size={13}>{iBusy ? 'در حال خواندن…' : 'وارد کردن اطلاعات'}</T></Pressable>
           </Row>
 
           {/* class stats card */}
@@ -417,16 +366,16 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
             </Card>
           )}
 
-              <T size={12} color={theme.muted} style={{ marginBottom: 8 }}>برای مشاهده سوابق روی نام بزنید • برای تعیین نماینده ۳ ثانیه نگه دارید</T>
+              {!!cls?.students.length && <T size={12} color={theme.muted} style={{ marginBottom: 8 }}>برای مشاهده سوابق روی نام بزنید • برای تعیین نماینده ۳ ثانیه نگه دارید</T>}
             </>
           }
-          ListEmptyComponent={<EmptyState icon="person-add-outline" title="دانش‌آموزی ثبت نشده" subtitle="با دکمه + یا ورود از اکسل اضافه کنید" />}
+          ListEmptyComponent={<RosterEmpty classes={data.classes} classId={classId} onStart={setEntry} onSelect={setClassId} />}
           renderItem={({ item: st, index: i }) => {
             const s = attStats(st.id);
             return (
-                  <Pressable key={st.id} accessibilityRole="button" accessibilityLabel={`پروندهٔ ${st.name}`} onPress={() => setDetail(st)} onLongPress={() => setRepConfirm(st)} delayLongPress={3000}>
-                    <Card style={{ marginBottom: 10 }}>
+                    <Card key={st.id} style={{ marginBottom: 10 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
+                        <Pressable style={{ flex: 1, minWidth: 0 }} accessibilityRole="button" accessibilityLabel={`پروندهٔ ${st.name}`} onPress={() => setDetail(st)} onLongPress={() => setRepConfirm(st)} delayLongPress={3000}>
                         <Row gap={10} style={{ flex: 1 }}>
                           <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: theme.cardAlt, alignItems: 'center', justifyContent: 'center' }}><T size={13} weight="700" color={theme.subtext}>{toFa(i + 1)}</T></View>
                           <View style={{ flex: 1 }}>
@@ -434,13 +383,13 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                             <T size={12} color={theme.muted}>{st.parentPhone ? toFa(st.parentPhone) : 'بدون شماره'}{(s.absence || s.late) ? ` • غیبت ${toFa(s.absence)} • تأخیر ${toFa(s.late)}` : ''}</T>
                           </View>
                         </Row>
+                        </Pressable>
                         <Row gap={12}>
-                          <Pressable accessibilityLabel="ویرایش دانش‌آموز" onPress={() => { setSForm(st); setSOpen(true); }} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel="ویرایش دانش‌آموز" onPress={() => setEntry({ kind: 'student', classId, student: st })} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel="حذف دانش‌آموز" onPress={() => removeStudent(st.id)} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
-                  </Pressable>
             );
           }}
         />
@@ -481,9 +430,9 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                   <T size={11.5} color={theme.muted}>({toFa(String(list.length))})</T>
                 </Row>
                 {list.map((t) => (
-                  <Pressable key={t.id} accessibilityLabel={`تماس با ${t.name}`} onPress={() => (t.phone ? contact.open({ name: t.name, phone: t.phone }) : (setTForm(t), setTOpen(true)))}>
-                    <Card style={{ marginBottom: 9 }}>
+                    <Card key={t.id} style={{ marginBottom: 9 }}>
                       <Row style={{ justifyContent: 'space-between' }}>
+                        <Pressable style={{ flex: 1, minWidth: 0 }} accessibilityRole="button" accessibilityLabel={t.phone ? `تماس با ${t.name}` : `ویرایش ${t.name}`} onPress={() => (t.phone ? contact.open({ name: t.name, phone: t.phone }) : (setTForm(t), setTOpen(true)))}>
                         <Row gap={10} style={{ flex: 1 }}>
                           <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
                             <Ionicons name={role.icon as any} size={19} color={theme.primary} />
@@ -508,14 +457,14 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                             ) : null}
                           </View>
                         </Row>
+                        </Pressable>
                         <Row gap={12}>
-                          {t.phone ? <Pressable accessibilityLabel={`پیامک به ${t.name}`} onPress={() => contact.open({ name: t.name, phone: t.phone })} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
-                          <Pressable accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
-                          <Pressable accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
+                          {t.phone ? <Pressable accessibilityRole="button" accessibilityLabel={`پیامک به ${t.name}`} onPress={() => contact.open({ name: t.name, phone: t.phone })} hitSlop={6}><Ionicons name="chatbubble-ellipses-outline" size={19} color={theme.primary} /></Pressable> : null}
+                          <Pressable accessibilityRole="button" accessibilityLabel="ویرایش پرسنل" onPress={() => { setTForm(t); setTOpen(true); }} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="create-outline" size={19} color={theme.accent} /></Pressable>
+                          <Pressable accessibilityRole="button" accessibilityLabel="حذف پرسنل" onPress={() => removeTeacher(t.id)} hitSlop={6} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="trash-outline" size={19} color={theme.danger} /></Pressable>
                         </Row>
                       </Row>
                     </Card>
-                  </Pressable>
                 ))}
               </View>
             );
@@ -525,52 +474,10 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
 
       <FAB
         bottom={104}
-        onPress={() => { if (tab === 'students') { setSForm({ id: '', name: '', fatherName: '', parentPhone: '', nationalId: '', birthDate: '', flags: {} }); setSOpen(true); } else { setTForm({ id: '', name: '', subject: '', phone: '', role: 'teacher', nationalId: '', personnelCode: '', fatherName: '', birthDate: '' }); setTOpen(true); } }}
+        onPress={() => { if (tab === 'students') { setEntry({ kind: 'student', classId }); } else { setTForm({ id: '', name: '', subject: '', phone: '', role: 'teacher', nationalId: '', personnelCode: '', fatherName: '', birthDate: '' }); setTOpen(true); } }}
       />
 
-      {/* student / teacher edit sheets */}
-      <Sheet visible={sOpen} onClose={() => setSOpen(false)} title={sForm.id ? 'ویرایش دانش‌آموز' : 'دانش‌آموز جدید'}>
-        <Field label="نام و نام خانوادگی" required value={sForm.name} error={sErr.name}
-          onChangeText={(t) => { setSForm({ ...sForm, name: t }); if (sErr.name) setSErr({ ...sErr, name: '' }); }} />
-        <Field label="نام پدر" value={sForm.fatherName || ''} onChangeText={(t) => setSForm({ ...sForm, fatherName: t })} placeholder="مثلاً حسن" />
-        <Field label="شماره تماس اولیا" value={sForm.parentPhone || ''} error={sErr.parentPhone}
-          onChangeText={(t) => { setSForm({ ...sForm, parentPhone: t }); if (sErr.parentPhone) setSErr({ ...sErr, parentPhone: '' }); }} placeholder="09120000000" keyboardType="phone-pad" />
-        <Field label="کد ملی (اختیاری)" value={sForm.nationalId || ''} error={sErr.nationalId}
-          onChangeText={(t) => { setSForm({ ...sForm, nationalId: t }); if (sErr.nationalId) setSErr({ ...sErr, nationalId: '' }); }} keyboardType="number-pad" />
-        <DateField label="تاریخ تولد (شمسی، اختیاری)" value={sForm.birthDate || ''} onChange={(k) => setSForm({ ...sForm, birthDate: k })} />
-
-        <T size={12.5} weight="600" color={theme.subtext} style={{ marginBottom: 8 }}>وضعیت‌های خاص (چند مورد را می‌توانی انتخاب کنی)</T>
-        <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          {STUDENT_FLAGS.map((f) => {
-            const on = !!(sForm.flags && sForm.flags[f.key]);
-            return (
-              <Pressable
-                key={f.key}
-                accessibilityLabel={f.label}
-                onPress={() => setSForm({ ...sForm, flags: { ...(sForm.flags || {}), [f.key]: !on } })}
-                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44, backgroundColor: on ? f.color + '1F' : theme.cardAlt, borderWidth: 1.2, borderColor: on ? f.color : theme.border }}
-              >
-                <Ionicons name={f.icon as any} size={16} color={on ? f.color : theme.muted} />
-                <T size={12.5} weight={on ? '700' : '500'} color={on ? f.color : theme.subtext}>{f.label}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Button label="ذخیره" icon="save-outline" onPress={saveStudent} />
-      </Sheet>
-
-      <Sheet visible={cOpen} onClose={() => setCOpen(false)} title={cEditId ? 'ویرایش کلاس' : 'کلاس جدید'}>
-        <Field label="نام کلاس" required value={cName} error={cErr.name}
-          onChangeText={(t) => { setCName(t); if (cErr.name) setCErr({ ...cErr, name: '' }); }} placeholder="هفتم یک" />
-        <Field label="پایه (اختیاری)" value={cGrade} onChangeText={setCGrade} placeholder="هفتم" />
-        {cEditId ? (
-          <T size={11.5} color={theme.muted} style={{ marginBottom: 10, lineHeight: 18 }}>
-            با تغییر نام کلاس، همین نام در برنامهٔ کلاسی، برنامهٔ امتحانی و جلسات با اولیا هم به‌روز می‌شود.
-          </T>
-        ) : null}
-        <Button label={cEditId ? 'ذخیرهٔ تغییرات' : 'افزودن کلاس'} icon={cEditId ? 'save-outline' : 'add'} onPress={saveClass} />
-      </Sheet>
+      {entry && <RosterEntry request={entry} onSelectClass={setClassId} onClose={() => setEntry(null)} />}
 
       <Sheet visible={tOpen} onClose={() => setTOpen(false)} title={tForm.id ? 'ویرایش پرسنل' : 'پرسنل جدید'}>
         <T size={13} weight="600" color={theme.subtext} style={{ marginBottom: 6 }}>نقش در مدرسه</T>
@@ -883,7 +790,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                     <View style={{ width: 38, height: 38, borderRadius: 11, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={RECORD_META[r.type].icon as any} size={19} color={theme.primary} /></View>
                     <View style={{ flex: 1 }}><T weight="700">{RECORD_META[r.type].label}</T><T size={12} color={theme.muted}>{toFa(r.date)}{r.note ? ` • ${r.note}` : ''}</T></View>
                   </Row>
-                  <Pressable onPress={() => removeRecord(liveDetail, r.id)} hitSlop={8}><Ionicons name="trash-outline" size={18} color={theme.danger} /></Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="حذف این مورد از پرونده" onPress={() => removeRecord(liveDetail, r.id)} hitSlop={8}><Ionicons name="trash-outline" size={18} color={theme.danger} /></Pressable>
                 </Row>
               </Card>
             ))}
@@ -925,7 +832,7 @@ function NoteRow({ theme, note, onRemove }: { theme: any; note: DatedNote; onRem
             <T size={12.5} color={theme.subtext} style={{ lineHeight: 21, marginTop: 2 }}>{note.text}</T>
           </View>
         </Row>
-        <Pressable onPress={onRemove} hitSlop={8} accessibilityLabel="حذف یادداشت"><Ionicons name="trash-outline" size={17} color={theme.danger} /></Pressable>
+        <Pressable accessibilityRole="button" onPress={onRemove} hitSlop={8} accessibilityLabel="حذف یادداشت"><Ionicons name="trash-outline" size={17} color={theme.danger} /></Pressable>
       </Row>
     </Card>
   );

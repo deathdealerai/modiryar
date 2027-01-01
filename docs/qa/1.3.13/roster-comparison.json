@@ -1,0 +1,2676 @@
+{
+  "control": {
+    "attendance-zero": {
+      "case": "attendance-zero",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [
+        "attendance-zero--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "02dd6777cd91",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "02dd6777cd91",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "6c348997ab89",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "02dd6777cd91",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "edit-regression": {
+      "case": "edit-regression",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "old_student_id_retained": "old-a1",
+      "old_note_and_attendance_unchanged": true,
+      "audit_delta": "student.edit",
+      "classes_after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف ویرایش",
+          "grade": "هفتم",
+          "students": [
+            {
+              "id": "old-a1",
+              "name": "باران نمونه ویرایش",
+              "fatherName": "سام نمونه",
+              "isRep": true,
+              "notes": [
+                {
+                  "id": "n-old",
+                  "date": "1405-09-16",
+                  "text": "یادداشت ساختگیِ پیش از آزمون"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "grade": "هفتم",
+          "students": []
+        }
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "invalid-no-class": {
+      "case": "invalid-no-class",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "form_closed_on_invalid": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [],
+      "added_student_class_id": null,
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-one": {
+      "case": "attendance-one",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 1,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "63c3118211c3",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-two": {
+      "case": "attendance-two",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [
+        "attendance-two--empty.png",
+        "attendance-two--reloaded.png"
+      ],
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "A_shown_after_segment_switch": true,
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 2,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ],
+            [
+              "88f86977f4e0",
+              "نیلوفر سنجش"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-two": {
+      "case": "people-two",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "f2d3c2f530f8",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "duplicate-confirmation": {
+      "case": "duplicate-confirmation",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "first_save_inserted": 0,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "deliberate_confirmation_inserted": 1,
+      "destination": "a",
+      "existing_id": "old-a1",
+      "new_id": "f8295a8f2366",
+      "after_counts": [
+        2,
+        0
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-one": {
+      "case": "people-one",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 1,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [
+        "people-one--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "8b76f82cd349",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "draft-cancel-and-create": {
+      "case": "draft-cancel-and-create",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "name_after_close_create_reopen": "",
+      "retyped_for_final_save": true,
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "17cde185f8fb",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "7e0b6b977e08",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "17cde185f8fb",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-dark-large": {
+      "case": "attendance-dark-large",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "dark",
+      "font_scale": "large",
+      "fixture_sha256": "63ff56e23efd0e39c68531a2d0c1dfb9b81af6985a53c38ef81598cc2a0d00be",
+      "screenshots": [
+        "attendance-dark-large--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "A_shown_after_segment_switch": true,
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 2,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ],
+            [
+              "18afc0cb5f16",
+              "نیلوفر سنجش"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-offline-B": {
+      "case": "people-offline-B",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10312"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "21dfa634f5bc",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "deleted-destination": {
+      "case": "deleted-destination",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "setup": "B selected, then deliberately deleted through People before entering the draft",
+      "invalid_closed": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": null,
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "7dccbb956550",
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-zero": {
+      "case": "people-zero",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "ef039ee29600",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "ef039ee29600",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "73c0710cdb43",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "ef039ee29600",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "filter-and-absence": {
+      "case": "filter-and-absence",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "no_match_create_buttons": 0,
+      "clear_on_no_match": false,
+      "known_query_after_reset": "باران نمونه",
+      "today_no_absence": {
+        "title": "غیبتی برای پیگیری نیست",
+        "subtitle": "امروز برای کلاس‌ها غیبتی ثبت نشده است.",
+        "card_actions": 0,
+        "fixture_today": "present",
+        "fixture_yesterday": "absent"
+      },
+      "route_after_reload": "/FollowUp",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "added_student_class_id": null,
+      "new_audit": [],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-offline-B": {
+      "case": "attendance-offline-B",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10312"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "A_shown_after_segment_switch": true,
+      "manually_reselected_B": true,
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "3e3f3cdf4096",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-desktop": {
+      "case": "people-desktop",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 1,
+      "viewport": [
+        1280,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [
+        "people-desktop--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "دانش‌آموزی ثبت نشده",
+          "actions_in_card": 0
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "4265fb9ffc3b",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-offline-zero": {
+      "case": "attendance-offline-zero",
+      "variant": "control",
+      "entry": "Attendance",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10312"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "کلاسی انتخاب نشده یا دانش‌آموزی ندارد.",
+          "actions_in_card": 0
+        }
+      ],
+      "detour": "Education → students segment → existing form",
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "28a5f7d34133",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "28a5f7d34133",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "f7499c1bd3d1",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "28a5f7d34133",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "switch-draft": {
+      "case": "switch-draft",
+      "variant": "control",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "destination_chooser_in_form": false,
+      "name_after_close_reselect_reopen": "",
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "added_student_class_id": null,
+      "new_audit": [],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    }
+  },
+  "candidate": {
+    "attendance-zero": {
+      "case": "attendance-zero",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [
+        "attendance-zero--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "هنوز کلاسی ندارید",
+          "actions_in_card": 1
+        }
+      ],
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "2cf368d5919c",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم آزمون",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "2cf368d5919c",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "8f84a139bbf9",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "2cf368d5919c",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "edit-regression": {
+      "case": "edit-regression",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "old_student_id_retained": "old-a1",
+      "old_note_and_attendance_unchanged": true,
+      "audit_delta": "student.edit",
+      "classes_after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف ویرایش",
+          "grade": "هفتم",
+          "students": [
+            {
+              "id": "old-a1",
+              "name": "باران نمونه ویرایش",
+              "fatherName": "سام نمونه",
+              "isRep": true,
+              "notes": [
+                {
+                  "id": "n-old",
+                  "date": "1405-09-16",
+                  "text": "یادداشت ساختگیِ پیش از آزمون"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "grade": "هفتم",
+          "students": []
+        }
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "invalid-no-class": {
+      "case": "invalid-no-class",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [
+        "invalid-no-class--validation.png"
+      ],
+      "empty_states": [
+        {
+          "title": "هنوز کلاسی ندارید",
+          "actions_in_card": 1
+        }
+      ],
+      "visible_validation": "دانش‌آموز ثبت نشد. ابتدا یک کلاس بسازید؛ نام واردشده باقی می‌ماند.",
+      "form_closed_on_invalid": false,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [],
+      "added_student_class_id": null,
+      "new_audit": [],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-one": {
+      "case": "attendance-one",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 1,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم الف",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "28fa3b140413",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-two": {
+      "case": "attendance-two",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [
+        "attendance-two--empty.png",
+        "attendance-two--reloaded.png"
+      ],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم ب",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "4dd41e011107",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-two": {
+      "case": "people-two",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم ب",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "ad0f529601e8",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "duplicate-confirmation": {
+      "case": "duplicate-confirmation",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "first_save_inserted": 0,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "deliberate_confirmation_inserted": 1,
+      "destination": "a",
+      "existing_id": "old-a1",
+      "new_id": "0ea94ffef2d6",
+      "after_counts": [
+        2,
+        0
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-one": {
+      "case": "people-one",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 1,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [
+        "people-one--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم الف",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "0fb91ff3551a",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "draft-cancel-and-create": {
+      "case": "draft-cancel-and-create",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [
+        "draft-cancel-and-create--draft-restored.png"
+      ],
+      "cancelled_class_not_saved": true,
+      "class_error_shown": true,
+      "draft_values_after_cancel_and_create": [
+        "نیلوفر سنجش",
+        "سپهر نمونه"
+      ],
+      "students_before_explicit_save": 0,
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "94f5af3c97a9",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "12d47107c247",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "94f5af3c97a9",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-dark-large": {
+      "case": "attendance-dark-large",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "dark",
+      "font_scale": "large",
+      "fixture_sha256": "63ff56e23efd0e39c68531a2d0c1dfb9b81af6985a53c38ef81598cc2a0d00be",
+      "screenshots": [
+        "attendance-dark-large--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم ب",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "452b5094c48f",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-offline-B": {
+      "case": "people-offline-B",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10313"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم ب",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "ca0318e340d8",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "deleted-destination": {
+      "case": "deleted-destination",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "setup": "B selected, then deliberately deleted through People before entering the draft",
+      "invalid_closed": false,
+      "invalid_save_audit_delta": 0,
+      "new_destination_explicit": "هفتم الف",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 2,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ],
+            [
+              "6f2e0db6e955",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "2ed1aff3d440",
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-zero": {
+      "case": "people-zero",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "empty_states": [
+        {
+          "title": "هنوز کلاسی ندارید",
+          "actions_in_card": 1
+        }
+      ],
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "d5bd62b0840a",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم آزمون",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "d5bd62b0840a",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "ce222a3dde7e",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "d5bd62b0840a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "filter-and-absence": {
+      "case": "filter-and-absence",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [
+        "filter-and-absence--no-match.png"
+      ],
+      "no_match_create_buttons": 0,
+      "clear_on_no_match": true,
+      "known_query_after_reset": "باران نمونه",
+      "today_no_absence": {
+        "title": "غیبتی برای پیگیری نیست",
+        "subtitle": "امروز برای کلاس‌ها غیبتی ثبت نشده است.",
+        "card_actions": 0,
+        "fixture_today": "present",
+        "fixture_yesterday": "absent"
+      },
+      "route_after_reload": "/FollowUp",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "added_student_class_id": null,
+      "new_audit": [],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-offline-B": {
+      "case": "attendance-offline-B",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10313"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم ب",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "4ebfe6cb798d",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "people-desktop": {
+      "case": "people-desktop",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 1,
+      "viewport": [
+        1280,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "a681ec577ead9b0ccd96acc3d3dbffe1e6eabbf53a46e1f3233dec4646aa0542",
+      "screenshots": [
+        "people-desktop--empty.png"
+      ],
+      "empty_states": [
+        {
+          "title": "این کلاس هنوز دانش‌آموز ندارد",
+          "actions_in_card": 1
+        }
+      ],
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم الف",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "9ed6d8194257",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "a",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "attendance-offline-zero": {
+      "case": "attendance-offline-zero",
+      "variant": "candidate",
+      "entry": "Attendance",
+      "initial_class_count": 0,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "90027eb182efc7c840ee988784509db8fc05fe1749f77c556657801ac28fc987",
+      "screenshots": [],
+      "warm_cache": {
+        "worker": "/sw.js",
+        "cache": [
+          "modiryar-v10313"
+        ],
+        "main": true
+      },
+      "online_before_registration": false,
+      "empty_states": [
+        {
+          "title": "هنوز کلاسی ندارید",
+          "actions_in_card": 1
+        }
+      ],
+      "real_class_field_open": "نام کلاس (الزامی)",
+      "after_class_only": {
+        "class_id": "ae1617d5486b",
+        "students": 0,
+        "student_events": 0
+      },
+      "real_student_field_open": "نام و نام خانوادگی (الزامی)",
+      "displayed_destination": "هفتم آزمون",
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/tab/1",
+      "reload_document_from_SW": true,
+      "online_after_reload": false,
+      "successful_HTTP_during_offline": 0,
+      "before": [],
+      "after_reload": [
+        {
+          "id": "ae1617d5486b",
+          "name": "هفتم آزمون",
+          "count": 1,
+          "students": [
+            [
+              "8d4929c38f73",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "ae1617d5486b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "name_visible_in_verified_class_after_reload": true,
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    },
+    "switch-draft": {
+      "case": "switch-draft",
+      "variant": "candidate",
+      "entry": "People",
+      "initial_class_count": 2,
+      "viewport": [
+        375,
+        812
+      ],
+      "theme": "light",
+      "font_scale": "normal",
+      "fixture_sha256": "d4a6a35aa4c3e4494135dbb3055eae13c31f23955203327a0678723b0da72994",
+      "screenshots": [],
+      "name_after_A_to_B": "نیلوفر سنجش",
+      "destination_chooser_in_form": true,
+      "new_name_in_list_before_reload": true,
+      "route_after_reload": "/People",
+      "reload_document_from_SW": false,
+      "before": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 0,
+          "students": []
+        }
+      ],
+      "after_reload": [
+        {
+          "id": "a",
+          "name": "هفتم الف",
+          "count": 1,
+          "students": [
+            [
+              "old-a1",
+              "باران نمونه"
+            ]
+          ]
+        },
+        {
+          "id": "b",
+          "name": "هفتم ب",
+          "count": 1,
+          "students": [
+            [
+              "a053f7469fb6",
+              "نیلوفر سنجش"
+            ]
+          ]
+        }
+      ],
+      "added_student_class_id": "b",
+      "new_audit": [
+        [
+          "student.create",
+          "نیلوفر سنجش"
+        ]
+      ],
+      "old_records_equal": true,
+      "unchanged_other_keys": [
+        "modiryar.v3.attendance",
+        "modiryar.v3.teachers",
+        "modiryar.v3.profile",
+        "modiryar.v3.finance",
+        "modiryar.theme.v1",
+        "modiryar.fontScale.v1",
+        "modiryar.tour.v1"
+      ],
+      "old_audit_ids": [
+        "log-old"
+      ],
+      "uncaught_page_errors": [],
+      "checks_passed": true,
+      "browser": "Chromium 153.0.8010.12"
+    }
+  }
+}

@@ -1,22 +1,25 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, View, Image } from 'react-native';
+import { useReduceMotion } from '../lib/motionPref';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const IS_WEB = Platform.OS === 'web';
 
 /** پردهٔ شروع برنددار — تا وقتی فونت‌ها آماده شوند، به‌جای صفحهٔ سفید نمایش داده می‌شود. */
 export function Splash({ fading }: { fading: boolean }) {
+  const reduce = useReduceMotion();
   const op = useRef(new Animated.Value(1)).current;
   const pop = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (reduce) { pop.setValue(1); return; }
     Animated.spring(pop, { toValue: 1, useNativeDriver: !IS_WEB, speed: 10, bounciness: 9 }).start();
-  }, [pop]);
+  }, [pop, reduce]);
 
   useEffect(() => {
     if (!fading) return;
-    Animated.timing(op, { toValue: 0, duration: 420, easing: Easing.out(Easing.quad), useNativeDriver: !IS_WEB }).start();
-  }, [fading, op]);
+    Animated.timing(op, { toValue: 0, duration: reduce ? 0 : 180, easing: Easing.out(Easing.quad), useNativeDriver: !IS_WEB }).start();
+  }, [fading, op, reduce]);
 
   return (
     <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: op }} pointerEvents={fading ? 'none' : 'auto'}>

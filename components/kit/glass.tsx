@@ -2,7 +2,7 @@ import React, { forwardRef, memo } from 'react';
 import { Platform, StyleSheet, View, type ViewProps, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { cardShadow, R, type Theme } from '../../lib/theme';
+import { cardShadow, radiusFor, type Theme } from '../../lib/theme';
 
 const fill: ViewStyle = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 };
 const web = Platform.OS === 'web';
@@ -45,7 +45,7 @@ function material(theme: Theme, tone: Tone): Parts {
 
 /** Web uses a CSS lens; native uses a static translucent gradient, not a screen capture/blur. */
 export const GlassSurface = forwardRef<View, ViewProps & { theme: Theme; tone?: Tone; radius?: number; raised?: boolean }>(
-  function GlassSurface({ theme, tone = 'card', radius = R.lg, raised = false, style, children, ...rest }, ref) {
+  function GlassSurface({ theme, tone = 'card', radius = radiusFor.card, raised = false, style, children, ...rest }, ref) {
     const { base, reflection, lip } = material(theme, tone);
     const outer = StyleSheet.flatten(style);
     const r = typeof outer?.borderRadius === 'number' ? outer.borderRadius : radius;

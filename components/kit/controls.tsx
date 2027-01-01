@@ -7,7 +7,9 @@ import React from 'react';
 import { View, Pressable, TextInput, ScrollView, Modal, StyleSheet, Animated, Platform, ViewStyle, StyleProp, ActivityIndicator } from 'react-native';
 import { Ionicons } from '../../lib/icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { R, cardShadow, primaryGradient } from '../../lib/theme';
+import { toEn } from '../../lib/persian';
+import { getReduceMotion } from '../../lib/motionPref';
+import { R, radiusFor, cardShadow, primaryGradient } from '../../lib/theme';
 import { inkOn } from '../../lib/theme';
 import { useTheme, useLayout } from './hooks';
 import { useBottomObstruction } from '../../lib/useBottomObstruction';
@@ -27,7 +29,7 @@ export function SearchField({ value, onChangeText, placeholder = 'جستجو…'
         style={{ flex: 1, fontFamily: 'VazirmatnMedium', fontSize: 14, color: theme.text, textAlign: 'right', writingDirection: 'rtl', paddingVertical: 0, minHeight: 44 }}
       />
       {value ? (
-        <Pressable onPress={() => onChangeText('')} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel="پاک کردن جست‌وجو" onPress={() => onChangeText('')} hitSlop={8}>
           <Ionicons name="close-circle" size={17} color={theme.muted} />
         </Pressable>
       ) : null}
@@ -77,7 +79,7 @@ export function Button({
     lastPress.current = now;
     onPress();
   }, [onPress]);
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 5 }).start();
+  const to = (v: number) => getReduceMotion() ? scale.setValue(1) : Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 40, bounciness: 5 }).start();
   const map: Record<string, { fg: string; bg?: string; border?: string }> = {
     primary: { fg: '#fff' },
     danger: { fg: '#fff', bg: theme.danger },
@@ -112,12 +114,12 @@ export function Button({
             colors={primaryGradient(theme)}
             start={{ x: 1, y: 0 }}
             end={{ x: 0, y: 1 }}
-            style={{ borderRadius: R.sm, paddingVertical: 14, paddingHorizontal: 18, shadowColor: theme.primary, shadowOpacity: 0.32, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}
+            style={{ borderRadius: radiusFor.control, paddingVertical: 14, paddingHorizontal: 18, shadowColor: theme.primary, shadowOpacity: 0.32, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}
           >
             {content}
           </LinearGradient>
         ) : (
-          <View style={{ backgroundColor: c.bg, borderRadius: R.sm, paddingVertical: 14, paddingHorizontal: 18, borderWidth: c.border ? 1 : 0, borderColor: c.border }}>
+          <View style={{ backgroundColor: c.bg, borderRadius: radiusFor.control, paddingVertical: 14, paddingHorizontal: 18, borderWidth: c.border ? 1 : 0, borderColor: c.border }}>
             {content}
           </View>
         )}
@@ -144,6 +146,7 @@ export function Field({
   const fieldId = id || `f-${label.replace(/\s+/g, '-')}`;
   const errId = `${fieldId}-err`;
   const bad = !!error;
+  const numeric = ['number-pad', 'numeric', 'phone-pad', 'decimal-pad'].includes(keyboardType);
   return (
     <View style={{ gap: 7, marginBottom: bad ? 10 : 14 }}>
       <Row gap={5}>
@@ -157,7 +160,7 @@ export function Field({
         aria-invalid={bad}
         aria-describedby={bad ? errId : undefined}
         value={value}
-        onChangeText={onChangeText}
+        onChangeText={numeric ? (t) => onChangeText(toEn(t)) : onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.muted}
         multiline={multiline}
@@ -169,12 +172,13 @@ export function Field({
           backgroundColor: focused ? theme.card : theme.cardAlt,
           borderWidth: bad || focused ? 1.5 : 1,
           borderColor: bad ? theme.danger : focused ? theme.primary : theme.border,
-          borderRadius: R.sm,
+          borderRadius: radiusFor.control,
           paddingHorizontal: 14,
           paddingVertical: multiline ? 12 : 12,
           color: theme.text,
           textAlign: 'right',
-          writingDirection: 'rtl',
+          writingDirection: numeric ? 'ltr' : 'rtl',
+          ...(numeric && Platform.OS === 'web' ? { direction: 'ltr' as const, unicodeBidi: 'isolate' } : {}),
           fontSize: 15,
           minHeight: multiline ? 96 : 48,
           textAlignVertical: multiline ? 'top' : 'center',
@@ -201,7 +205,7 @@ export function FAB({ onPress, icon = 'add', bottom = 24, label = 'افزودن'
   // هر نوار شناور پایین صفحه (مثل «نصب برنامه») ارتفاعش را اعلام می‌کند
   const obstruction = useBottomObstruction();
   const scale = React.useRef(new Animated.Value(1)).current;
-  const to = (v: number) => Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 30, bounciness: 8 }).start();
+  const to = (v: number) => getReduceMotion() ? scale.setValue(1) : Animated.spring(scale, { toValue: v, useNativeDriver: Platform.OS !== 'web', speed: 30, bounciness: 8 }).start();
   const SIZE = 58;
   const RADIUS = 20;
   return (

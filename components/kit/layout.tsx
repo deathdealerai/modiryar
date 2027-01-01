@@ -7,7 +7,8 @@ import React from 'react';
 import { View, Pressable, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
 import { Ionicons } from '../../lib/icons';
 import { IconHorn, IconSchoolBuilding } from '../StickerIcons';
-import { R, SP, legible } from '../../lib/theme';
+import { useReduceMotion } from '../../lib/motionPref';
+import { radiusFor, R, SP, legible } from '../../lib/theme';
 import { GlassSurface } from './glass';
 import { useTheme } from './hooks';
 import { T } from './typography';
@@ -122,7 +123,7 @@ export function IconCircle({ name, color, bg, size = 20 }: { name: any; color: s
 export function Pill({ label, color, bg }: { label: string; color: string; bg: string }) {
   const theme = useTheme();
   return (
-    <View style={{ backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+    <View style={{ backgroundColor: bg, paddingHorizontal: 10, paddingVertical: SP.xs, borderRadius: radiusFor.badge }}>
       <T size={12} weight="600" color={legible(color, theme)}>{label}</T>
     </View>
   );
@@ -130,8 +131,10 @@ export function Pill({ label, color, bg }: { label: string; color: string; bg: s
 
 export function EmptyState({ icon, title, subtitle, action }: { icon: any; title: string; subtitle?: string; action?: React.ReactNode }) {
   const theme = useTheme();
+  const reduce = useReduceMotion();
   const float = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
+    if (reduce) { float.setValue(0); return; }
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(float, { toValue: 1, duration: 2200, useNativeDriver: Platform.OS !== 'web' }),
@@ -140,7 +143,7 @@ export function EmptyState({ icon, title, subtitle, action }: { icon: any; title
     );
     loop.start();
     return () => loop.stop();
-  }, [float]);
+  }, [float, reduce]);
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 54, gap: 12 }}>
       <Animated.View style={{ transform: [{ translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) }] }}>
