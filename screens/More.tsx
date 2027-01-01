@@ -23,7 +23,7 @@ export function More({ navigate }: { navigate: (s: string) => void }) {
   const insets = useSafeAreaInsets();
   const { isTablet, contentWidth } = useLayout();
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="بیشتر" subtitle="همه امکانات مدیر یار" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 12 }}>

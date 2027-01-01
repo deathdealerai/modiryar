@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { GlassSurface } from '../components/kit/glass';
 import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { useTourTarget } from '../components/tour/registry';
@@ -178,7 +179,7 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
   }, [reportKey, data.attendance, data.classes, data.checklists, data.checklistDays, data.plans, data.events, studentsByClass]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="تقویم رسمی" subtitle="رویدادها، تعطیلات و آلارم‌ها" help={onHelp} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {/* گزارش کل مدرسه — از همین‌جا آماده و ارسال می‌شود */}
@@ -374,10 +375,10 @@ export function Calendar({ onHelp }: { onHelp?: () => void } = {}) {
                     { k: 'غایب', v: dayReport.att.absent, c: theme.danger },
                     { k: 'ثبت‌نشده', v: dayReport.att.unmarked, c: theme.muted },
                   ].map((x) => (
-                    <View key={x.k} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 14, borderWidth: 1, borderColor: theme.border, paddingVertical: 9, alignItems: 'center' }}>
+                    <GlassSurface key={x.k} theme={theme} tone="inset" radius={14} style={{ flex: 1, paddingVertical: 9, alignItems: 'center' }}>
                       <T size={17} weight="800" color={x.c}>{toFa(x.v)}</T>
                       <T size={11.5} color={theme.muted}>{x.k}</T>
-                    </View>
+                    </GlassSurface>
                   ))}
                 </Row>
                 <T size={11.5} color={theme.muted} style={{ marginBottom: 10 }}>

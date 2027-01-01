@@ -50,7 +50,7 @@ export function Sida({ onBack }: { onBack: () => void }) {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="اکسل سیدا" subtitle="گزارش حضور و غیاب قابل خروجی" onBack={onBack} />
       <View style={{ paddingHorizontal: 16, paddingTop: 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SelectRow options={data.classes.map((c) => ({ label: c.name, value: c.id }))} value={classId} onChange={setClassId} />

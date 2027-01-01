@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { View, ScrollView, FlatList, Pressable, Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { GlassSurface } from '../components/kit/glass';
 import { inkOn } from '../lib/theme';
 import { Header } from '../components/Header';
 import { T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow } from '../components/ui';
@@ -352,7 +353,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
   const reps = cls ? cls.students.filter((s) => s.isRep) : [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && <Header title="دانش‌آموزان و پرسنل" subtitle="افزودن، ویرایش، سوابق و نماینده" onBack={onBack} />}
       {!embedded && <View style={{ paddingHorizontal: 16, paddingTop: 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Row gap={8} style={{ backgroundColor: theme.card, borderRadius: 14, padding: 5, borderWidth: 1, borderColor: theme.border }}>
@@ -403,7 +404,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
               </Row>
               <Row gap={8}>
                 <StatBox theme={theme} label="دانش‌آموز" value={cls.students.length} color={theme.primary} />
-                <View style={{ flex: 2, backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'center' }}>
+                <GlassSurface theme={theme} tone="inset" radius={12} style={{ flex: 2, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'center' }}>
                   <Row gap={6} style={{ alignItems: 'center' }}>
                     <Ionicons name="ribbon-outline" size={15} color={theme.success} />
                     <T size={11.5} color={theme.muted}>نمایندهٔ کلاس</T>
@@ -411,7 +412,7 @@ export function People({ onBack, navigate, embedded = false, initialTab, initial
                   <T size={13} weight="800" color={reps.length ? theme.text : theme.muted} numberOfLines={1} style={{ marginTop: 3 }}>
                     {reps.length ? reps[0].name : 'تعیین نشده'}
                   </T>
-                </View>
+                </GlassSurface>
               </Row>
             </Card>
           )}
@@ -932,9 +933,9 @@ function NoteRow({ theme, note, onRemove }: { theme: any; note: DatedNote; onRem
 
 function StatBox({ theme, label, value, color }: { theme: any; label: string; value: number; color: string }) {
   return (
-    <View style={{ flex: 1, backgroundColor: theme.cardAlt, borderRadius: 12, paddingVertical: 12, alignItems: 'center' }}>
+    <GlassSurface theme={theme} tone="inset" radius={12} style={{ flex: 1, paddingVertical: 12, alignItems: 'center' }}>
       <T weight="800" size={20} color={color}>{toFa(value)}</T>
       <T size={11.5} color={theme.muted} center style={{ marginTop: 2 }}>{label}</T>
-    </View>
+    </GlassSurface>
   );
 }

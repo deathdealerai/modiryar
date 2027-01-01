@@ -30,6 +30,7 @@ import { Drawer } from './components/Drawer';
 import { T, useLayout, Sheet, Button } from './components/ui';
 import { Dashboard } from './screens/Dashboard';
 import { Attendance } from './screens/Attendance';
+import { GlassBackdrop, GlassSurface } from './components/kit/glass';
 import { Education } from './screens/Education';
 import { Finance } from './screens/Finance';
 import { Schedule } from './screens/Schedule';
@@ -354,6 +355,8 @@ function Shell() {
     <ContactSheetProvider>
     <NavProvider value={{ openMenu, navigate, goTab }}>
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
+        {/* هاله‌های نرم پشت محتوا — بدون این‌ها «شیشه» روی زمینهٔ تخت دیده نمی‌شود */}
+        <GlassBackdrop theme={theme} />
         <StatusBar style="light" />
         <FadeSlide trigger={stack.length > 0 ? `d${stack.length}:${stack[stack.length - 1].name}` : `t${tab}`} style={{ flex: 1 }}>
           {stack.length > 0 ? (
@@ -364,15 +367,11 @@ function Shell() {
         </FadeSlide>
         {stack.length === 0 && (
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: (insets.bottom || 8) + 2, alignItems: 'center', pointerEvents: 'box-none' }}>
-          <View
+          <GlassSurface theme={theme} tone="chrome" radius={24}
             ref={tabbarRef as any}
             style={{
               width: barWidth,
               flexDirection: 'row-reverse',
-              backgroundColor: theme.dark ? theme.card : '#FFFFFF',
-              borderRadius: 24,
-              borderWidth: 1,
-              borderColor: theme.border,
               paddingVertical: 7,
               paddingHorizontal: 6,
               shadowColor: theme.shadow,
@@ -394,7 +393,7 @@ function Shell() {
                 onPress={() => { haptics('light'); goTab(i); }}
               />
             ))}
-          </View>
+          </GlassSurface>
           </View>
         )}
         {!!saveError && (

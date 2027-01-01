@@ -327,7 +327,7 @@ export function Schedule({ embedded, onBack }: { embedded?: boolean; onBack?: ()
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && (
         <Header
           title="برنامه کلاسی"

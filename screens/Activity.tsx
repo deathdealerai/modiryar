@@ -52,7 +52,7 @@ export function Activity({ onBack }: { onBack: () => void }) {
   const { audit, clearAudit, logEvent } = useStore();
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="گزارش فعالیت" subtitle={`${toFa(audit.length)} رویداد آخر`} onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 16, paddingBottom: 120, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {audit.length === 0 ? (

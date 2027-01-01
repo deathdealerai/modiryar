@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { GlassSurface } from '../components/kit/glass';
 import { Header } from '../components/Header';
 import {
   T, Card, Row, FAB, Sheet, Field, Button, EmptyState, useTheme, useLayout, SelectRow, Dropdown, Pill, IconCircle,
@@ -128,15 +129,15 @@ export function Planner({ onHelp }: { onHelp?: () => void } = {}) {
   };
 
   const statChip = (icon: string, label: string, value: number, color: string) => (
-    <View style={{ flex: 1, backgroundColor: theme.card, borderRadius: 16, borderWidth: 1, borderColor: theme.border, paddingVertical: 12, alignItems: 'center', gap: 3 }}>
+    <GlassSurface theme={theme} radius={16} style={{ flex: 1, paddingVertical: 12, alignItems: 'center', gap: 3 }}>
       <Ionicons name={icon as any} size={18} color={color} />
-      <T size={17} weight="800" color={color}>{toFa(value)}</T>
+      <T size={19} weight="800">{toFa(value)}</T>
       <T size={11.5} color={theme.muted} numberOfLines={1}>{label}</T>
-    </View>
+    </GlassSurface>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header
         title="برنامه ریزی"
         subtitle="پلنر حرفه‌ای مدیر — ثبت، اولویت‌بندی، اجرا و ارزیابی کارها"

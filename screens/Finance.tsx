@@ -446,7 +446,7 @@ export function Finance({ onHelp }: { onHelp?: () => void } = {}) {
   const goBack = () => { if (catId) setCatId(null); else if (kind) setKind(null); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header
         title={title}
         subtitle={subtitle}

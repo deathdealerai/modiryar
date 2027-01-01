@@ -4,10 +4,11 @@
  * © ۱۴۰۵ — کلیه حقوق محفوظ است.
  */
 import React from 'react';
-import { View, Pressable, StyleSheet, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
+import { View, Pressable, Animated, Platform, ViewStyle, StyleProp } from 'react-native';
 import { Ionicons } from '../../lib/icons';
 import { IconHorn, IconSchoolBuilding } from '../StickerIcons';
-import { R, SP, cardShadow, legible } from '../../lib/theme';
+import { R, SP, legible } from '../../lib/theme';
+import { GlassSurface } from './glass';
 import { useTheme } from './hooks';
 import { T } from './typography';
 
@@ -18,21 +19,9 @@ export function Row({ children, style, gap = 10 }: { children: React.ReactNode; 
 export function Card({ children, style, onPress, flat, accessibilityLabel }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; flat?: boolean; /** برچسب خوانده‌شدن با صفحه‌خوان */ accessibilityLabel?: string }) {
   const theme = useTheme();
   const inner = (
-    <View
-      style={[
-        {
-          backgroundColor: theme.card,
-          borderRadius: R.lg,
-          padding: SP.lg,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.border,
-        },
-        flat ? null : cardShadow(theme),
-        style,
-      ]}
-    >
+    <GlassSurface theme={theme} raised={!flat} style={[{ padding: SP.lg }, style]}>
       {children}
-    </View>
+    </GlassSurface>
   );
   if (onPress) return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
@@ -76,7 +65,7 @@ export function SectionHeader({ title, subtitle, actionLabel, onAction, icon, st
 export function StatTile({ label, value, valueNode, icon, color, foot, footColor, style }: { label: string; value?: string; valueNode?: React.ReactNode; icon: any; color: string; foot?: string; footColor?: string; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   return (
-    <View style={[{ backgroundColor: theme.card, borderRadius: R.lg, padding: SP.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }, cardShadow(theme), style]}>
+    <GlassSurface theme={theme} raised style={[{ padding: SP.lg }, style]}>
       <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: color + '16', alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={20} color={color} />
       </View>
@@ -88,7 +77,7 @@ export function StatTile({ label, value, valueNode, icon, color, foot, footColor
           <T size={11.5} color={theme.muted} numberOfLines={1} style={{ flex: 1 }}>{foot}</T>
         </Row>
       ) : null}
-    </View>
+    </GlassSurface>
   );
 }
 
@@ -98,7 +87,7 @@ export function ListRow({ icon, iconColor, title, subtitle, right, onPress, styl
   const theme = useTheme();
   const c = iconColor || theme.primary;
   const body = (
-    <Row gap={12} style={[{ backgroundColor: theme.card, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border, paddingHorizontal: 12, paddingVertical: 11 }, style]}>
+    <GlassSurface theme={theme} radius={R.md} style={[{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 11 }, style]}>
       {icon ? (
         <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: c + '14', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={icon} size={18} color={c} />
@@ -112,7 +101,7 @@ export function ListRow({ icon, iconColor, title, subtitle, right, onPress, styl
         {subtitle ? <T size={12} color={theme.muted} numberOfLines={1}>{subtitle}</T> : null}
       </View>
       {right}
-    </Row>
+    </GlassSurface>
   );
   if (onPress) return <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>{body}</Pressable>;
   return body;

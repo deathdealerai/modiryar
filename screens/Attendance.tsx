@@ -2,6 +2,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { View, ScrollView, Pressable, Platform, Linking, FlatList } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '../lib/icons';
+import { GlassSurface } from '../components/kit/glass';
 import { inkOn } from '../lib/theme';
 import { useTourTarget } from '../components/tour/registry';
 import { Header } from '../components/Header';
@@ -154,7 +155,7 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
   const closeVoice = () => { stopListen(); setVoiceOpen(false); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && <Header title="حضور و غیاب" subtitle="ثبت روزانه حضور دانش‌آموزان" right={<Pressable onPress={openVoice} hitSlop={10} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="mic" size={22} color="#fff" /></Pressable>} />}
       {/* فهرست دانش‌آموزان با FlatList — نسخهٔ ۱٫۰٫۱۰:
           قبلاً همهٔ ردیف‌ها یک‌جا رندر می‌شدند و در کلاس‌های پرجمعیت کند می‌شد */}
@@ -188,10 +189,10 @@ export function Attendance({ embedded = false }: { embedded?: boolean } = {}) {
 
             <View ref={tCounts} collapsable={false} style={{ flexDirection: 'row-reverse', gap: 8, marginBottom: 12 }}>
               {STATUSES.map((s) => (
-                <View key={s.key} style={{ flex: 1, backgroundColor: theme.card, borderRadius: 12, borderWidth: 1, borderColor: theme.border, paddingVertical: 10, alignItems: 'center' }}>
-                  <T weight="800" size={18} color={s.color}>{toFa(counts[s.key])}</T>
-                  <T size={11.5} color={theme.muted}>{s.label}</T>
-                </View>
+                <GlassSurface key={s.key} theme={theme} radius={14} style={{ flex: 1, paddingVertical: 9, alignItems: 'center' }}>
+                  <T weight="800" size={21}>{toFa(counts[s.key])}</T>
+                  <Row gap={5}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: s.color }} /><T size={12} color={theme.subtext}>{s.label}</T></Row>
+                </GlassSurface>
               ))}
             </View>
 

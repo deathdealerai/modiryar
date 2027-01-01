@@ -26,7 +26,7 @@ export function About({ onBack }: { onBack: () => void }) {
   const theme = useTheme();
   const { contentWidth, gutter } = useLayout();
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="درباره ما" subtitle={`پدیدآورندهٔ ${APP_NAME} و راه‌های ارتباطی`} onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 18, paddingBottom: 120, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
 

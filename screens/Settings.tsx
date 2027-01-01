@@ -335,7 +335,7 @@ export function Settings({ onBack, onStartTour, initialSection }: { onBack: () =
   const SectionTitle = ({ t }: { t: string }) => <T size={13} weight="800" color={theme.muted} style={{ marginTop: 18, marginBottom: 8 }}>{t}</T>;
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="تنظیمات" subtitle="پیکربندی و ارتباط" onBack={onBack} />
       <ScrollView ref={settingsScrollRef} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SectionTitle t="مشخصات مدیر" />

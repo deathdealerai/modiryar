@@ -62,7 +62,7 @@ export function Checklist({ checklistId, onBack }: { checklistId: string; onBack
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title={cl.name} subtitle={offset === 0 ? 'چک‌لیست امروز' : `چک‌لیست ${day.label}`} onBack={onBack} />
       <Confetti trigger={confetti} colors={[theme.primary, theme.accent, theme.success, theme.warning]} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>

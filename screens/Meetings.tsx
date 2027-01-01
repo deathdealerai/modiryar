@@ -154,7 +154,7 @@ export function Meetings({ onBack, embedded = false, initialTab }: { onBack?: ()
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && <Header title="جلسات با اولیا" subtitle="جلسات فردی و کلاسی، یادداشت صوتی و مراجعات" onBack={onBack} />}
       <View style={{ paddingHorizontal: gutter, paddingTop: embedded ? 10 : 12, paddingBottom: 2, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Segmented

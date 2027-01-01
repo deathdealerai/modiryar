@@ -50,7 +50,7 @@ export function Visits({ onBack, embedded = false }: { onBack?: () => void; embe
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && <Header title="مراجعات" subtitle="ثبت مراجعات حضوری" onBack={onBack} />}
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: embedded ? 12 : 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SearchField value={q} onChangeText={setQ} placeholder="جستجوی نام یا علت مراجعه" />

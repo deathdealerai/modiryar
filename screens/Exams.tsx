@@ -99,7 +99,7 @@ export function Exams({ onBack, embedded = false }: { onBack?: () => void; embed
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       {!embedded && <Header title="برنامه امتحانی" subtitle="برنامه و زمان‌بندی آزمون‌ها" onBack={onBack} />}
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: embedded ? 12 : 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <SearchField value={q} onChangeText={setQ} placeholder="جستجوی درس، کلاس یا نوع آزمون" />

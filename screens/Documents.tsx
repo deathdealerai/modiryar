@@ -61,7 +61,7 @@ export function Documents({ onBack }: { onBack: () => void }) {
   if (active) {
     const nq = norm(query).toLowerCase();
     return (
-      <View style={{ flex: 1, backgroundColor: theme.bg }}>
+      <View style={{ flex: 1 }}>
         <Header title={active.title} subtitle={active.category} onBack={() => setActive(null)} />
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
           {query !== '' && (
@@ -96,7 +96,7 @@ export function Documents({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="اسناد بالادستی" subtitle="اسناد و آیین‌نامه‌های رسمی" onBack={onBack} />
       <View style={{ paddingHorizontal: 16, paddingTop: 12, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <View style={{ backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, borderRadius: 14, paddingHorizontal: 14, flexDirection: 'row-reverse', alignItems: 'center', gap: 8, marginBottom: 6 }}>

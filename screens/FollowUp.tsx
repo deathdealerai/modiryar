@@ -143,7 +143,7 @@ export function FollowUp({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="پیگیری غیبت" subtitle="از ثبت حضور تا اطلاع ولی — همه‌چیز مستند" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         <Card style={{ marginBottom: 12, backgroundColor: theme.primarySoft }}>

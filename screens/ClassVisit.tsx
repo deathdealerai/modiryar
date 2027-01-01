@@ -165,7 +165,7 @@ export function ClassVisitScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="بازدید کلاس" subtitle="گزارش مشاهدهٔ کلاس و ارزیابی ده‌محوری" onBack={onBack} />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>

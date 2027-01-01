@@ -180,7 +180,7 @@ export function Dashboard({ navigate, goTab, onSearch, onHelp }: { navigate: (s:
   const onRefresh = () => { setRefreshing(true); setTimeout(() => setRefreshing(false), 700); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <StatusBar barStyle={theme.dark ? 'light-content' : 'dark-content'} />
       {/* top bar — light, with easy-to-reach hamburger */}
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between' }}>

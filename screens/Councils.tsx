@@ -26,7 +26,7 @@ export function Councils({ onBack, open }: { onBack: () => void; open: (id: stri
       ],
     }));
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="شوراها" subtitle="پنج شورا و صورتجلسات" onBack={onBack} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {data.councils.length === 0 && (

@@ -83,7 +83,7 @@ export function WeeklyReport({ onBack }: { onBack?: () => void }) {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title="گزارش هفتگی" subtitle="یک صفحه از کل هفته — آمادهٔ ارسال به گروه مدرسه یا اداره" onBack={onBack} />
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 40, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>

@@ -149,7 +149,7 @@ export function CouncilDetail({ councilId, onBack }: { councilId: string; onBack
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: theme.bg }}>
+    <View style={{ flex: 1 }}>
       <Header title={council.name} subtitle="اعضا، صورتجلسات و مصوبات" onBack={onBack} />
       <ScrollView contentContainerStyle={{ paddingHorizontal: gutter, paddingTop: 14, paddingBottom: insets.bottom + 122, alignSelf: 'center', width: '100%', maxWidth: contentWidth }}>
         {/* ---------- اعضای شورا ---------- */}
