@@ -30,7 +30,7 @@ import {
 } from '../lib/domain/followup';
 import { checksum, inspectBackup, stampBackup, dayKey } from '../lib/autoBackup';
 import { toDateKeyDigits, normalizeDateKey, prettyDateKey, clampJalaliYear, jalaliYearOptions, JALALI_YEAR_MIN, JALALI_YEAR_MAX } from '../lib/domain/dateKey';
-import { pickTranscript, isSilentError } from '../lib/domain/voiceMatch';
+import { pickTranscript, isSilentError, nameMatch, findCandidates } from '../lib/domain/voiceMatch';
 import { R, SP, contrastRatio, inkOn, legible, lightTheme, darkTheme, femaleLightTheme, femaleDarkTheme, blueLightTheme, tealLightTheme, roseLightTheme, amberLightTheme, orangeLightTheme, slateTealLightTheme, greenLightTheme, plumLightTheme, blueDarkTheme, tealDarkTheme, roseDarkTheme, amberDarkTheme, orangeDarkTheme, slateTealDarkTheme, greenDarkTheme, plumDarkTheme } from '../lib/theme';
 import { rangeFor, dateKeysBetween, summarizeAttendance, buildAttendanceReportText, rangeLabel, weekIndex, addDaysToKey, scopeSummary, absentLateByClass, type NameGroup } from '../lib/domain/attendanceReport';
 import {
@@ -1936,6 +1936,24 @@ test('PDF: نام فایل امن ساخته می‌شود', () => {
   assert.equal(safeFileName('گزارش هفتگی.pdf'), 'گزارش-هفتگی.pdf');
   assert.equal(safeFileName(''), 'modiryar.pdf');
   assert.equal(esc('<a href="x">&'), '&lt;a href=&quot;x&quot;&gt;&amp;');
+});
+
+test('آفلاین: تطبیق نام دانش‌آموز از گفتار بدون هیچ درخواست شبکه', () => {
+  // تمام محاسبه در حافظهٔ دستگاه است (lib/domain/voiceMatch.ts) — بدون fetch/سرور
+  const students = [
+    { id: '1', name: 'محمدامین اسدی' },
+    { id: '2', name: 'علی رضایی' },
+    { id: '3', name: 'زهرا کریمی' },
+    { id: '4', name: 'محمدمهدی قورتی زینلی' },
+  ];
+  assert.equal(nameMatch('محمد امین اسدی', 'محمدامین اسدی').part, 'full');
+  assert.ok(nameMatch('محمد امین اسدی', 'محمدامین اسدی').score >= 90);
+  assert.equal(findCandidates('علی رضایی', students)[0].item.id, '2');
+  assert.equal(findCandidates('زهرا کریمی', students)[0].item.id, '3');
+  // نام ناقص/شبیه هم باید کاندید بدهد، نه تطبیق قطعی با نفر اشتباه
+  const c = findCandidates('رضایی', students);
+  assert.ok(c.length >= 1 && c[0].item.id === '2');
+  assert.equal(findCandidates('کسی که نیست', students).length, 0);
 });
 
 for (const t of tests) {
